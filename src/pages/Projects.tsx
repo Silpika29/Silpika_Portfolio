@@ -7,6 +7,8 @@ import rythuvaniSchemesImg from '../assets/rythuvani/schemes.png';
 
 const RYTHUVANI_GITHUB_URL = 'https://github.com/Silpika29/RythuVani';
 
+const RYTHUVANI_CARD_TAGS = ['React', 'TypeScript', 'FastAPI', 'ChromaDB', 'Gemini', 'RAG'];
+
 const RYTHUVANI_TAGS = [
   'React',
   'TypeScript',
@@ -154,12 +156,132 @@ export const Projects = () => {
           >
             {/* Top Visual */}
             <div className='h-[200px] bg-dark-green relative overflow-hidden flex items-center justify-center'>
-              <SafeScreenshot
-                src={rythuvaniCoverImg}
-                alt='RythuVani Telugu answer screen with inline official document citations'
-                className='w-full h-full object-cover object-top'
-              />
-              <div className='absolute inset-0 bg-gradient-to-t from-dark-green/35 via-transparent to-dark-green/25 pointer-events-none' />
+              <svg
+                className='w-full h-full absolute inset-0 opacity-40'
+                preserveAspectRatio='none'
+                viewBox='0 0 400 200'
+              >
+                {/* Horizontal guide */}
+                <line
+                  x1='36'
+                  y1='100'
+                  x2='360'
+                  y2='100'
+                  stroke='#8C9A84'
+                  strokeDasharray='4 4'
+                  strokeWidth='0.7'
+                  opacity='0.5'
+                ></line>
+                {/* Sound-wave bars (left) */}
+                <line
+                  x1='58'
+                  y1='88'
+                  x2='58'
+                  y2='112'
+                  stroke='#8C9A84'
+                  strokeLinecap='round'
+                  strokeWidth='2'
+                ></line>
+                <line
+                  x1='74'
+                  y1='74'
+                  x2='74'
+                  y2='126'
+                  stroke='#8C9A84'
+                  strokeLinecap='round'
+                  strokeWidth='2'
+                ></line>
+                <line
+                  x1='90'
+                  y1='62'
+                  x2='90'
+                  y2='138'
+                  stroke='#8C9A84'
+                  strokeLinecap='round'
+                  strokeWidth='2'
+                ></line>
+                <line
+                  x1='106'
+                  y1='76'
+                  x2='106'
+                  y2='124'
+                  stroke='#8C9A84'
+                  strokeLinecap='round'
+                  strokeWidth='2'
+                ></line>
+                <line
+                  x1='122'
+                  y1='86'
+                  x2='122'
+                  y2='114'
+                  stroke='#8C9A84'
+                  strokeLinecap='round'
+                  strokeWidth='2'
+                ></line>
+                {/* Connecting retrieval lines */}
+                <path
+                  d='M122 100 L195 100 L268 80'
+                  fill='none'
+                  stroke='#8C9A84'
+                  strokeDasharray='3 3'
+                  strokeWidth='1.1'
+                ></path>
+                <path d='M195 100 L304 103' fill='none' stroke='#8C9A84' strokeWidth='1.2'></path>
+                <path
+                  d='M195 100 L268 132'
+                  fill='none'
+                  stroke='#8C9A84'
+                  strokeDasharray='3 3'
+                  strokeWidth='1.1'
+                ></path>
+                <circle cx='122' cy='100' fill='#8C9A84' r='3'></circle>
+                <circle cx='195' cy='100' fill='#C27B66' r='4'></circle>
+                {/* Document/page nodes (right) */}
+                <rect
+                  x='268'
+                  y='64'
+                  width='26'
+                  height='32'
+                  rx='2'
+                  fill='none'
+                  stroke='#8C9A84'
+                  strokeWidth='1.1'
+                ></rect>
+                <line x1='274' y1='73' x2='288' y2='73' stroke='#8C9A84' strokeWidth='0.9'></line>
+                <line x1='274' y1='80' x2='288' y2='80' stroke='#8C9A84' strokeWidth='0.9'></line>
+                <line x1='274' y1='87' x2='284' y2='87' stroke='#8C9A84' strokeWidth='0.9'></line>
+                <circle cx='268' cy='80' fill='#8C9A84' r='3'></circle>
+
+                <rect
+                  x='304'
+                  y='86'
+                  width='28'
+                  height='34'
+                  rx='2'
+                  fill='none'
+                  stroke='#8C9A84'
+                  strokeWidth='1.2'
+                ></rect>
+                <line x1='310' y1='96' x2='326' y2='96' stroke='#8C9A84' strokeWidth='0.9'></line>
+                <line x1='310' y1='103' x2='326' y2='103' stroke='#8C9A84' strokeWidth='0.9'></line>
+                <line x1='310' y1='110' x2='321' y2='110' stroke='#8C9A84' strokeWidth='0.9'></line>
+                <circle cx='304' cy='103' fill='#C27B66' r='3.5'></circle>
+
+                <rect
+                  x='268'
+                  y='116'
+                  width='26'
+                  height='32'
+                  rx='2'
+                  fill='none'
+                  stroke='#8C9A84'
+                  strokeWidth='1.1'
+                ></rect>
+                <line x1='274' y1='125' x2='288' y2='125' stroke='#8C9A84' strokeWidth='0.9'></line>
+                <line x1='274' y1='132' x2='288' y2='132' stroke='#8C9A84' strokeWidth='0.9'></line>
+                <line x1='274' y1='139' x2='284' y2='139' stroke='#8C9A84' strokeWidth='0.9'></line>
+                <circle cx='268' cy='132' fill='#8C9A84' r='3'></circle>
+              </svg>
               {/* GitHub Link Button */}
               <a
                 href={RYTHUVANI_GITHUB_URL}
@@ -211,12 +333,11 @@ export const Projects = () => {
               </div>
               <p className='font-body-md text-[15px] text-secondary leading-relaxed mb-8 flex-grow'>
                 Voice-first Telugu/English assistant that answers farmers&apos; and citizens&apos;
-                questions on central government schemes, only from official documents. Grounded in 9
-                official PDFs (512 chunks) with page-level citations and out-of-scope refusal.
+                questions on central government schemes, only from official documents.
               </p>
               {/* Tags */}
               <div className='flex flex-wrap gap-3 mt-auto pt-6 border-t border-stone-border/40'>
-                {RYTHUVANI_TAGS.map((tag) => (
+                {RYTHUVANI_CARD_TAGS.map((tag) => (
                   <span
                     key={tag}
                     className='bg-[#DCCFC2] text-dark-green px-4 py-1.5 rounded-full font-label-caps text-[11px] tracking-wider'
