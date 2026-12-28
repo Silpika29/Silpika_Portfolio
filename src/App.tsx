@@ -305,12 +305,16 @@ export function App() {
                 prefersReducedMotion={prefersReducedMotion}
                 onRegisterSkip={handleRegisterSkip}
               >
-                <LaunchpadHero
-                  prefersReducedMotion={prefersReducedMotion}
-                  introComplete={true}
-                  embeddedInIntro={!prefersReducedMotion}
-                  onJumpToChapter={handleJumpToChapter}
-                />
+                {(flyProgress, nameOpacity) => (
+                  <LaunchpadHero
+                    prefersReducedMotion={prefersReducedMotion}
+                    introComplete={true}
+                    embeddedInIntro={!prefersReducedMotion}
+                    flyProgress={flyProgress}
+                    nameOpacity={nameOpacity}
+                    onJumpToChapter={handleJumpToChapter}
+                  />
+                )}
               </ScrollKatanaIntro>
             );
           }

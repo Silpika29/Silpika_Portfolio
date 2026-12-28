@@ -21,6 +21,8 @@ interface LaunchpadHeroProps {
   prefersReducedMotion: boolean;
   introComplete: boolean;
   embeddedInIntro?: boolean;
+  flyProgress?: number;
+  nameOpacity?: number;
   onJumpToChapter: (chapterId: string) => void;
 }
 
@@ -55,6 +57,8 @@ export function LaunchpadHero({
   prefersReducedMotion,
   introComplete,
   embeddedInIntro = false,
+  flyProgress = 1,
+  nameOpacity = 1,
   onJumpToChapter,
 }: LaunchpadHeroProps) {
   const { hero } = SITE_CONTENT;
@@ -139,6 +143,43 @@ export function LaunchpadHero({
     return () => window.cancelAnimationFrame(raf);
   }, [introComplete]);
 
+  // Multi-layer depth fly-through transforms for Scene 7 (0.78->0.95); settles exactly at translate(0) scale(1) at Scene 8!
+  const inv = Math.max(0, Math.min(1, 1 - flyProgress));
+  const starFlyStyle: React.CSSProperties | undefined =
+    embeddedInIntro && inv > 0.001
+      ? { transform: `scale(${(1 + inv * 0.55).toFixed(3)}) translateY(${(-inv * 72).toFixed(1)}px)`, transformOrigin: '50% 45%' }
+      : undefined;
+  const sunFlyStyle: React.CSSProperties | undefined =
+    embeddedInIntro && inv > 0.001
+      ? { transform: `scale(${(0.56 + flyProgress * 0.44).toFixed(3)}) translateY(${(inv * 78).toFixed(1)}px)` }
+      : undefined;
+  const farHillFlyStyle: React.CSSProperties | undefined =
+    embeddedInIntro && inv > 0.001
+      ? { transform: `translateY(${(inv * 62).toFixed(1)}px) scale(${(1 + inv * 0.16).toFixed(3)})`, transformOrigin: '50% 100%' }
+      : undefined;
+  const midHillFlyStyle: React.CSSProperties | undefined =
+    embeddedInIntro && inv > 0.001
+      ? { transform: `translateY(${(inv * 98).toFixed(1)}px) scale(${(1 + inv * 0.24).toFixed(3)})`, transformOrigin: '50% 100%' }
+      : undefined;
+  const nearHillFlyStyle: React.CSSProperties | undefined =
+    embeddedInIntro && inv > 0.001
+      ? { transform: `translateY(${(inv * 136).toFixed(1)}px)` }
+      : undefined;
+  const gopuramFlyStyle: React.CSSProperties | undefined =
+    embeddedInIntro && inv > 0.001
+      ? { transform: `translateY(${(inv * 124).toFixed(1)}px) scale(${(0.84 + flyProgress * 0.16).toFixed(3)})`, transformOrigin: '50% 100%' }
+      : undefined;
+  const townFlyStyle: React.CSSProperties | undefined =
+    embeddedInIntro && inv > 0.001
+      ? { transform: `translateY(${(inv * 172).toFixed(1)}px)` }
+      : undefined;
+  const copyFlyStyle: React.CSSProperties | undefined = embeddedInIntro
+    ? {
+        opacity: nameOpacity,
+        transform: nameOpacity < 0.999 ? `scale(${(0.92 + nameOpacity * 0.08).toFixed(3)}) translateY(${((1 - nameOpacity) * 16).toFixed(1)}px)` : undefined,
+      }
+    : undefined;
+
   let runningIndex = 0;
 
   return (
@@ -159,14 +200,20 @@ export function LaunchpadHero({
       />
 
       {/* Starfield */}
-      <div ref={starsScrollRef} className="pointer-events-none absolute inset-x-0 top-14 h-[52%] z-[2]" aria-hidden="true">
+      <div
+        ref={starsScrollRef}
+        className="pointer-events-none absolute inset-x-0 top-14 h-[52%] z-[2] will-change-transform"
+        style={starFlyStyle}
+        aria-hidden="true"
+      >
         <PosterStarSkySvg />
       </div>
 
       {/* Exact-diameter sun disc: 520px desktop, 320px mobile, 24 rays, centered behind name */}
       <div
         ref={sunScrollRef}
-        className="pointer-events-none absolute left-1/2 -translate-x-1/2 top-[84px] md:top-[80px] z-[3]"
+        className="pointer-events-none absolute left-1/2 -translate-x-1/2 top-[84px] md:top-[80px] z-[3] will-change-transform"
+        style={sunFlyStyle}
         aria-hidden="true"
       >
         <BrightSunDiscSvg className="w-[320px] h-[320px] md:w-[520px] md:h-[520px]" />
@@ -180,7 +227,10 @@ export function LaunchpadHero({
       </div>
 
       {/* Hero text block: label strictly >= 24px below the 56px top nav on BOTH 1280x800 and 375px */}
-      <div className="relative z-20 flex flex-col items-center text-center pt-7 md:pt-[26px] px-5 sm:px-8">
+      <div
+        className="relative z-20 flex flex-col items-center text-center pt-7 md:pt-[26px] px-5 sm:px-8 will-change-transform"
+        style={copyFlyStyle}
+      >
         <motion.p
           data-hero-eyebrow
           initial={false}
@@ -258,7 +308,7 @@ export function LaunchpadHero({
         className="relative w-full h-[418px] sm:h-[320px] md:h-[280px] mt-auto shrink-0 z-10 pointer-events-none"
       >
         {/* Layer 1: Far rounded rocky domes */}
-        <div ref={hillFarRef} className="absolute inset-x-0 bottom-0 h-[100%] will-change-transform" aria-hidden="true">
+        <div ref={hillFarRef} className="absolute inset-x-0 bottom-0 h-[100%] will-change-transform" style={farHillFlyStyle} aria-hidden="true">
           <FarTirumalaHillsSvg />
         </div>
 
@@ -269,7 +319,7 @@ export function LaunchpadHero({
         </div>
 
         {/* Layer 2: Mid rounded rocky hills */}
-        <div ref={hillMidRef} className="absolute inset-x-0 bottom-0 h-[84%] will-change-transform" aria-hidden="true">
+        <div ref={hillMidRef} className="absolute inset-x-0 bottom-0 h-[84%] will-change-transform" style={midHillFlyStyle} aria-hidden="true">
           <MidTirumalaHillsSvg />
         </div>
 
@@ -280,7 +330,7 @@ export function LaunchpadHero({
         </div>
 
         {/* Layer 3: Front rocky ridge */}
-        <div ref={hillNearRef} className="absolute inset-x-0 bottom-0 h-[66%] will-change-transform z-[11]" aria-hidden="true">
+        <div ref={hillNearRef} className="absolute inset-x-0 bottom-0 h-[66%] will-change-transform z-[11]" style={nearHillFlyStyle} aria-hidden="true">
           <NearTirumalaHillsSvg />
         </div>
 
@@ -289,6 +339,7 @@ export function LaunchpadHero({
           ref={gopuramRef}
           data-hero-gopuram
           className="absolute left-1/2 -translate-x-1/2 bottom-[118px] md:bottom-[86px] will-change-transform z-[15]"
+          style={gopuramFlyStyle}
           aria-hidden="true"
         >
           <TempleGopuramSvg className="w-[215px] h-[200px] md:w-[236px] md:h-[220px]" />
@@ -298,6 +349,7 @@ export function LaunchpadHero({
         <div
           ref={townRef}
           className="absolute inset-x-0 bottom-[44px] h-[108px] md:bottom-[44px] md:h-[76px] will-change-transform z-[14]"
+          style={townFlyStyle}
           aria-hidden="true"
         >
           <TownRooftopsSvg />
