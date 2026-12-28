@@ -7,6 +7,7 @@ import { SITE_CONTENT } from './content';
 import { IntroAudioEngine } from './components/introAudio';
 import { ScrollKatanaIntro } from './components/ScrollKatanaIntro';
 import { ChapterHud, ReadMoreDrawer } from './diorama/ChapterOverlay';
+import { NarlAnomalyModal } from './diorama/NarlAnomalyModal';
 import {
   DIORAMA_CHAPTERS,
   type DioramaChapter,
@@ -42,6 +43,7 @@ export function App() {
   const [activeId, setActiveId] = useState<DioramaChapterId>('home');
   const [inIntro, setInIntro] = useState(true);
   const [readMoreChapter, setReadMoreChapter] = useState<DioramaChapter | null>(null);
+  const [narlModalOpen, setNarlModalOpen] = useState(false);
 
   const [soundChoice, setSoundChoice] = useState<'pending' | 'sound' | 'silent'>(() =>
     prefersReducedMotion ? 'silent' : 'pending',
@@ -281,11 +283,12 @@ export function App() {
             </ScrollKatanaIntro>
           </div>
 
-          {/* Fixed real-HTML chapter HUD (never clips during sticky release, never blocks scroll) */}
+          {/* Fixed real-HTML chapter HUD (desktop left 35%, phone bottom 45%) */}
           <ChapterHud
             chapter={DIORAMA_CHAPTERS[activeIndex] ?? DIORAMA_CHAPTERS[0]}
             visible={!inIntro}
             onOpenReadMore={setReadMoreChapter}
+            onOpenNarlActivity={() => setNarlModalOpen(true)}
           />
 
           {/* Chapters 1–9 scroll track driving the damped CatmullRom camera spline */}
@@ -317,6 +320,12 @@ export function App() {
           <ReadMoreDrawer
             chapter={readMoreChapter}
             onClose={() => setReadMoreChapter(null)}
+          />
+
+          {/* NARL "Spot the anomaly" interactive HTML panel (800x500 desktop, fullscreen mobile) */}
+          <NarlAnomalyModal
+            open={narlModalOpen}
+            onClose={() => setNarlModalOpen(false)}
           />
         </>
       )}

@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import type { DioramaChapterId } from './chapters';
 import { GreyBlockIsland } from './GreyBlockIsland';
+import { HomeIsland } from './islands/HomeIsland';
+import { NarlIsland } from './islands/NarlIsland';
 import {
   CAMERA_LOOK_CURVE,
   CAMERA_POS_CURVE,
@@ -154,8 +156,21 @@ function SceneRig({
   const currentLookRef = useRef(new THREE.Vector3(...ISLAND_STATIONS[0].lookAt));
   const targetPos = useMemo(() => new THREE.Vector3(), []);
   const targetLook = useMemo(() => new THREE.Vector3(), []);
+  const parallaxOffset = useMemo(() => new THREE.Vector3(), []);
+  const mouseRef = useRef({ x: 0, y: 0 });
   const prevChapterRef = useRef<DioramaChapterId>('home');
   const fpsAccum = useRef({ frames: 0, time: 0, fps: 60 });
+
+  // Gentle mouse parallax (max 3 degrees) on desktop
+  useEffect(() => {
+    if (isMobile) return;
+    const onMove = (e: PointerEvent) => {
+      mouseRef.current.x = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+      mouseRef.current.y = (e.clientY / Math.max(1, window.innerHeight)) * 2 - 1;
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => window.removeEventListener('pointermove', onMove);
+  }, [isMobile]);
 
   const mountedStations = useMemo(() => {
     // Only mount active chapter + immediate neighbours (max 3 islands mounted)
@@ -184,13 +199,27 @@ function SceneRig({
     CAMERA_POS_CURVE.getPointAt(u, targetPos);
     CAMERA_LOOK_CURVE.getPointAt(u, targetLook);
 
-    // Portrait framing pull-back on phones so miniature islands fit cleanly without clipping
+    // Portrait phone framing: center horizontally, pull back, and lift island into top 55%
     const aspect = size.width / Math.max(1, size.height);
     if (aspect < 0.9) {
-      const pull = Math.min(1.9, 0.95 / Math.max(0.42, aspect));
-      const offset = targetPos.clone().sub(targetLook).multiplyScalar(pull * 0.88);
+      const station = ISLAND_STATIONS[sample.activeIndex];
+      if (station && (station.id === 'home' || station.id === 'narl')) {
+        targetLook.x = station.center[0];
+        targetLook.y = station.center[1] + 0.1;
+        targetPos.x = station.center[0];
+      }
+      const pull = Math.min(2.0, 0.96 / Math.max(0.42, aspect));
+      const offset = targetPos.clone().sub(targetLook).multiplyScalar(pull * 0.92);
       targetPos.copy(targetLook).add(offset);
-      targetPos.y += 1.6;
+      targetPos.y += 1.4;
+      // Lowering look target shifts the island higher into the top 55% above bottom text
+      targetLook.y -= 2.25;
+    } else {
+      // Max 3-degree gentle mouse parallax (~tan(3 deg) = 0.0524 * distance)
+      const dist = targetPos.distanceTo(targetLook);
+      const maxShift = Math.tan((3 * Math.PI) / 180) * dist * 0.85;
+      parallaxOffset.set(mouseRef.current.x * maxShift, -mouseRef.current.y * maxShift * 0.65, 0);
+      targetPos.add(parallaxOffset);
     }
 
     currentPosRef.current.lerp(targetPos, 1 - Math.exp(-11.0 * dt));
@@ -245,23 +274,44 @@ function SceneRig({
       <fog attach="fog" args={['#15110F', 34, 92]} />
 
       {/* Warm night miniature lighting */}
-      <hemisphereLight args={['#EFE6D2', '#3B2C24', 1.35]} />
-      <directionalLight position={[18, 28, 22]} intensity={1.65} color="#F7C843" />
-      <directionalLight position={[-14, 12, -18]} intensity={0.9} color="#3E8C84" />
+      <hemisphereLight args={['#EFE6D2', '#443228', 1.45]} />
+      <directionalLight position={[18, 28, 22]} intensity={1.75} color="#FFE09A" />
+      <directionalLight position={[-14, 14, -18]} intensity={0.95} color="#5BB0A6" />
 
       <InstancedStarfield isMobile={isMobile} />
       <InstancedBridges />
       <SplinePathGuide />
 
       {/* Only mount active chapter + immediate neighbours */}
-      {mountedStations.map((st) => (
-        <GreyBlockIsland
-          key={st.id}
-          id={st.id}
-          position={st.center}
-          isActive={st.index === activeIndex}
-        />
-      ))}
+      {mountedStations.map((st) => {
+        if (st.id === 'home') {
+          return (
+            <HomeIsland
+              key={st.id}
+              position={st.center}
+              isActive={st.index === activeIndex}
+              isMobile={isMobile}
+            />
+          );
+        }
+        if (st.id === 'narl') {
+          return (
+            <NarlIsland
+              key={st.id}
+              position={st.center}
+              isMobile={isMobile}
+            />
+          );
+        }
+        return (
+          <GreyBlockIsland
+            key={st.id}
+            id={st.id}
+            position={st.center}
+            isActive={st.index === activeIndex}
+          />
+        );
+      })}
     </>
   );
 }

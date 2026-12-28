@@ -32,14 +32,16 @@ const RAW_LAYOUT: Array<{
   {
     id: 'home',
     center: [0, 0, 0],
-    camOffset: [0, 5.2, 18.0],
-    lookOffset: [-0.8, 2.2, -0.5],
+    // Place diorama cleanly in the right 65% of the desktop screen; left 35% holds real HTML text
+    camOffset: [-3.9, 5.1, 18.8],
+    lookOffset: [-3.1, 2.0, -0.5],
   },
   {
     id: 'narl',
     center: [24, 1.8, -6],
-    camOffset: [-0.8, 4.4, 14.2],
-    lookOffset: [-0.8, 1.3, 0],
+    // Place radar station diorama cleanly in the right 65% of the desktop screen
+    camOffset: [-3.4, 4.7, 15.6],
+    lookOffset: [-2.7, 1.35, -0.2],
   },
   {
     id: 'ba',

@@ -126,7 +126,7 @@ export const DIORAMA_CHAPTERS: DioramaChapter[] = [
     shortLabel: 'Home',
     heading: 'Silpika Jattimyni',
     oneLiner: 'AI/ML engineer. Teaching machines, aiming higher.',
-    activityHint: 'Grey-block massing: seven hills, gopuram, town & sun. Lamps will light on arrival in Phase B.',
+    activityHint: 'Seven hills at night — gopuram, town lamps, drifting clouds, birds, and a tiny auto-rickshaw.',
     readMoreTitle: 'A signal from the seven hills',
     readMoreParagraphs: [
       SITE_CONTENT.profile.shortBio,
@@ -148,7 +148,7 @@ export const DIORAMA_CHAPTERS: DioramaChapter[] = [
     shortLabel: 'NARL',
     heading: 'NARL, ISRO',
     oneLiner: 'AI/ML Research Intern at the National Atmospheric Research Laboratory.',
-    activityHint: 'Grey-block massing: radar station room, rotating dish & sensor screens. Tap-anomalies activity arrives in Phase B.',
+    activityHint: 'Radar station — rotating dish, antenna array, and 3 live telemetry screens. Try spotting 5 rule-based anomalies.',
     readMoreTitle: 'Atmospheric Observation Monitoring Prototype',
     readMoreParagraphs: [
       'Developed during my research internship at the National Atmospheric Research Laboratory (NARL), ISRO.',
@@ -165,7 +165,7 @@ export const DIORAMA_CHAPTERS: DioramaChapter[] = [
     shortLabel: 'BA Forage',
     heading: 'British Airways',
     oneLiner: 'Machine Learning Virtual Experience Program (Forage).',
-    activityHint: 'Grey-block massing: small runway & data desk. Remove-bad-rows activity arrives in Phase C.',
+    activityHint: 'Small runway & data desk — remove-bad-rows activity arrives in Phase C.',
     readMoreTitle: 'Data Cleaning & Exploratory Data Analysis',
     readMoreParagraphs: [
       'Completed a structured, task-based industry simulation focused on profiling and preparing tabular datasets before modeling.',
@@ -182,7 +182,7 @@ export const DIORAMA_CHAPTERS: DioramaChapter[] = [
     shortLabel: 'Projects',
     heading: 'Projects',
     oneLiner: 'Five miniature islands side by side — safety rovers, voice RAG, travel health, education, and virtual try-on.',
-    activityHint: 'Grey-block terrace: Mine Minds · RythuVani · NomadCare · Education Support · Saree Try-On.',
+    activityHint: 'Five islands side by side: Mine Minds · RythuVani · NomadCare · Education Support · Saree Try-On.',
     readMoreTitle: 'Five verified projects',
     readMoreParagraphs: [
       'Every project shown comes directly from my resume, src/content.ts, and public GitHub repositories at github.com/Silpika29.',
@@ -201,7 +201,7 @@ export const DIORAMA_CHAPTERS: DioramaChapter[] = [
     shortLabel: 'About',
     heading: 'About me',
     oneLiner: 'A quiet desk looking toward Tirumala.',
-    activityHint: 'Grey-block massing: night desk & laptop. Type-and-Run activity arrives in a later phase.',
+    activityHint: 'Night desk & laptop — type-and-Run activity arrives in a later phase.',
     readMoreTitle: 'Silpika Jattimyni',
     readMoreParagraphs: SITE_CONTENT.profile.longBio,
     readMoreBullets: SITE_CONTENT.leadershipAndAwards,
@@ -216,7 +216,7 @@ export const DIORAMA_CHAPTERS: DioramaChapter[] = [
     shortLabel: 'Journey',
     heading: 'Journey',
     oneLiner: 'Education and experience inked as graphic-novel panels along the ridge.',
-    activityHint: 'Grey-block massing: five upright milestone slabs rising toward 2027.',
+    activityHint: 'Five upright milestone panels rising along the ridge toward 2027.',
     readMoreTitle: 'Education & Experience Timeline',
     readMoreParagraphs: [
       'Every milestone below is sourced directly from my resume and src/content.ts.',
@@ -235,7 +235,7 @@ export const DIORAMA_CHAPTERS: DioramaChapter[] = [
     shortLabel: 'Skills',
     heading: 'Skills',
     oneLiner: 'Five toolboxes on the workbench — only the tools I actually reach for.',
-    activityHint: 'Grey-block massing: workshop wall with 5 toolbox silhouettes.',
+    activityHint: 'Workshop wall with five toolboxes arriving in a later phase.',
     readMoreTitle: 'Confirmed Technical Skills',
     readMoreParagraphs: [
       'Grouped from src/content.ts across languages, machine learning, LLMs, data processing, backend, testing, and hardware.',
@@ -254,7 +254,7 @@ export const DIORAMA_CHAPTERS: DioramaChapter[] = [
     shortLabel: 'Off duty',
     heading: 'Off duty',
     oneLiner: 'Moonlit ghat road when the laptop closes.',
-    activityHint: 'Grey-block massing: curved road slab & moon disc. Hold-to-accelerate ride arrives in a later phase.',
+    activityHint: 'Curved ghat road & moon — hold-to-accelerate ride arrives in a later phase.',
     readMoreTitle: 'Life away from the keyboard',
     readMoreParagraphs: [
       'This chapter is reserved for the moonlit ghat-road ride once real hobby copy is confirmed in src/content.ts.',
@@ -273,7 +273,7 @@ export const DIORAMA_CHAPTERS: DioramaChapter[] = [
     shortLabel: 'Contact',
     heading: 'Ground station',
     oneLiner: 'Send a note down the line, then pull back to orbit.',
-    activityHint: 'Grey-block massing: ground station dish, postcard slab & orbital globe pull-back.',
+    activityHint: 'Ground station dish, postcard form & orbital globe pull-back.',
     readMoreTitle: 'Direct lines',
     readMoreParagraphs: [SITE_CONTENT.contact.prompt],
     readMoreBullets: [

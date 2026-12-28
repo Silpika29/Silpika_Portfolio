@@ -5,19 +5,27 @@ interface ChapterHudProps {
   chapter: DioramaChapter;
   visible: boolean;
   onOpenReadMore: (chapter: DioramaChapter) => void;
+  onOpenNarlActivity: () => void;
 }
 
 /**
- * Fixed HTML HUD overlay for the currently active chapter.
- * Eliminates sticky-release clipping while keeping text real HTML and never blocking scroll.
+ * Fixed real-HTML chapter HUD.
+ * Desktop (1280px): left 35% column leaving the right 65% unobstructed for the diorama.
+ * Phone (375px): diorama on top 55%, text sits cleanly below above the bottom rail.
  */
-export function ChapterHud({ chapter, visible, onOpenReadMore }: ChapterHudProps) {
+export function ChapterHud({
+  chapter,
+  visible,
+  onOpenReadMore,
+  onOpenNarlActivity,
+}: ChapterHudProps) {
   const isProjects = chapter.id === 'projects';
+  const isNarl = chapter.id === 'narl';
 
   return (
     <div
       aria-live="polite"
-      className={`fixed top-14 inset-x-0 bottom-10 z-[30] pointer-events-none flex flex-col justify-between px-5 sm:px-10 lg:px-14 pt-4 sm:pt-7 pb-5 sm:pb-6 transition-opacity duration-300 ${
+      className={`fixed top-14 inset-x-0 bottom-12 z-[30] pointer-events-none flex flex-col justify-end md:justify-center px-5 sm:px-9 lg:px-12 pb-3 md:pb-6 transition-opacity duration-300 ${
         visible ? 'opacity-100' : 'opacity-0'
       }`}
     >
@@ -28,64 +36,72 @@ export function ChapterHud({ chapter, visible, onOpenReadMore }: ChapterHudProps
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -10 }}
           transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
-          className="max-w-3xl"
+          className="w-full md:max-w-[35%] lg:max-w-[430px] flex flex-col gap-2.5 sm:gap-3.5"
         >
-          <p className="poster-eyebrow text-[12px] sm:text-[14px] text-[#F7C843] m-0 mb-1 sm:mb-1.5 drop-shadow-[0_2px_6px_rgba(21,17,15,0.92)]">
-            {chapter.eyebrow}
-          </p>
-          {chapter.id === 'home' ? (
-            <h1
-              id={`heading-${chapter.id}`}
-              className="poster-display text-[clamp(42px,10.5vw,100px)] leading-[0.94] text-[#EFE6D2] m-0 drop-shadow-[0_4px_18px_rgba(21,17,15,0.9)]"
-            >
-              {chapter.heading}
-            </h1>
-          ) : (
-            <h2
-              id={`heading-${chapter.id}`}
-              className="poster-display text-[clamp(42px,10.5vw,100px)] leading-[0.94] text-[#EFE6D2] m-0 drop-shadow-[0_4px_18px_rgba(21,17,15,0.9)]"
-            >
-              {chapter.heading}
-            </h2>
-          )}
-          <p className="mt-1.5 sm:mt-2.5 poster-body text-[15px] sm:text-[22px] leading-[1.3] text-[#EFE6D2]/92 m-0 max-w-xl drop-shadow-[0_2px_10px_rgba(21,17,15,0.92)]">
-            {chapter.oneLiner}
-          </p>
-        </motion.div>
-      </AnimatePresence>
+          <div>
+            <p className="poster-eyebrow text-[12px] sm:text-[14px] text-[#F7C843] m-0 mb-1 drop-shadow-[0_2px_6px_rgba(21,17,15,0.92)]">
+              {chapter.eyebrow}
+            </p>
+            {chapter.id === 'home' ? (
+              <h1
+                id={`heading-${chapter.id}`}
+                className="poster-display text-[clamp(38px,10vw,92px)] leading-[0.94] text-[#EFE6D2] m-0 drop-shadow-[0_4px_18px_rgba(21,17,15,0.94)]"
+              >
+                {chapter.heading}
+              </h1>
+            ) : (
+              <h2
+                id={`heading-${chapter.id}`}
+                className="poster-display text-[clamp(38px,10vw,92px)] leading-[0.94] text-[#EFE6D2] m-0 drop-shadow-[0_4px_18px_rgba(21,17,15,0.94)]"
+              >
+                {chapter.heading}
+              </h2>
+            )}
+            <p className="mt-1.5 sm:mt-2.5 poster-body text-[15px] sm:text-[20px] leading-[1.32] text-[#EFE6D2]/94 m-0 drop-shadow-[0_2px_10px_rgba(21,17,15,0.95)]">
+              {chapter.oneLiner}
+            </p>
+          </div>
 
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2.5 sm:gap-3">
-        <div className="max-w-lg border border-[#EFE6D2]/24 bg-[#15110F]/84 backdrop-blur-[2px] px-3 py-2 sm:px-3.5 sm:py-2.5">
-          <span className="block poster-body text-[11px] sm:text-[12px] font-bold uppercase tracking-[0.14em] text-[#E8862E]">
-            Phase A · Grey-block ({chapter.targetPhase})
-          </span>
-          <p className="poster-body text-[12px] sm:text-[15px] text-[#EFE6D2]/88 m-0 mt-0.5 leading-snug">
+          <p className="poster-body text-[13px] sm:text-[15px] text-[#EFE6D2]/82 m-0 leading-snug bg-[#15110F]/72 border-l-2 border-[#E8862E] pl-3 py-1.5">
             {chapter.activityHint}
           </p>
+
           {isProjects && (
-            <div className="mt-1.5 flex flex-wrap gap-1">
+            <div className="flex flex-wrap gap-1.5">
               {VERIFIED_PROJECTS.map((p) => (
                 <span
                   key={p.id}
-                  className="border border-[#EFE6D2]/26 bg-[#1E1815] px-1.5 py-0.5 poster-body text-[11px] sm:text-[12px] text-[#EFE6D2]/90"
+                  className="border border-[#EFE6D2]/28 bg-[#15110F]/84 px-2 py-0.5 poster-body text-[12px] text-[#EFE6D2]/92"
                 >
                   {p.title}
                 </span>
               ))}
             </div>
           )}
-        </div>
 
-        <button
-          type="button"
-          data-read-more={chapter.id}
-          onClick={() => onOpenReadMore(chapter)}
-          className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} self-start sm:self-end poster-btn-secondary min-h-[42px] sm:min-h-[48px] px-4 sm:px-5 py-2 text-[13px] sm:text-[14px]`}
-          style={{ backgroundColor: 'rgba(21, 17, 15, 0.9)' }}
-        >
-          Read more
-        </button>
-      </div>
+          <div className="flex flex-wrap items-center gap-2.5 pt-1">
+            {isNarl && (
+              <button
+                type="button"
+                data-narl-try-it
+                onClick={onOpenNarlActivity}
+                className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-primary min-h-[44px] sm:min-h-[48px] px-5 text-[14px]`}
+              >
+                Try it
+              </button>
+            )}
+            <button
+              type="button"
+              data-read-more={chapter.id}
+              onClick={() => onOpenReadMore(chapter)}
+              className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-secondary min-h-[44px] sm:min-h-[48px] px-5 text-[14px]`}
+              style={{ backgroundColor: 'rgba(21, 17, 15, 0.9)' }}
+            >
+              Read more
+            </button>
+          </div>
+        </motion.div>
+      </AnimatePresence>
     </div>
   );
 }

@@ -142,8 +142,8 @@ export function ChapterRail({
                 }`}
               />
               <span
-                className={`hidden md:block poster-body text-[11px] leading-none tracking-wide ${
-                  isCurrent ? 'text-[#F7C843] font-bold' : 'text-[#EFE6D2]/65 group-hover:text-[#EFE6D2]'
+                className={`hidden md:block poster-body text-[14px] leading-tight tracking-wide whitespace-nowrap ${
+                  isCurrent ? 'text-[#F7C843] font-bold' : 'text-[#EFE6D2]/72 group-hover:text-[#EFE6D2]'
                 }`}
               >
                 {ch.shortLabel}
