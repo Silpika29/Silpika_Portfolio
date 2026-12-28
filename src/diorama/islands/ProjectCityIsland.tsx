@@ -12,6 +12,7 @@ import {
   mulberry32,
   sculptGeometry,
 } from '../dioramaArt';
+import { EducationSupportIsland } from './EducationSupportIsland';
 import { MineMindsIsland } from './MineMindsIsland';
 import { NomadCareIsland } from './NomadCareIsland';
 import { RythuVaniIsland } from './RythuVaniIsland';
@@ -62,7 +63,7 @@ export const PROJECT_CITY_AREAS: CityAreaPlacement[] = [
     localPos: [1.0, 0.12, -8.2],
     groundColor: '#69533E',
     accentColor: PALETTE.saffron,
-    signOffset: [0.0, 0.05, 4.2],
+    signOffset: [-3.2, 0.05, 3.8],
     parkOffset: [3.5, 0.06, 4.0],
   },
   {
@@ -273,13 +274,13 @@ export const ProjectCityIsland = memo(function ProjectCityIsland({
         const padScaleXZ =
           area.id === 'mine-minds' || area.id === 'rythuvani'
             ? 1.22
-            : area.id === 'nomadcare'
+            : area.id === 'nomadcare' || area.id === 'education-support'
               ? 1.12
               : 1;
         const padScaleZ =
           area.id === 'mine-minds' || area.id === 'rythuvani'
             ? 1.15
-            : area.id === 'nomadcare'
+            : area.id === 'nomadcare' || area.id === 'education-support'
               ? 1.08
               : 1;
         dummy.position.set(area.localPos[0], area.localPos[1], area.localPos[2]);
@@ -473,15 +474,19 @@ export const ProjectCityIsland = memo(function ProjectCityIsland({
               </group>
             )}
 
-            {/* Clean placeholder massings for Steps 3 & 4 */}
+            {/* Education Support finished diorama (Step 3) */}
             {area.id === 'education-support' && (
-              <group position={[0, 0.12, -0.2]}>
-                <mesh position={[0, 0.85, -0.5]} scale={[3.4, 1.6, 1.8]} geometry={boxGeo} material={blockMat} />
-                {isCurrent && <lineSegments position={[0, 0.85, -0.5]} scale={[3.4, 1.6, 1.8]} geometry={boxEdges} material={edgeMat} />}
-                <mesh position={[-1.3, 0.65, 1.3]} scale={[0.55, 0.55, 0.55]} geometry={sphereGeo} material={accentMat} />
-                <mesh position={[1.3, 0.65, 1.3]} scale={[0.55, 0.55, 0.55]} geometry={sphereGeo} material={accentMat} />
+              <group scale={0.82} position={[0, 0.14, -0.25]}>
+                <EducationSupportIsland
+                  position={[0, 0, 0]}
+                  isMobile={isMobile}
+                  embedded
+                  simplified={!heroActive}
+                />
               </group>
             )}
+
+            {/* Clean placeholder massing for Step 4 */}
             {area.id === 'saree-try-on' && (
               <group position={[0, 0.12, -0.3]}>
                 <mesh position={[0, 1.0, -0.4]} scale={[3.2, 1.9, 2.2]} geometry={boxGeo} material={blockMat} />
