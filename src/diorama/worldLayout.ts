@@ -63,65 +63,65 @@ const RAW_LAYOUT: Array<{
     mobileCamOffset: [0, 8.8, 28.0],
     mobileLookOffset: [0, -1.6, 0],
   },
-  // ==== PROJECT CITY OVERVIEW: bike enters west "PROJECTS" gate; camera rises high to show all 5 areas ====
+  // ==== PROJECT CITY OVERVIEW: bike enters west "PROJECTS" gate; ~1.6× closer overview framing ====
   {
     id: 'projects',
     center: [CITY_X, CITY_Y, CITY_Z],
-    roadOffset: [-21.6, 0.14, 8.8],
-    camOffset: [-11.5, 22.0, 48.0],
-    lookOffset: [-6.5, 0.8, -1.0],
-    mobileCamOffset: [0, 36.0, 78.0],
-    mobileLookOffset: [0, -8.5, -1.0],
+    roadOffset: [-22.8, 0.14, 8.8],
+    camOffset: [-13.0, 16.8, 33.5],
+    lookOffset: [-7.5, 0.9, -0.5],
+    mobileCamOffset: [0, 26.5, 58.0],
+    mobileLookOffset: [0, -7.2, -0.5],
   },
-  // Area 1: Mine Minds (road hugs front-south edge cleanly; slight right shift clears gate post from text panel)
+  // Area 1: Mine Minds (shifted cleanly into right 65%, zero gate/sign/bike overlap with left panel)
   {
     id: 'mine-minds',
     center: [CITY_X - 12.5, CITY_Y + 0.12, CITY_Z + 5.2],
     roadOffset: [0.0, 0.04, 5.8],
-    camOffset: [-1.8, 4.7, 13.8],
-    lookOffset: [-2.2, 1.9, -0.3],
+    camOffset: [0.6, 4.7, 13.8],
+    lookOffset: [-3.8, 1.75, -0.3],
     mobileCamOffset: [0, 7.6, 22.8],
     mobileLookOffset: [0, -2.6, -0.3],
   },
-  // Area 2: RythuVani (road hugs front-south edge cleanly)
+  // Area 2: RythuVani (signboard & bike cleared completely from left panel)
   {
     id: 'rythuvani',
     center: [CITY_X + 4.2, CITY_Y + 0.12, CITY_Z + 6.2],
     roadOffset: [0.0, 0.04, 5.4],
-    camOffset: [-2.8, 4.4, 13.4],
-    lookOffset: [-2.8, 1.25, -0.2],
-    mobileCamOffset: [0, 7.4, 21.8],
+    camOffset: [-2.2, 4.6, 13.6],
+    lookOffset: [-3.6, 1.25, -0.2],
+    mobileCamOffset: [0, 7.6, 22.6],
     mobileLookOffset: [0, -2.7, -0.2],
   },
-  // Area 3: NomadCare (road skirts east perimeter)
+  // Area 3: NomadCare (finished Step 2 diorama, Education Support sign pushed clear of left panel)
   {
     id: 'nomadcare',
     center: [CITY_X + 14.6, CITY_Y + 0.12, CITY_Z - 3.6],
     roadOffset: [5.4, 0.04, 1.8],
-    camOffset: [-2.6, 4.4, 13.0],
-    lookOffset: [-2.8, 1.0, -0.2],
-    mobileCamOffset: [0, 7.4, 21.2],
-    mobileLookOffset: [0, -2.6, -0.2],
+    camOffset: [1.6, 5.1, 13.2],
+    lookOffset: [-2.8, 1.25, -0.2],
+    mobileCamOffset: [0, 7.8, 22.4],
+    mobileLookOffset: [0, -2.7, -0.2],
   },
   // Area 4: Education Support (road skirts north perimeter)
   {
     id: 'education-support',
     center: [CITY_X + 1.0, CITY_Y + 0.12, CITY_Z - 8.2],
     roadOffset: [0.0, 0.04, -5.2],
-    camOffset: [-2.6, 4.4, 13.0],
-    lookOffset: [-2.8, 1.0, -0.2],
-    mobileCamOffset: [0, 7.4, 21.2],
+    camOffset: [-2.2, 4.6, 13.4],
+    lookOffset: [-3.5, 1.05, -0.2],
+    mobileCamOffset: [0, 7.6, 22.0],
     mobileLookOffset: [0, -2.6, -0.2],
   },
-  // Area 5: Saree Try-On (elevated NW/SW angle clears Mine Minds mountain completely!)
+  // Area 5: Saree Try-On (elevated angle clears Mine Minds mountain AND keeps bike/sign out of left panel)
   {
     id: 'saree-try-on',
     center: [CITY_X - 13.6, CITY_Y + 0.12, CITY_Z - 6.2],
     roadOffset: [-4.6, 0.04, -1.8],
-    camOffset: [-7.2, 8.8, 8.6],
-    lookOffset: [-2.4, 0.9, -0.2],
-    mobileCamOffset: [-5.2, 11.8, 12.2],
-    mobileLookOffset: [0, -2.4, -0.2],
+    camOffset: [-2.8, 9.6, 10.6],
+    lookOffset: [-4.6, 0.9, -0.2],
+    mobileCamOffset: [-5.0, 12.0, 13.0],
+    mobileLookOffset: [0, -2.5, -0.2],
   },
   {
     id: 'about',

@@ -114,6 +114,9 @@ export function App() {
     setActiveId(id);
   }, []);
 
+  const handleCloseMineGame = useCallback(() => setMineGameOpen(false), []);
+  const handleCloseRythuGame = useCallback(() => setRythuGameOpen(false), []);
+
   const handleContextLost = useCallback(() => {
     setWebglAvailable(false);
   }, []);
@@ -211,6 +214,31 @@ export function App() {
       document.body.style.overflow = '';
     };
   }, [anyModalOpen]);
+
+  // Global always-mounted Escape handler so modals close immediately even right after opening
+  useEffect(() => {
+    if (!anyModalOpen) return;
+    const onGlobalEscape = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' && e.code !== 'Escape') return;
+      e.preventDefault();
+      if (mineGameOpen) setMineGameOpen(false);
+      else if (rythuGameOpen) setRythuGameOpen(false);
+      else if (narlModalOpen) setNarlModalOpen(false);
+      else if (mineCaseStudyOpen) setMineCaseStudyOpen(false);
+      else if (rythuCaseStudyOpen) setRythuCaseStudyOpen(false);
+      else if (readMoreChapter) setReadMoreChapter(null);
+    };
+    window.addEventListener('keydown', onGlobalEscape, true);
+    return () => window.removeEventListener('keydown', onGlobalEscape, true);
+  }, [
+    anyModalOpen,
+    mineCaseStudyOpen,
+    mineGameOpen,
+    narlModalOpen,
+    readMoreChapter,
+    rythuCaseStudyOpen,
+    rythuGameOpen,
+  ]);
 
   const handleSkipIntro = useCallback(() => {
     audioRef.current?.stopAndFade(0.35);
@@ -385,7 +413,7 @@ export function App() {
           {/* Mine Minds interactive rescue game (1000x600 desktop, fullscreen mobile) */}
           <MineMindsGameModal
             open={mineGameOpen}
-            onClose={() => setMineGameOpen(false)}
+            onClose={handleCloseMineGame}
           />
 
           {/* Mine Minds full-screen case study panel */}
@@ -397,7 +425,7 @@ export function App() {
           {/* RythuVani Demo slip-sorting game */}
           <RythuVaniGameModal
             open={rythuGameOpen}
-            onClose={() => setRythuGameOpen(false)}
+            onClose={handleCloseRythuGame}
           />
 
           {/* RythuVani full-screen case study panel */}

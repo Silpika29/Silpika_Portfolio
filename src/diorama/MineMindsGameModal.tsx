@@ -62,6 +62,9 @@ export function MineMindsGameModal({ open, onClose }: MineMindsGameModalProps) {
   const startedMovingRef = useRef(false);
   const invulnRef = useRef(0);
   const dustTimerRef = useRef(0);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   const keysRef = useRef<Set<string>>(new Set());
   const stateRef = useRef({
     roverX: SHAFT_X,
@@ -146,10 +149,16 @@ export function MineMindsGameModal({ open, onClose }: MineMindsGameModalProps) {
       return;
     }
 
+    // Move focus off the triggering Play button into the modal immediately
+    const focusTimer = window.setTimeout(() => {
+      panelRef.current?.focus({ preventScroll: true });
+    }, 0);
+
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' || e.code === 'Escape') {
         e.preventDefault();
-        onClose();
+        e.stopPropagation();
+        onCloseRef.current();
         return;
       }
       if (stateRef.current.phase !== 'playing') return;
@@ -167,14 +176,15 @@ export function MineMindsGameModal({ open, onClose }: MineMindsGameModalProps) {
       keysRef.current.delete(e.key.toLowerCase());
     };
 
-    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKeyDown, true);
     window.addEventListener('keyup', onKeyUp);
     return () => {
-      window.removeEventListener('keydown', onKeyDown);
+      window.clearTimeout(focusTimer);
+      window.removeEventListener('keydown', onKeyDown, true);
       window.removeEventListener('keyup', onKeyUp);
       keysRef.current.clear();
     };
-  }, [open, onClose, stepMove]);
+  }, [open, stepMove]);
 
   // Lightweight 60fps simulation loop (no timer runs before first move!)
   useEffect(() => {
@@ -305,12 +315,14 @@ export function MineMindsGameModal({ open, onClose }: MineMindsGameModalProps) {
 
           {/* Panel: 1000x600 desktop, full screen 375px mobile */}
           <motion.div
+            ref={panelRef}
+            tabIndex={-1}
             data-mine-game-panel
             initial={{ opacity: 0, y: 18, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.98 }}
             transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            className="relative z-10 w-full h-full sm:w-[1000px] sm:h-[600px] bg-[#15110F] sm:border-2 border-[#E8862E] text-[#EFE6D2] flex flex-col justify-between p-4 sm:p-5 overflow-y-auto shadow-[0_24px_80px_rgba(0,0,0,0.78)]"
+            className="relative z-10 w-full h-full sm:w-[1000px] sm:h-[600px] bg-[#15110F] sm:border-2 border-[#E8862E] text-[#EFE6D2] flex flex-col justify-between p-4 sm:p-5 overflow-y-auto shadow-[0_24px_80px_rgba(0,0,0,0.78)] outline-none"
           >
             {/* Header HUD */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFE6D2]/18 pb-2.5">

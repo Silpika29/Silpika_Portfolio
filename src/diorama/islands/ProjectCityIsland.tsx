@@ -13,6 +13,7 @@ import {
   sculptGeometry,
 } from '../dioramaArt';
 import { MineMindsIsland } from './MineMindsIsland';
+import { NomadCareIsland } from './NomadCareIsland';
 import { RythuVaniIsland } from './RythuVaniIsland';
 
 export interface CityAreaPlacement {
@@ -34,8 +35,8 @@ export const PROJECT_CITY_AREAS: CityAreaPlacement[] = [
     localPos: [-12.5, 0.12, 5.2],
     groundColor: '#523C2F',
     accentColor: PALETTE.sun,
-    signOffset: [-4.6, 0.05, 5.4],
-    parkOffset: [3.2, 0.06, 5.4],
+    signOffset: [-2.2, 0.05, 4.9],
+    parkOffset: [3.6, 0.06, 5.1],
   },
   {
     id: 'rythuvani',
@@ -43,8 +44,8 @@ export const PROJECT_CITY_AREAS: CityAreaPlacement[] = [
     localPos: [4.2, 0.12, 6.2],
     groundColor: '#3C6E4E',
     accentColor: PALETTE.teal,
-    signOffset: [-4.6, 0.05, 5.2],
-    parkOffset: [3.4, 0.06, 5.0],
+    signOffset: [-2.4, 0.05, 4.9],
+    parkOffset: [3.8, 0.06, 4.8],
   },
   {
     id: 'nomadcare',
@@ -52,8 +53,8 @@ export const PROJECT_CITY_AREAS: CityAreaPlacement[] = [
     localPos: [14.6, 0.12, -3.6],
     groundColor: '#3E5B63',
     accentColor: PALETTE.red,
-    signOffset: [-3.8, 0.05, 4.6],
-    parkOffset: [3.0, 0.06, 4.2],
+    signOffset: [0.0, 0.05, 4.4],
+    parkOffset: [3.4, 0.06, 4.0],
   },
   {
     id: 'education-support',
@@ -61,8 +62,8 @@ export const PROJECT_CITY_AREAS: CityAreaPlacement[] = [
     localPos: [1.0, 0.12, -8.2],
     groundColor: '#69533E',
     accentColor: PALETTE.saffron,
-    signOffset: [-4.0, 0.05, 4.8],
-    parkOffset: [3.4, 0.06, 4.2],
+    signOffset: [0.0, 0.05, 4.2],
+    parkOffset: [3.5, 0.06, 4.0],
   },
   {
     id: 'saree-try-on',
@@ -70,8 +71,8 @@ export const PROJECT_CITY_AREAS: CityAreaPlacement[] = [
     localPos: [-13.6, 0.12, -6.2],
     groundColor: '#6E4752',
     accentColor: PALETTE.sun,
-    signOffset: [-4.0, 0.05, 4.8],
-    parkOffset: [3.0, 0.06, 4.2],
+    signOffset: [0.2, 0.05, 3.8],
+    parkOffset: [3.2, 0.06, 3.9],
   },
 ];
 
@@ -269,8 +270,18 @@ export const ProjectCityIsland = memo(function ProjectCityIsland({
     if (padInstRef.current && signPostInstRef.current && signBoardInstRef.current && parkInstRef.current) {
       PROJECT_CITY_AREAS.forEach((area, i) => {
         const isCurrent = isOverview || activeSubId === area.id;
-        const padScaleXZ = area.id === 'mine-minds' || area.id === 'rythuvani' ? 1.22 : 1;
-        const padScaleZ = area.id === 'mine-minds' || area.id === 'rythuvani' ? 1.15 : 1;
+        const padScaleXZ =
+          area.id === 'mine-minds' || area.id === 'rythuvani'
+            ? 1.22
+            : area.id === 'nomadcare'
+              ? 1.12
+              : 1;
+        const padScaleZ =
+          area.id === 'mine-minds' || area.id === 'rythuvani'
+            ? 1.15
+            : area.id === 'nomadcare'
+              ? 1.08
+              : 1;
         dummy.position.set(area.localPos[0], area.localPos[1], area.localPos[2]);
         dummy.rotation.set(0, 0, 0);
         dummy.scale.set(padScaleXZ, 1, padScaleZ);
@@ -385,7 +396,7 @@ export const ProjectCityIsland = memo(function ProjectCityIsland({
       <mesh geometry={cityGeo.topGeo} material={mats.top} />
 
       {/* ============ WELCOME GATE SIGNED "PROJECTS" ============ */}
-      <group position={[-21.8, 0.05, 8.8]} rotation={[0, -1.18, 0]} name="projects-welcome-gate">
+      <group position={[-23.0, 0.05, 8.8]} rotation={[0, -1.18, 0]} name="projects-welcome-gate">
         <mesh position={[-1.6, 1.75, 0]} scale={[0.32, 3.5, 0.32]} geometry={boxGeo} material={mats.gatePost} />
         <mesh position={[1.6, 1.75, 0]} scale={[0.32, 3.5, 0.32]} geometry={boxGeo} material={mats.gatePost} />
         <mesh position={[0, 3.65, 0]} scale={[4.1, 0.36, 0.42]} geometry={boxGeo} material={mats.gateBeam} />
@@ -450,15 +461,19 @@ export const ProjectCityIsland = memo(function ProjectCityIsland({
               </group>
             )}
 
-            {/* Clean Step 1 placeholder massings for Steps 2, 3, 4 */}
+            {/* NomadCare finished diorama (Step 2) */}
             {area.id === 'nomadcare' && (
-              <group position={[0, 0.12, -0.3]}>
-                <mesh position={[-1.4, 0.9, 0]} scale={[2.4, 1.7, 2.0]} geometry={boxGeo} material={blockMat} />
-                {isCurrent && <lineSegments position={[-1.4, 0.9, 0]} scale={[2.4, 1.7, 2.0]} geometry={boxEdges} material={edgeMat} />}
-                <mesh position={[1.4, 0.72, 0.4]} scale={[1.8, 1.35, 1.6]} geometry={boxGeo} material={blockMat} />
-                <mesh position={[1.4, 1.6, 0.4]} scale={[0.9, 0.45, 0.45]} geometry={boxGeo} material={accentMat} />
+              <group scale={0.8} position={[0, 0.14, -0.25]}>
+                <NomadCareIsland
+                  position={[0, 0, 0]}
+                  isMobile={isMobile}
+                  embedded
+                  simplified={!heroActive}
+                />
               </group>
             )}
+
+            {/* Clean placeholder massings for Steps 3 & 4 */}
             {area.id === 'education-support' && (
               <group position={[0, 0.12, -0.2]}>
                 <mesh position={[0, 0.85, -0.5]} scale={[3.4, 1.6, 1.8]} geometry={boxGeo} material={blockMat} />
