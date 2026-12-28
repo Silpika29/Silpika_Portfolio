@@ -7,6 +7,7 @@ import { SITE_CONTENT, type ChapterMeta } from './content';
 import { ChapterShell } from './components/ChapterShell';
 import { CustomCursor } from './components/CustomCursor';
 import { IntroAudioEngine } from './components/introAudio';
+import { InternshipsSection } from './components/InternshipsSection';
 import { LaunchpadHero } from './components/LaunchpadHero';
 import { SatelliteProgress } from './components/SatelliteProgress';
 import { ScrollKatanaIntro } from './components/ScrollKatanaIntro';
@@ -366,25 +367,27 @@ export function App() {
         {visibleChapters.map((chapter, index) => {
           if (chapter.id === 'launchpad') {
             return (
-              <ScrollKatanaIntro
-                key={chapter.id}
-                prefersReducedMotion={prefersReducedMotion}
-                audioRef={audioRef}
-                soundChoice={soundChoice}
-                onChooseSound={handleChooseSound}
-                onRegisterSkip={handleRegisterSkip}
-              >
-                {(flyProgress, nameOpacity) => (
-                  <LaunchpadHero
-                    prefersReducedMotion={prefersReducedMotion}
-                    introComplete={true}
-                    embeddedInIntro={!prefersReducedMotion}
-                    flyProgress={flyProgress}
-                    nameOpacity={nameOpacity}
-                    onJumpToChapter={handleJumpToChapter}
-                  />
-                )}
-              </ScrollKatanaIntro>
+              <div key={chapter.id}>
+                <ScrollKatanaIntro
+                  prefersReducedMotion={prefersReducedMotion}
+                  audioRef={audioRef}
+                  soundChoice={soundChoice}
+                  onChooseSound={handleChooseSound}
+                  onRegisterSkip={handleRegisterSkip}
+                >
+                  {(flyProgress, nameOpacity) => (
+                    <LaunchpadHero
+                      prefersReducedMotion={prefersReducedMotion}
+                      introComplete={true}
+                      embeddedInIntro={!prefersReducedMotion}
+                      flyProgress={flyProgress}
+                      nameOpacity={nameOpacity}
+                      onJumpToChapter={handleJumpToChapter}
+                    />
+                  )}
+                </ScrollKatanaIntro>
+                <InternshipsSection prefersReducedMotion={prefersReducedMotion} />
+              </div>
             );
           }
 
