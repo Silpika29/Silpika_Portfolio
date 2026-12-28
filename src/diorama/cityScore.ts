@@ -1,9 +1,14 @@
-export type ScoredProjectId = 'mine-minds' | 'rythuvani' | 'nomadcare';
+export type ScoredProjectId =
+  | 'mine-minds'
+  | 'rythuvani'
+  | 'nomadcare'
+  | 'education-support';
 
 export const SCORED_PROJECT_IDS: ScoredProjectId[] = [
   'mine-minds',
   'rythuvani',
   'nomadcare',
+  'education-support',
 ];
 
 export const MAX_STARS_PER_GAME = 3;
@@ -18,6 +23,7 @@ export function emptyCityScore(): CityScoreState {
     'mine-minds': 0,
     rythuvani: 0,
     nomadcare: 0,
+    'education-support': 0,
   };
 }
 

@@ -233,14 +233,8 @@ export const RythuVaniIsland = memo(function RythuVaniIsland({
         <mesh position={[0, 0.42, 0]} scale={[1.75, 0.12, 1.02]} geometry={boxGeo} material={mats.rope} />
         {!simplified && (
           <>
-            <lineSegments position={[0, 0.42, 0]} scale={[1.75, 0.12, 1.02]} geometry={boxEdges} material={edgeMat} />
-            {[
-              [-0.82, -0.44],
-              [0.82, -0.44],
-              [-0.82, 0.44],
-              [0.82, 0.44],
-            ].map(([lx, lz], i) => (
-              <mesh key={i} position={[lx, 0.22, lz]} scale={[0.1, 0.48, 0.1]} geometry={cylGeo} material={mats.wood} />
+            {[-0.82, 0.82].map((lx, i) => (
+              <mesh key={i} position={[lx, 0.22, 0]} scale={[0.1, 0.48, 0.96]} geometry={boxGeo} material={mats.wood} />
             ))}
           </>
         )}
@@ -304,18 +298,13 @@ export const RythuVaniIsland = memo(function RythuVaniIsland({
       {/* ============ BULLOCK CART ============ */}
       {!simplified && (
         <group position={[2.85, 0.08, 2.05]} rotation={[0, 0.45, 0]} name="bullock-cart">
-          <mesh position={[0, 0.48, 0]} scale={[1.5, 0.14, 0.98]} geometry={boxGeo} material={mats.wood} />
-          <mesh position={[0, 0.64, 0.44]} scale={[1.5, 0.24, 0.08]} geometry={boxGeo} material={mats.wood} />
-          <mesh position={[0, 0.64, -0.44]} scale={[1.5, 0.24, 0.08]} geometry={boxGeo} material={mats.wood} />
+          <mesh position={[0, 0.48, 0]} scale={[1.5, 0.2, 0.98]} geometry={boxGeo} material={mats.wood} />
           <mesh position={[-0.25, 0.72, 0]} scale={[0.58, 0.36, 0.66]} geometry={sphereGeo} material={mats.sack} />
           <mesh position={[0.25, 0.68, 0.04]} scale={[0.5, 0.32, 0.6]} geometry={sphereGeo} material={mats.sack} />
           <mesh position={[1.15, 0.48, 0]} scale={[1.05, 0.07, 0.08]} geometry={boxGeo} material={mats.wood} />
-          <mesh position={[1.65, 0.48, 0]} scale={[0.08, 0.08, 0.92]} geometry={boxGeo} material={mats.wood} />
           {[-0.56, 0.56].map((wz, wi) => (
             <group key={wi} position={[0, 0.44, wz]}>
               <mesh geometry={wheelGeo} material={mats.wood} />
-              <mesh scale={[0.06, 0.82, 0.06]} geometry={boxGeo} material={mats.wood} />
-              <mesh rotation={[0, 0, Math.PI / 2]} scale={[0.06, 0.82, 0.06]} geometry={boxGeo} material={mats.wood} />
             </group>
           ))}
         </group>
@@ -346,10 +335,7 @@ export const RythuVaniIsland = memo(function RythuVaniIsland({
         [4.25, 0.24, 0.65, 1.0],
         [-4.15, 0.24, -0.3, 0.9],
       ].map(([bx, by, bz, bs], i) => (
-        <group key={i} position={[bx, by, bz]} scale={bs}>
-          <mesh geometry={bushGeo} material={mats.bush} />
-          <mesh geometry={bushGeo} material={inkMat} scale={[1.07, 1.07, 1.07]} />
-        </group>
+        <mesh key={i} position={[bx, by, bz]} scale={bs} geometry={bushGeo} material={mats.bush} />
       ))}
     </group>
   );

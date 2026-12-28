@@ -112,7 +112,7 @@ export const VERIFIED_PROJECTS: ProjectDioramaFact[] = [
     tagline: 'Web platform connecting volunteers, experts, and sponsors for education.',
     summary:
       'Built on Supabase with collaboration, resource-sharing, and sponsorship-matching features to coordinate educational support. Won Best Project Award.',
-    stack: ['Supabase'],
+    stack: ['React', 'TypeScript', 'Vite', 'Supabase'],
     impact: 'Won Best Project Award.',
     repoUrl: 'https://github.com/Silpika29/eduforall-global',
     repoName: 'Silpika29/eduforall-global',
@@ -266,7 +266,7 @@ export const DIORAMA_CHAPTERS: DioramaChapter[] = [
     readMoreTitle: 'Education Support — Best Project Award',
     readMoreParagraphs: [VERIFIED_PROJECTS[3].summary],
     readMoreBullets: ['Won Best Project Award.'],
-    readMoreTags: ['TypeScript', 'Vite', 'Supabase'],
+    readMoreTags: ['React', 'TypeScript', 'Vite', 'Supabase'],
     scrollVh: 115,
     targetPhase: 'Step 3',
   },

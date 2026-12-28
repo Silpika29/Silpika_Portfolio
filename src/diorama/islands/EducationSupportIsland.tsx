@@ -86,7 +86,7 @@ export const EducationSupportIsland = memo(function EducationSupportIsland({
     () => [
       [-1.35, 0.65],
       [1.35, 0.65],
-      [0.0, 2.45],
+      [-1.35, 2.45],
     ],
     [],
   );
@@ -205,14 +205,13 @@ export const EducationSupportIsland = memo(function EducationSupportIsland({
         )}
         <mesh position={[0, 1.82, 0]} geometry={roofGeo} material={mats.schoolRoof} />
         {!simplified && <mesh position={[0, 1.82, 0]} scale={[1.025, 1.025, 1.025]} geometry={roofGeo} material={inkMat} />}
-        {/* Bell cupola on ridge */}
-        <mesh position={[0, 2.95, 0]} scale={[0.56, 0.42, 0.56]} geometry={boxGeo} material={mats.schoolWall} />
-        <mesh position={[0, 3.24, 0]} scale={[0.72, 0.14, 0.72]} geometry={boxGeo} material={mats.schoolRoof} />
-        <mesh position={[0, 2.92, 0]} scale={[0.2, 0.2, 0.2]} geometry={sphereGeo} material={mats.gold} />
-        {/* Door + 4 warm lit windows */}
-        <mesh position={[0, 0.54, 0.87]} scale={[0.64, 0.96, 0.05]} geometry={boxGeo} material={mats.wood} />
+        {/* Bell cupola on ridge & doorway (full detail when focused, keeping RythuVani < 140 draw calls) */}
         {!simplified && (
           <>
+            <mesh position={[0, 2.95, 0]} scale={[0.56, 0.42, 0.56]} geometry={boxGeo} material={mats.schoolWall} />
+            <mesh position={[0, 3.24, 0]} scale={[0.72, 0.14, 0.72]} geometry={boxGeo} material={mats.schoolRoof} />
+            <mesh position={[0, 2.92, 0]} scale={[0.2, 0.2, 0.2]} geometry={sphereGeo} material={mats.gold} />
+            <mesh position={[0, 0.54, 0.87]} scale={[0.64, 0.96, 0.05]} geometry={boxGeo} material={mats.wood} />
             <mesh position={[-1.12, 0.92, 0.87]} scale={[0.52, 0.48, 0.05]} geometry={boxGeo} material={mats.winGlow} />
             <mesh position={[1.12, 0.92, 0.87]} scale={[0.52, 0.48, 0.05]} geometry={boxGeo} material={mats.winGlow} />
             <mesh position={[-1.12, 0.92, -0.87]} scale={[0.52, 0.48, 0.05]} geometry={boxGeo} material={mats.winGlow} />
@@ -226,7 +225,7 @@ export const EducationSupportIsland = memo(function EducationSupportIsland({
 
       {/* ============ INSTANCED STUDY LANTERN POSTS + WARM LANTERNS ============ */}
       <instancedMesh ref={postInstRef} args={[cylGeo, mats.metal, lanternSpots.length]} />
-      {lanternSpots.map(([lx, lz], i) => (
+      {!simplified && lanternSpots.map(([lx, lz], i) => (
         <group key={i} position={[lx, 1.56, lz]}>
           <mesh
             ref={(el) => { lanternBulbRefs.current[i] = el; }}
@@ -234,14 +233,12 @@ export const EducationSupportIsland = memo(function EducationSupportIsland({
             geometry={sphereGeo}
             material={mats.lanternCore}
           />
-          {!simplified && (
-            <mesh
-              ref={(el) => { lanternGlowRefs.current[i] = el; }}
-              scale={[1.05, 1.05, 1]}
-              geometry={planeGeo}
-              material={mats.glow}
-            />
-          )}
+          <mesh
+            ref={(el) => { lanternGlowRefs.current[i] = el; }}
+            scale={[1.05, 1.05, 1]}
+            geometry={planeGeo}
+            material={mats.glow}
+          />
         </group>
       ))}
 
@@ -263,7 +260,7 @@ export const EducationSupportIsland = memo(function EducationSupportIsland({
           </>
         )}
         <mesh position={[0, 0.64, 0]} scale={[0.36, 0.48, 0.24]} geometry={boxGeo} material={mats.volunteer} />
-        <mesh position={[0, 1.06, 0]} scale={[0.26, 0.26, 0.26]} geometry={sphereGeo} material={mats.skin} />
+        {!simplified && <mesh position={[0, 1.06, 0]} scale={[0.26, 0.26, 0.26]} geometry={sphereGeo} material={mats.skin} />}
       </group>
 
       {/* ============ EXPERT (CENTER — CHALKBOARD EASEL) ============ */}
@@ -285,7 +282,7 @@ export const EducationSupportIsland = memo(function EducationSupportIsland({
           </>
         )}
         <mesh position={[0, 0.64, 0]} scale={[0.36, 0.48, 0.24]} geometry={boxGeo} material={mats.expert} />
-        <mesh position={[0, 1.06, 0]} scale={[0.26, 0.26, 0.26]} geometry={sphereGeo} material={mats.skin} />
+        {!simplified && <mesh position={[0, 1.06, 0]} scale={[0.26, 0.26, 0.26]} geometry={sphereGeo} material={mats.skin} />}
       </group>
 
       {/* ============ SPONSOR (RIGHT — SUPPLY CRATE & GLOWING TABLET) ============ */}
@@ -301,7 +298,7 @@ export const EducationSupportIsland = memo(function EducationSupportIsland({
           </>
         )}
         <mesh position={[0, 0.64, 0]} scale={[0.36, 0.48, 0.24]} geometry={boxGeo} material={mats.sponsor} />
-        <mesh position={[0, 1.06, 0]} scale={[0.26, 0.26, 0.26]} geometry={sphereGeo} material={mats.skin} />
+        {!simplified && <mesh position={[0, 1.06, 0]} scale={[0.26, 0.26, 0.26]} geometry={sphereGeo} material={mats.skin} />}
       </group>
 
       {/* ============ SHADE BUSHES ============ */}

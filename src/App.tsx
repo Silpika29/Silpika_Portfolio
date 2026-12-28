@@ -14,6 +14,8 @@ import {
   saveCityScore,
 } from './diorama/cityScore';
 import { ChapterHud, ReadMoreDrawer } from './diorama/ChapterOverlay';
+import { EducationSupportCaseStudyModal } from './diorama/EducationSupportCaseStudyModal';
+import { EducationSupportGameModal } from './diorama/EducationSupportGameModal';
 import { MineMindsCaseStudyModal } from './diorama/MineMindsCaseStudyModal';
 import { MineMindsGameModal } from './diorama/MineMindsGameModal';
 import { NarlAnomalyModal } from './diorama/NarlAnomalyModal';
@@ -65,6 +67,8 @@ export function App() {
   const [rythuCaseStudyOpen, setRythuCaseStudyOpen] = useState(false);
   const [nomadGameOpen, setNomadGameOpen] = useState(false);
   const [nomadCaseStudyOpen, setNomadCaseStudyOpen] = useState(false);
+  const [eduGameOpen, setEduGameOpen] = useState(false);
+  const [eduCaseStudyOpen, setEduCaseStudyOpen] = useState(false);
   const [cityScore, setCityScore] = useState<CityScoreState>(() => loadCityScore());
 
   const [soundChoice, setSoundChoice] = useState<'pending' | 'sound' | 'silent'>(() =>
@@ -97,6 +101,8 @@ export function App() {
     rythuCaseStudyOpen ||
     nomadGameOpen ||
     nomadCaseStudyOpen ||
+    eduGameOpen ||
+    eduCaseStudyOpen ||
     Boolean(readMoreChapter);
 
   // Procedural intro audio engine (preserved from redesign)
@@ -136,6 +142,7 @@ export function App() {
   const handleCloseMineGame = useCallback(() => setMineGameOpen(false), []);
   const handleCloseRythuGame = useCallback(() => setRythuGameOpen(false), []);
   const handleCloseNomadGame = useCallback(() => setNomadGameOpen(false), []);
+  const handleCloseEduGame = useCallback(() => setEduGameOpen(false), []);
 
   const handleRecordCityStars = useCallback((id: ScoredProjectId, stars: number) => {
     setCityScore((prev) => {
@@ -156,6 +163,10 @@ export function App() {
   );
   const handleRecordNomadStars = useCallback(
     (stars: number) => handleRecordCityStars('nomadcare', stars),
+    [handleRecordCityStars],
+  );
+  const handleRecordEduStars = useCallback(
+    (stars: number) => handleRecordCityStars('education-support', stars),
     [handleRecordCityStars],
   );
 
@@ -270,16 +281,20 @@ export function App() {
       if (mineGameOpen) setMineGameOpen(false);
       else if (rythuGameOpen) setRythuGameOpen(false);
       else if (nomadGameOpen) setNomadGameOpen(false);
+      else if (eduGameOpen) setEduGameOpen(false);
       else if (narlModalOpen) setNarlModalOpen(false);
       else if (mineCaseStudyOpen) setMineCaseStudyOpen(false);
       else if (rythuCaseStudyOpen) setRythuCaseStudyOpen(false);
       else if (nomadCaseStudyOpen) setNomadCaseStudyOpen(false);
+      else if (eduCaseStudyOpen) setEduCaseStudyOpen(false);
       else if (readMoreChapter) setReadMoreChapter(null);
     };
     window.addEventListener('keydown', onGlobalEscape, true);
     return () => window.removeEventListener('keydown', onGlobalEscape, true);
   }, [
     anyModalOpen,
+    eduCaseStudyOpen,
+    eduGameOpen,
     mineCaseStudyOpen,
     mineGameOpen,
     narlModalOpen,
@@ -336,6 +351,11 @@ export function App() {
   const handleNextFromNomad = useCallback(() => {
     setNomadGameOpen(false);
     window.setTimeout(() => handleJumpToChapter('education-support'), 60);
+  }, [handleJumpToChapter]);
+
+  const handleNextFromEdu = useCallback(() => {
+    setEduGameOpen(false);
+    window.setTimeout(() => handleJumpToChapter('saree-try-on'), 60);
   }, [handleJumpToChapter]);
 
   const handleToggleQuickView = useCallback(() => {
@@ -440,6 +460,8 @@ export function App() {
             onOpenRythuCaseStudy={() => setRythuCaseStudyOpen(true)}
             onOpenNomadGame={() => setNomadGameOpen(true)}
             onOpenNomadCaseStudy={() => setNomadCaseStudyOpen(true)}
+            onOpenEduGame={() => setEduGameOpen(true)}
+            onOpenEduCaseStudy={() => setEduCaseStudyOpen(true)}
           />
 
           {/* Chapters 1–9 scroll track driving the damped CatmullRom camera spline */}
@@ -522,6 +544,21 @@ export function App() {
           <NomadCareCaseStudyModal
             open={nomadCaseStudyOpen}
             onClose={() => setNomadCaseStudyOpen(false)}
+          />
+
+          {/* Education Support Match the Thread game (1000x600 desktop, fullscreen mobile) */}
+          <EducationSupportGameModal
+            open={eduGameOpen}
+            onClose={handleCloseEduGame}
+            bestStars={cityScore['education-support']}
+            onRecordStars={handleRecordEduStars}
+            onNextProject={handleNextFromEdu}
+          />
+
+          {/* Education Support full-screen case study panel */}
+          <EducationSupportCaseStudyModal
+            open={eduCaseStudyOpen}
+            onClose={() => setEduCaseStudyOpen(false)}
           />
         </>
       )}
