@@ -17,6 +17,8 @@ interface ChapterHudProps {
   onOpenMineCaseStudy: () => void;
   onOpenRythuGame: () => void;
   onOpenRythuCaseStudy: () => void;
+  onOpenNomadGame: () => void;
+  onOpenNomadCaseStudy: () => void;
 }
 
 const AREA_DOTS: Array<{ id: DioramaChapterId; label: string }> = [
@@ -43,6 +45,8 @@ export function ChapterHud({
   onOpenMineCaseStudy,
   onOpenRythuGame,
   onOpenRythuCaseStudy,
+  onOpenNomadGame,
+  onOpenNomadCaseStudy,
 }: ChapterHudProps) {
   const isProjectsOverview = chapter.id === 'projects';
   const isProjectArea = PROJECT_AREA_IDS.includes(chapter.id);
@@ -53,8 +57,8 @@ export function ChapterHud({
   const projectFact = isProjectArea
     ? VERIFIED_PROJECTS.find((p) => p.id === chapter.id)
     : undefined;
-  const hasGame = chapter.id === 'mine-minds' || chapter.id === 'rythuvani';
-  const hasCaseStudy = chapter.id === 'mine-minds' || chapter.id === 'rythuvani';
+  const hasGame = chapter.id === 'mine-minds' || chapter.id === 'rythuvani' || chapter.id === 'nomadcare';
+  const hasCaseStudy = chapter.id === 'mine-minds' || chapter.id === 'rythuvani' || chapter.id === 'nomadcare';
 
   return (
     <div
@@ -106,7 +110,14 @@ export function ChapterHud({
                   data-area-play={chapter.id}
                   data-mine-play-btn={chapter.id === 'mine-minds' ? '' : undefined}
                   data-rythu-play-btn={chapter.id === 'rythuvani' ? '' : undefined}
-                  onClick={chapter.id === 'mine-minds' ? onOpenMineGame : onOpenRythuGame}
+                  data-nomad-play-btn={chapter.id === 'nomadcare' ? '' : undefined}
+                  onClick={
+                    chapter.id === 'mine-minds'
+                      ? onOpenMineGame
+                      : chapter.id === 'rythuvani'
+                        ? onOpenRythuGame
+                        : onOpenNomadGame
+                  }
                   className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-primary min-h-[50px] sm:min-h-[58px] px-5 sm:px-6 text-[15px]`}
                 >
                   Play
@@ -118,7 +129,14 @@ export function ChapterHud({
                   data-area-case-study={chapter.id}
                   data-mine-case-study-btn={chapter.id === 'mine-minds' ? '' : undefined}
                   data-rythu-case-study-btn={chapter.id === 'rythuvani' ? '' : undefined}
-                  onClick={chapter.id === 'mine-minds' ? onOpenMineCaseStudy : onOpenRythuCaseStudy}
+                  data-nomad-case-study-btn={chapter.id === 'nomadcare' ? '' : undefined}
+                  onClick={
+                    chapter.id === 'mine-minds'
+                      ? onOpenMineCaseStudy
+                      : chapter.id === 'rythuvani'
+                        ? onOpenRythuCaseStudy
+                        : onOpenNomadCaseStudy
+                  }
                   className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-secondary min-h-[50px] sm:min-h-[58px] px-4 sm:px-5 text-[14px]`}
                   style={{ backgroundColor: 'rgba(21, 17, 15, 0.9)' }}
                 >

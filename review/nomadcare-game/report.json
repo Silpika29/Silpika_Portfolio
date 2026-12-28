@@ -1,0 +1,226 @@
+{
+  "desktop": {
+    "consoleErrors": [],
+    "pageErrors": [],
+    "shots": {
+      "overview": {
+        "fps": 2,
+        "drawCalls": 104,
+        "triangles": 22150,
+        "geometries": 35,
+        "activeChapter": "projects",
+        "activeIndex": 3,
+        "mountedChapters": [
+          "ba"
+        ],
+        "scrollProgress": 0.21,
+        "roadU": 0.20919,
+        "splineU": 0.20919,
+        "panelAlpha": 1,
+        "cameraPos": [
+          84.07,
+          20.08,
+          10.41
+        ],
+        "cameraLook": [
+          89.41,
+          2.45,
+          -24.57
+        ]
+      },
+      "mineMinds": {
+        "fps": 2,
+        "drawCalls": 113,
+        "triangles": 13700,
+        "geometries": 39,
+        "activeChapter": "mine-minds",
+        "activeIndex": 4,
+        "mountedChapters": [],
+        "scrollProgress": 0.2467,
+        "roadU": 0.24605,
+        "splineU": 0.24605,
+        "panelAlpha": 1,
+        "cameraPos": [
+          86.52,
+          6.39,
+          -5.29
+        ],
+        "cameraLook": [
+          82.69,
+          3.47,
+          -19.15
+        ]
+      },
+      "nomadcare": {
+        "fps": 5,
+        "drawCalls": 100,
+        "triangles": 11506,
+        "geometries": 48,
+        "activeChapter": "nomadcare",
+        "activeIndex": 6,
+        "mountedChapters": [],
+        "scrollProgress": 0.3521,
+        "roadU": 0.35125,
+        "splineU": 0.35125,
+        "panelAlpha": 1,
+        "cameraPos": [
+          114.42,
+          7.14,
+          -10.71
+        ],
+        "cameraLook": [
+          111.41,
+          2.92,
+          -27.7
+        ]
+      }
+    },
+    "tags": {
+      "mineMinds": {
+        "opacity": 1,
+        "tag": {
+          "l": 700,
+          "t": 457,
+          "r": 761,
+          "b": 478
+        },
+        "panel": {
+          "l": 48,
+          "t": 164,
+          "r": 488,
+          "b": 532
+        },
+        "insideFrame": true,
+        "overlapsPanel": false
+      },
+      "nomadcare": {
+        "opacity": 1,
+        "tag": {
+          "l": 988,
+          "t": 339,
+          "r": 1048,
+          "b": 360
+        },
+        "panel": {
+          "l": 48,
+          "t": 164,
+          "r": 488,
+          "b": 532
+        },
+        "insideFrame": true,
+        "overlapsPanel": false
+      }
+    },
+    "gameChecks": {
+      "panelSize": {
+        "w": 1000,
+        "h": 600
+      },
+      "scrollLocked": true,
+      "startTextOk": true,
+      "case1Progress": "Case 1 of 3",
+      "wrongFeedback": "Not \"I have a fever\" — check the Portuguese words and try again.",
+      "tickShown": true,
+      "case2Progress": "Case 2 of 3",
+      "case3Progress": "Case 3 of 3",
+      "endVisible": true,
+      "endText": "Score 2/3\n\nThree real features from the NomadCare Flutter prototype:\n\nDoctor finder\n\nFilters General Physician, Gastroenterologist, and ENT Specialist from mock symptom lists.\n\nTranslator\n\nSwitches English phrases across Portuguese, Spanish, French, and German.\n\nEmergency screen\n\nHold-for-3-seconds SOS alert UI preview with pulsing rings (mock snackbar action).\n\nPLAY AGAIN\nGITHUB",
+      "replayedProgress": "Case 1 of 3",
+      "replayedScore": "Score 0/3",
+      "escClosed": true,
+      "noScrollJump": true,
+      "caseStudyOk": true
+    }
+  },
+  "mobile": {
+    "consoleErrors": [],
+    "pageErrors": [],
+    "shots": {
+      "mineMinds": {
+        "fps": 5,
+        "drawCalls": 115,
+        "triangles": 15034,
+        "geometries": 39,
+        "activeChapter": "mine-minds",
+        "activeIndex": 4,
+        "mountedChapters": [],
+        "scrollProgress": 0.2467,
+        "roadU": 0.24657,
+        "splineU": 0.24657,
+        "panelAlpha": 1,
+        "cameraPos": [
+          85.46,
+          9.34,
+          4.02
+        ],
+        "cameraLook": [
+          85.5,
+          -0.89,
+          -19.11
+        ]
+      },
+      "nomadcare": {
+        "fps": 5,
+        "drawCalls": 98,
+        "triangles": 12666,
+        "geometries": 48,
+        "activeChapter": "nomadcare",
+        "activeIndex": 6,
+        "mountedChapters": [],
+        "scrollProgress": 0.3521,
+        "roadU": 0.35191,
+        "splineU": 0.35191,
+        "panelAlpha": 1,
+        "cameraPos": [
+          114.41,
+          10.32,
+          0.01
+        ],
+        "cameraLook": [
+          113.4,
+          -0.88,
+          -27.78
+        ]
+      }
+    },
+    "tags": {
+      "mineMinds": {
+        "opacity": 1,
+        "tag": {
+          "l": 156,
+          "t": 322,
+          "r": 217,
+          "b": 343
+        },
+        "panel": {
+          "l": 20,
+          "t": 431,
+          "r": 355,
+          "b": 736
+        },
+        "insideFrame": true,
+        "overlapsPanel": false
+      },
+      "nomadcare": {
+        "opacity": 1,
+        "tag": {
+          "l": 300,
+          "t": 288,
+          "r": 360,
+          "b": 309
+        },
+        "panel": {
+          "l": 20,
+          "t": 431,
+          "r": 355,
+          "b": 736
+        },
+        "insideFrame": true,
+        "overlapsPanel": false
+      }
+    },
+    "gameChecks": {
+      "fullscreen": true
+    }
+  }
+}

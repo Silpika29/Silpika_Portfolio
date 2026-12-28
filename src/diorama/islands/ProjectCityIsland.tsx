@@ -53,7 +53,7 @@ export const PROJECT_CITY_AREAS: CityAreaPlacement[] = [
     localPos: [14.6, 0.12, -3.6],
     groundColor: '#3E5B63',
     accentColor: PALETTE.red,
-    signOffset: [0.0, 0.05, 4.4],
+    signOffset: [-3.1, 0.05, 3.8],
     parkOffset: [3.4, 0.06, 4.0],
   },
   {
@@ -396,7 +396,7 @@ export const ProjectCityIsland = memo(function ProjectCityIsland({
       <mesh geometry={cityGeo.topGeo} material={mats.top} />
 
       {/* ============ WELCOME GATE SIGNED "PROJECTS" ============ */}
-      <group position={[-23.0, 0.05, 8.8]} rotation={[0, -1.18, 0]} name="projects-welcome-gate">
+      <group position={[-26.2, 0.05, 11.4]} rotation={[0, -1.18, 0]} name="projects-welcome-gate">
         <mesh position={[-1.6, 1.75, 0]} scale={[0.32, 3.5, 0.32]} geometry={boxGeo} material={mats.gatePost} />
         <mesh position={[1.6, 1.75, 0]} scale={[0.32, 3.5, 0.32]} geometry={boxGeo} material={mats.gatePost} />
         <mesh position={[0, 3.65, 0]} scale={[4.1, 0.36, 0.42]} geometry={boxGeo} material={mats.gateBeam} />

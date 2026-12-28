@@ -10,6 +10,8 @@ import { ChapterHud, ReadMoreDrawer } from './diorama/ChapterOverlay';
 import { MineMindsCaseStudyModal } from './diorama/MineMindsCaseStudyModal';
 import { MineMindsGameModal } from './diorama/MineMindsGameModal';
 import { NarlAnomalyModal } from './diorama/NarlAnomalyModal';
+import { NomadCareCaseStudyModal } from './diorama/NomadCareCaseStudyModal';
+import { NomadCareGameModal } from './diorama/NomadCareGameModal';
 import { RythuVaniCaseStudyModal } from './diorama/RythuVaniCaseStudyModal';
 import { RythuVaniGameModal } from './diorama/RythuVaniGameModal';
 import {
@@ -54,6 +56,8 @@ export function App() {
   const [mineCaseStudyOpen, setMineCaseStudyOpen] = useState(false);
   const [rythuGameOpen, setRythuGameOpen] = useState(false);
   const [rythuCaseStudyOpen, setRythuCaseStudyOpen] = useState(false);
+  const [nomadGameOpen, setNomadGameOpen] = useState(false);
+  const [nomadCaseStudyOpen, setNomadCaseStudyOpen] = useState(false);
 
   const [soundChoice, setSoundChoice] = useState<'pending' | 'sound' | 'silent'>(() =>
     prefersReducedMotion ? 'silent' : 'pending',
@@ -78,7 +82,14 @@ export function App() {
   });
 
   const anyModalOpen =
-    narlModalOpen || mineGameOpen || mineCaseStudyOpen || rythuGameOpen || rythuCaseStudyOpen || Boolean(readMoreChapter);
+    narlModalOpen ||
+    mineGameOpen ||
+    mineCaseStudyOpen ||
+    rythuGameOpen ||
+    rythuCaseStudyOpen ||
+    nomadGameOpen ||
+    nomadCaseStudyOpen ||
+    Boolean(readMoreChapter);
 
   // Procedural intro audio engine (preserved from redesign)
   useEffect(() => {
@@ -116,6 +127,7 @@ export function App() {
 
   const handleCloseMineGame = useCallback(() => setMineGameOpen(false), []);
   const handleCloseRythuGame = useCallback(() => setRythuGameOpen(false), []);
+  const handleCloseNomadGame = useCallback(() => setNomadGameOpen(false), []);
 
   const handleContextLost = useCallback(() => {
     setWebglAvailable(false);
@@ -223,9 +235,11 @@ export function App() {
       e.preventDefault();
       if (mineGameOpen) setMineGameOpen(false);
       else if (rythuGameOpen) setRythuGameOpen(false);
+      else if (nomadGameOpen) setNomadGameOpen(false);
       else if (narlModalOpen) setNarlModalOpen(false);
       else if (mineCaseStudyOpen) setMineCaseStudyOpen(false);
       else if (rythuCaseStudyOpen) setRythuCaseStudyOpen(false);
+      else if (nomadCaseStudyOpen) setNomadCaseStudyOpen(false);
       else if (readMoreChapter) setReadMoreChapter(null);
     };
     window.addEventListener('keydown', onGlobalEscape, true);
@@ -235,6 +249,8 @@ export function App() {
     mineCaseStudyOpen,
     mineGameOpen,
     narlModalOpen,
+    nomadCaseStudyOpen,
+    nomadGameOpen,
     readMoreChapter,
     rythuCaseStudyOpen,
     rythuGameOpen,
@@ -371,6 +387,8 @@ export function App() {
             onOpenMineCaseStudy={() => setMineCaseStudyOpen(true)}
             onOpenRythuGame={() => setRythuGameOpen(true)}
             onOpenRythuCaseStudy={() => setRythuCaseStudyOpen(true)}
+            onOpenNomadGame={() => setNomadGameOpen(true)}
+            onOpenNomadCaseStudy={() => setNomadCaseStudyOpen(true)}
           />
 
           {/* Chapters 1–9 scroll track driving the damped CatmullRom camera spline */}
@@ -432,6 +450,18 @@ export function App() {
           <RythuVaniCaseStudyModal
             open={rythuCaseStudyOpen}
             onClose={() => setRythuCaseStudyOpen(false)}
+          />
+
+          {/* NomadCare Triage & Translate game (1000x600 desktop, fullscreen mobile) */}
+          <NomadCareGameModal
+            open={nomadGameOpen}
+            onClose={handleCloseNomadGame}
+          />
+
+          {/* NomadCare full-screen case study panel */}
+          <NomadCareCaseStudyModal
+            open={nomadCaseStudyOpen}
+            onClose={() => setNomadCaseStudyOpen(false)}
           />
         </>
       )}

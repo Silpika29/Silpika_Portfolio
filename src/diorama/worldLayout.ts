@@ -63,23 +63,23 @@ const RAW_LAYOUT: Array<{
     mobileCamOffset: [0, 8.8, 28.0],
     mobileLookOffset: [0, -1.6, 0],
   },
-  // ==== PROJECT CITY OVERVIEW: bike enters west "PROJECTS" gate; ~1.6× closer overview framing ====
+  // ==== PROJECT CITY OVERVIEW: bike enters west "PROJECTS" gate; ~1.5-1.6× larger overview framing ====
   {
     id: 'projects',
     center: [CITY_X, CITY_Y, CITY_Z],
-    roadOffset: [-22.8, 0.14, 8.8],
-    camOffset: [-13.0, 16.8, 33.5],
-    lookOffset: [-7.5, 0.9, -0.5],
+    roadOffset: [-25.8, 0.14, 11.4],
+    camOffset: [-14.5, 17.5, 34.5],
+    lookOffset: [-8.5, 0.9, -0.5],
     mobileCamOffset: [0, 26.5, 58.0],
     mobileLookOffset: [0, -7.2, -0.5],
   },
-  // Area 1: Mine Minds (shifted cleanly into right 65%, zero gate/sign/bike overlap with left panel)
+  // Area 1: Mine Minds (shifted cleanly right so PROJECTS gate stays off-screen left)
   {
     id: 'mine-minds',
     center: [CITY_X - 12.5, CITY_Y + 0.12, CITY_Z + 5.2],
     roadOffset: [0.0, 0.04, 5.8],
-    camOffset: [0.6, 4.7, 13.8],
-    lookOffset: [-3.8, 1.75, -0.3],
+    camOffset: [1.8, 4.7, 13.4],
+    lookOffset: [-2.8, 1.75, -0.3],
     mobileCamOffset: [0, 7.6, 22.8],
     mobileLookOffset: [0, -2.6, -0.3],
   },
@@ -93,15 +93,15 @@ const RAW_LAYOUT: Array<{
     mobileCamOffset: [0, 7.6, 22.6],
     mobileLookOffset: [0, -2.7, -0.2],
   },
-  // Area 3: NomadCare (finished Step 2 diorama, Education Support sign pushed clear of left panel)
+  // Area 3: NomadCare (signboard clear of traveller/clinic/pharmacy; whole bike + tag inside 1280px & 375px)
   {
     id: 'nomadcare',
     center: [CITY_X + 14.6, CITY_Y + 0.12, CITY_Z - 3.6],
     roadOffset: [5.4, 0.04, 1.8],
-    camOffset: [1.6, 5.1, 13.2],
-    lookOffset: [-2.8, 1.25, -0.2],
-    mobileCamOffset: [0, 7.8, 22.4],
-    mobileLookOffset: [0, -2.7, -0.2],
+    camOffset: [2.2, 5.6, 16.8],
+    lookOffset: [-1.2, 1.2, -0.2],
+    mobileCamOffset: [1.8, 8.6, 27.6],
+    mobileLookOffset: [0.8, -2.6, -0.2],
   },
   // Area 4: Education Support (road skirts north perimeter)
   {
