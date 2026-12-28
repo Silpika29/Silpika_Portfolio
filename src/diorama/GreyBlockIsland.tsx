@@ -16,6 +16,7 @@ const ACCENT_BY_CHAPTER: Record<DioramaChapterId, string> = {
   narl: '#3E8C84',
   ba: '#E8862E',
   projects: '#E0452F',
+  rythuvani: '#3E8C84',
   about: '#F7C843',
   journey: '#E8862E',
   skills: '#3E8C84',
@@ -149,22 +150,17 @@ function getGreyBlocks(id: DioramaChapterId): BlockDef[] {
         { pos: [1.8, 1.5, 1.5], size: [1.5, 0.95, 0.22], tone: 'accent' },
       ];
     case 'projects': {
-      // Pad 0 (Mine Minds at x = -12) is now a finished 3D cutaway island!
-      // Keep the remaining 4 project pads as grey blocks beside it.
+      // Pads 0 (Mine Minds) and 1 (RythuVani) are now finished 3D diorama islands!
+      // Keep the remaining 3 project pads (NomadCare, Education Support, Saree Try-On) cleanly spaced right.
       const islands: BlockDef[] = [];
-      const xPositions = [-12.0, -6.0, 0.0, 6.0, 12.0];
+      const xPositions = [13.0, 19.5, 26.0];
       xPositions.forEach((x, idx) => {
-        if (idx === 0) return;
         islands.push({ pos: [x, -0.45, 0], size: [5.0, 0.9, 5.2], tone: 'base' });
-        if (idx === 1) {
-          // RythuVani: field + tower/phone block
-          islands.push({ pos: [x - 0.5, 0.15, 0.2], size: [3.6, 0.28, 3.6], tone: 'mid' });
-          islands.push({ pos: [x + 1.0, 1.15, -0.6], size: [0.95, 1.9, 0.35], tone: 'accent' });
-        } else if (idx === 2) {
+        if (idx === 0) {
           // NomadCare: travel room + cross/beacon
           islands.push({ pos: [x, 0.95, -0.4], size: [3.8, 1.9, 3.2], tone: 'mid' });
           islands.push({ pos: [x, 2.15, -0.4], size: [1.1, 0.6, 0.6], tone: 'accent' });
-        } else if (idx === 3) {
+        } else if (idx === 1) {
           // Education Support: village huts + lantern threads
           islands.push({ pos: [x - 1.1, 0.65, -0.4], size: [1.3, 1.2, 1.2], tone: 'light' });
           islands.push({ pos: [x + 1.0, 0.65, -0.6], size: [1.3, 1.2, 1.2], tone: 'light' });
@@ -179,6 +175,8 @@ function getGreyBlocks(id: DioramaChapterId): BlockDef[] {
       });
       return islands;
     }
+    case 'rythuvani':
+      return [];
     case 'about':
       return [
         { pos: [0, -0.45, 0], size: [9.0, 0.9, 7.0], tone: 'base' },

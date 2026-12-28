@@ -57,9 +57,11 @@ export function MineMindsGameModal({ open, onClose }: MineMindsGameModalProps) {
   const [roverFlash, setRoverFlash] = useState(false);
   const [risk, setRisk] = useState<'Safe' | 'Caution' | 'Critical'>('Safe');
   const [elapsedSec, setElapsedSec] = useState(0);
+  const [dustTick, setDustTick] = useState(0);
 
   const startedMovingRef = useRef(false);
   const invulnRef = useRef(0);
+  const dustTimerRef = useRef(0);
   const keysRef = useRef<Set<string>>(new Set());
   const stateRef = useRef({
     roverX: SHAFT_X,
@@ -207,6 +209,13 @@ export function MineMindsGameModal({ open, onClose }: MineMindsGameModalProps) {
         st.roverX = Math.max(ROVER_MIN_X, Math.min(ROVER_MAX_X, st.roverX + moveX));
         setRoverX(st.roverX);
         setRoverDir(moveX > 0 ? 1 : -1);
+      }
+
+      // Subtle animated dust motes throttled (~12Hz)
+      dustTimerRef.current += dt;
+      if (dustTimerRef.current >= 0.08) {
+        dustTimerRef.current = 0;
+        setDustTick(now * 0.001);
       }
 
       // Move drifting green gas clouds (stay out of the right-side lift shaft)
@@ -368,34 +377,79 @@ export function MineMindsGameModal({ open, onClose }: MineMindsGameModalProps) {
                 role="img"
                 aria-label="Side view cutaway of three mine tunnel levels with lift shaft, rover, miners, and gas clouds"
               >
-                {/* Geological rock strata background */}
-                <rect x="0" y="0" width={VIEW_W} height="118" fill="#3A2B22" />
-                <rect x="0" y="118" width={VIEW_W} height="110" fill="#2E221B" />
-                <rect x="0" y="228" width={VIEW_W} height="132" fill="#231914" />
+                <defs>
+                  {/* Hand-painted rock strata & cross-hatch texture matching the 3D diorama */}
+                  <pattern id="mineRockTex" width="64" height="64" patternUnits="userSpaceOnUse">
+                    <rect width="64" height="64" fill="transparent" />
+                    <path d="M0 16 H64 M0 42 H64" stroke="#15110F" strokeWidth="1.4" strokeOpacity="0.32" />
+                    <path d="M12 0 L26 14 M38 22 L54 38 M6 46 L22 62 M44 48 L58 60" stroke="#15110F" strokeWidth="1.1" strokeOpacity="0.22" />
+                    <circle cx="18" cy="28" r="2.2" fill="#8C6E54" fillOpacity="0.2" />
+                    <circle cx="48" cy="12" r="1.8" fill="#15110F" fillOpacity="0.28" />
+                    <circle cx="34" cy="52" r="2.5" fill="#8C6E54" fillOpacity="0.16" />
+                  </pattern>
+                  {/* Warm radial glow for hanging tunnel lamps */}
+                  <radialGradient id="mineLampHalo" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stopColor="#FFE691" stopOpacity="0.72" />
+                    <stop offset="45%" stopColor="#E8862E" stopOpacity="0.26" />
+                    <stop offset="100%" stopColor="#E8862E" stopOpacity="0" />
+                  </radialGradient>
+                </defs>
+
+                {/* Geological rock strata background + hand-painted rock texture */}
+                <rect x="0" y="0" width={VIEW_W} height="118" fill="#463327" />
+                <rect x="0" y="118" width={VIEW_W} height="110" fill="#37281F" />
+                <rect x="0" y="228" width={VIEW_W} height="132" fill="#281C16" />
+                <rect x="0" y="0" width={VIEW_W} height={VIEW_H} fill="url(#mineRockTex)" />
+                {/* Strata seam ink lines */}
+                <path d="M0 118 Q180 112 360 121 T720 115 T860 119" stroke="#15110F" strokeWidth="2.5" fill="none" opacity="0.65" />
+                <path d="M0 228 Q210 234 420 224 T860 230" stroke="#15110F" strokeWidth="2.5" fill="none" opacity="0.65" />
 
                 {/* Vertical lift shaft on right */}
                 <rect x={SHAFT_X - 42} y="20" width="84" height="312" fill="#120E0C" stroke="#6E706C" strokeWidth="3" />
+                <line x1={SHAFT_X} y1="20" x2={SHAFT_X} y2={roverY - 50} stroke="#C8BFA8" strokeWidth="2" strokeDasharray="3 3" />
                 <text x={SHAFT_X} y="38" textAnchor="middle" fill="#F7C843" fontSize="11" fontWeight="700" fontFamily="Karla, sans-serif">
                   EXIT LIFT
                 </text>
                 <rect x={SHAFT_X - 34} y={roverY - 50} width="68" height="58" fill="none" stroke="#E8862E" strokeWidth="3" strokeDasharray="6 4" />
 
-                {/* 3 Tunnel Levels with timber beams & rail tracks */}
+                {/* 3 Tunnel Levels with timber beams, warm lamp glow halos & detailed rail tracks */}
                 {LEVEL_Y.map((ly, idx) => (
                   <g key={idx}>
-                    <rect x="34" y={ly - 68} width={SHAFT_X - 76} height="74" fill="#140F0C" />
-                    {/* Timber posts */}
-                    {[85, 220, 355, 490, 625].map((px) => (
+                    <rect x="34" y={ly - 68} width={SHAFT_X - 76} height="74" fill="#130E0B" />
+                    {/* Timber posts & glowing hanging lamps */}
+                    {[85, 220, 355, 490, 625].map((px, li) => (
                       <g key={px}>
-                        <rect x={px} y={ly - 66} width="10" height="70" fill="#8A562F" />
-                        <circle cx={px + 65} cy={ly - 54} r="4.5" fill="#FFE082" opacity="0.9" />
+                        <rect x={px} y={ly - 66} width="10" height="70" fill="#8A562F" stroke="#15110F" strokeWidth="1.2" />
+                        <circle
+                          cx={px + 65}
+                          cy={ly - 48}
+                          r={26 + Math.sin(dustTick * 4 + idx + li) * 2.5}
+                          fill="url(#mineLampHalo)"
+                        />
+                        <line x1={px + 65} y1={ly - 64} x2={px + 65} y2={ly - 54} stroke="#6E706C" strokeWidth="1.4" />
+                        <circle cx={px + 65} cy={ly - 51} r="4.8" fill="#FFF1B8" stroke="#E8862E" strokeWidth="1" />
                       </g>
                     ))}
-                    <rect x="34" y={ly - 70} width={SHAFT_X - 76} height="8" fill="#6F4324" />
-                    {/* Rail track */}
-                    <line x1="34" y1={ly + 4} x2={SHAFT_X + 36} y2={ly + 4} stroke="#A8A396" strokeWidth="4" />
+                    <rect x="34" y={ly - 70} width={SHAFT_X - 76} height="8" fill="#6F4324" stroke="#15110F" strokeWidth="1.2" />
+                    {/* Wooden sleepers + twin steel rail track */}
+                    {Array.from({ length: 24 }, (_, si) => (
+                      <rect key={si} x={40 + si * 30} y={ly + 1} width="10" height="6" fill="#6F4324" opacity="0.9" />
+                    ))}
+                    <line x1="34" y1={ly + 2} x2={SHAFT_X + 36} y2={ly + 2} stroke="#8D887E" strokeWidth="2" />
+                    <line x1="34" y1={ly + 5.5} x2={SHAFT_X + 36} y2={ly + 5.5} stroke="#D5D0C5" strokeWidth="2.8" />
                   </g>
                 ))}
+
+                {/* Drifting ambient mine dust motes */}
+                {Array.from({ length: 18 }, (_, di) => {
+                  const baseX = 70 + ((di * 41) % 640);
+                  const lv = di % 3;
+                  const dy = LEVEL_Y[lv] - 18 - ((di * 13) % 36) + Math.sin(dustTick * 1.4 + di) * 3;
+                  const dx = baseX + Math.cos(dustTick * 0.6 + di * 0.9) * 8;
+                  return (
+                    <circle key={di} cx={dx} cy={dy} r={1.2 + (di % 3) * 0.5} fill="#EFE6D2" opacity={0.22 + (di % 2) * 0.14} />
+                  );
+                })}
 
                 {/* Drifting green gas clouds */}
                 {gas.map((g) => {
@@ -424,26 +478,29 @@ export function MineMindsGameModal({ open, onClose }: MineMindsGameModalProps) {
                     );
                   })}
 
-                {/* Rover (red flash ONLY on the rover when hitting gas!) */}
+                {/* Rover — sloped nose, headlight beam & bulb ALL clearly flipped to face driving direction! */}
                 <g
                   data-mine-rover
                   data-flashing={roverFlash ? 'true' : 'false'}
+                  data-facing={roverDir === 1 ? 'right' : 'left'}
                   transform={`translate(${roverX}, ${roverY - 26}) scale(${roverDir}, 1)`}
                 >
-                  {/* Headlight beam */}
-                  <polygon points="24,4 96,-14 96,20" fill="#FFE691" opacity="0.22" />
-                  {/* Chassis */}
-                  <rect
-                    x="-28"
-                    y="-4"
-                    width="54"
-                    height="20"
-                    rx="4"
+                  {/* Warm headlight cone shining FORWARD (+X in local coords) */}
+                  <polygon points="28,1 108,-18 108,18" fill="url(#mineLampHalo)" opacity="0.88" />
+                  <polygon points="26,2 96,-12 96,15" fill="#FFE691" opacity="0.2" />
+                  {/* Chassis with sloped forward nose */}
+                  <path
+                    d="M-28,16 L-28,-4 L14,-4 L28,6 L28,16 Z"
                     fill={roverFlash ? '#E0452F' : '#F7C843'}
                     stroke="#15110F"
                     strokeWidth="2.5"
+                    strokeLinejoin="round"
                   />
-                  {/* Sensor box */}
+                  {/* Forward headlight lens */}
+                  <rect x="23" y="3" width="6" height="7" rx="1.5" fill="#FFF8D1" stroke="#E8862E" strokeWidth="1" />
+                  {/* Rear exhaust/bumper */}
+                  <rect x="-31" y="4" width="4" height="10" fill="#6E706C" stroke="#15110F" strokeWidth="1.2" />
+                  {/* Sensor box mounted forward-center */}
                   <rect
                     x="-10"
                     y="-18"
@@ -454,15 +511,19 @@ export function MineMindsGameModal({ open, onClose }: MineMindsGameModalProps) {
                     stroke="#15110F"
                     strokeWidth="2"
                   />
-                  {/* Whip antenna */}
-                  <line x1="-18" y1="-4" x2="-22" y2="-28" stroke="#EFE6D2" strokeWidth="2.2" />
+                  <circle cx="8" cy="-11" r="2.2" fill="#FFF1B8" />
+                  {/* Whip antenna at rear */}
+                  <line x1="-20" y1="-4" x2="-26" y2="-28" stroke="#EFE6D2" strokeWidth="2.2" />
+                  <circle cx="-26" cy="-29" r="2.5" fill="#E8862E" />
                   {/* Carried miner helmet indicator */}
                   {carriedCount > 0 && (
-                    <circle cx="-10" cy="-24" r="6" fill="#EFE6D2" stroke="#E0452F" strokeWidth="2" />
+                    <circle cx="-12" cy="-25" r="6" fill="#EFE6D2" stroke="#E0452F" strokeWidth="2" />
                   )}
                   {/* Wheels */}
-                  <circle cx="-16" cy="20" r="8" fill="#15110F" stroke="#A8A396" strokeWidth="2" />
-                  <circle cx="14" cy="20" r="8" fill="#15110F" stroke="#A8A396" strokeWidth="2" />
+                  <circle cx="-16" cy="19" r="8" fill="#15110F" stroke="#A8A396" strokeWidth="2" />
+                  <circle cx="-16" cy="19" r="2.8" fill="#E8862E" />
+                  <circle cx="14" cy="19" r="8" fill="#15110F" stroke="#A8A396" strokeWidth="2" />
+                  <circle cx="14" cy="19" r="2.8" fill="#E8862E" />
                 </g>
               </svg>
               </div>

@@ -5,6 +5,7 @@ export type DioramaChapterId =
   | 'narl'
   | 'ba'
   | 'projects'
+  | 'rythuvani'
   | 'about'
   | 'journey'
   | 'skills'
@@ -191,8 +192,29 @@ export const DIORAMA_CHAPTERS: DioramaChapter[] = [
       (p) => `${p.title}: ${p.tagline}${p.impact ? ` (${p.impact})` : ''}`,
     ),
     readMoreTags: ['FastAPI', 'React', 'Flutter', 'ChromaDB', 'Scikit-learn', 'Supabase'],
-    scrollVh: 240,
-    targetPhase: 'Phase D+',
+    scrollVh: 165,
+    targetPhase: 'Phase C',
+  },
+  {
+    id: 'rythuvani',
+    number: '04b',
+    eyebrow: '04 · Projects · Second stop',
+    shortLabel: 'RythuVani',
+    heading: 'RythuVani',
+    oneLiner: 'Voice-first Telugu/English RAG assistant for government farmer schemes.',
+    activityHint: 'Route 8 bilingual Telugu and English question slips to the matching scheme folder or No evidence.',
+    readMoreTitle: 'RythuVani — Voice RAG Assistant',
+    readMoreParagraphs: [
+      'Built a RAG pipeline on 5 schemes (PDF chunking, ChromaDB, Gemini) with cited answers and a no-evidence fallback, paired with a JWT-protected FastAPI backend and React 19 voice UI (Web Speech API, 233-key localization).',
+    ],
+    readMoreBullets: [
+      '19/20 top-3 retrieval on a 25-question test set.',
+      '4/5 out-of-scope refusals using the no-evidence fallback.',
+      'Voice-first Telugu/English interface using Web Speech API and 233-key localization.',
+    ],
+    readMoreTags: ['FastAPI', 'ChromaDB', 'Gemini API', 'React', 'RAG'],
+    scrollVh: 165,
+    targetPhase: 'Phase D',
   },
   {
     id: 'about',

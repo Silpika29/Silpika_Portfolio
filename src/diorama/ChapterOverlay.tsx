@@ -8,6 +8,8 @@ interface ChapterHudProps {
   onOpenNarlActivity: () => void;
   onOpenMineGame: () => void;
   onOpenMineCaseStudy: () => void;
+  onOpenRythuGame: () => void;
+  onOpenRythuCaseStudy: () => void;
 }
 
 /**
@@ -22,8 +24,11 @@ export function ChapterHud({
   onOpenNarlActivity,
   onOpenMineGame,
   onOpenMineCaseStudy,
+  onOpenRythuGame,
+  onOpenRythuCaseStudy,
 }: ChapterHudProps) {
   const isProjects = chapter.id === 'projects';
+  const isRythu = chapter.id === 'rythuvani';
   const isNarl = chapter.id === 'narl';
   const isHome = chapter.id === 'home';
 
@@ -99,6 +104,55 @@ export function ChapterHud({
                 >
                   GitHub
                 </a>
+              </div>
+            </>
+          ) : isRythu ? (
+            <>
+              <div>
+                <p className="poster-eyebrow text-[12px] sm:text-[14px] text-[#F7C843] m-0 mb-1 drop-shadow-[0_2px_6px_rgba(21,17,15,0.92)]">
+                  04 · Projects · Second stop
+                </p>
+                <h2
+                  id="heading-rythuvani"
+                  className="poster-display text-[clamp(44px,10.5vw,100px)] leading-[0.92] text-[#EFE6D2] m-0 drop-shadow-[0_4px_18px_rgba(21,17,15,0.94)]"
+                >
+                  RythuVani
+                </h2>
+                <p className="mt-2 poster-body text-[15px] sm:text-[20px] leading-[1.32] text-[#EFE6D2]/94 m-0 drop-shadow-[0_2px_10px_rgba(21,17,15,0.95)]">
+                  Voice-first Telugu/English RAG assistant for government farmer schemes.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {['FastAPI', 'ChromaDB', 'Gemini API', 'React'].map((tag) => (
+                  <span
+                    key={tag}
+                    className="border border-[#EFE6D2]/32 bg-[#15110F]/86 px-2.5 py-1 poster-body text-[13px] font-semibold text-[#EFE6D2]"
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
+
+              {/* No GitHub button per user instruction ("Add GitHub only if I give a link.") */}
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                <button
+                  type="button"
+                  data-rythu-play-btn
+                  onClick={onOpenRythuGame}
+                  className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-primary min-h-[52px] sm:min-h-[60px] px-6 text-[15px]`}
+                >
+                  Play
+                </button>
+                <button
+                  type="button"
+                  data-rythu-case-study-btn
+                  onClick={onOpenRythuCaseStudy}
+                  className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-secondary min-h-[52px] sm:min-h-[60px] px-5 text-[14px]`}
+                  style={{ backgroundColor: 'rgba(21, 17, 15, 0.9)' }}
+                >
+                  Case study
+                </button>
               </div>
             </>
           ) : (

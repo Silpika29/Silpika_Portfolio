@@ -6,6 +6,7 @@ import { GreyBlockIsland } from './GreyBlockIsland';
 import { HomeIsland } from './islands/HomeIsland';
 import { MineMindsIsland } from './islands/MineMindsIsland';
 import { NarlIsland } from './islands/NarlIsland';
+import { RythuVaniIsland } from './islands/RythuVaniIsland';
 import {
   CAMERA_LOOK_CURVE,
   CAMERA_POS_CURVE,
@@ -213,6 +214,11 @@ function SceneRig({
         targetLook.y = station.center[1] + 2.1;
         targetPos.x = station.center[0] - 12.0;
         targetPos.z = station.center[2] + 15.8;
+      } else if (station && station.id === 'rythuvani') {
+        targetLook.x = station.center[0];
+        targetLook.y = station.center[1] + 0.85;
+        targetPos.x = station.center[0];
+        targetPos.z = station.center[2] + 15.8;
       }
       const pull = Math.min(2.0, 0.96 / Math.max(0.42, aspect));
       const offset = targetPos.clone().sub(targetLook).multiplyScalar(pull * 0.92);
@@ -221,11 +227,14 @@ function SceneRig({
       // Lowering look target shifts the island higher into the top 55% above bottom text
       targetLook.y -= 2.25;
     } else {
-      // Eliminate CatmullRom overshoot while resting on Mine Minds (keeps diorama strictly in right 65%)
+      // Eliminate CatmullRom overshoot while resting on Mine Minds or RythuVani (right 65%)
       if (station && station.id === 'projects' && sample.chapterLocalProgress >= 0 && sample.chapterLocalProgress <= 1) {
         const mineX = station.center[0] - 12.0; // world x = 66
         targetPos.set(mineX - 3.6, station.center[1] + 4.4, station.center[2] + 16.5);
         targetLook.set(mineX - 3.2, station.center[1] + 2.35, station.center[2]);
+      } else if (station && station.id === 'rythuvani' && sample.chapterLocalProgress >= 0 && sample.chapterLocalProgress <= 1) {
+        targetPos.set(station.center[0] - 3.4, station.center[1] + 4.9, station.center[2] + 16.0);
+        targetLook.set(station.center[0] - 2.9, station.center[1] + 1.35, station.center[2]);
       }
 
       // Max 3-degree gentle mouse parallax (~tan(3 deg) = 0.0524 * distance)
@@ -329,6 +338,15 @@ function SceneRig({
                 isActive={st.index === activeIndex}
               />
             </group>
+          );
+        }
+        if (st.id === 'rythuvani') {
+          return (
+            <RythuVaniIsland
+              key={st.id}
+              position={st.center}
+              isMobile={isMobile}
+            />
           );
         }
         return (

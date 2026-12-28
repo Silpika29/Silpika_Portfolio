@@ -1,0 +1,71 @@
+{
+  "desktop": {
+    "consoleErrors": [],
+    "pageErrors": [],
+    "overflow": false,
+    "rythuvani": {
+      "fps": 6,
+      "drawCalls": 133,
+      "triangles": 13338,
+      "geometries": 30,
+      "activeChapter": "rythuvani",
+      "activeIndex": 4,
+      "mountedChapters": [
+        "projects",
+        "rythuvani",
+        "about"
+      ],
+      "scrollProgress": 0.4453,
+      "splineU": 0.4189,
+      "cameraPos": [
+        76.45,
+        6.06,
+        -6
+      ],
+      "cameraLook": [
+        77.01,
+        2.96,
+        -22
+      ]
+    }
+  },
+  "mobile": {
+    "consoleErrors": [],
+    "pageErrors": [],
+    "overflow": false,
+    "rythuvani": {
+      "fps": 4,
+      "drawCalls": 75,
+      "triangles": 6382,
+      "geometries": 30,
+      "activeChapter": "rythuvani",
+      "activeIndex": 4,
+      "mountedChapters": [
+        "projects",
+        "rythuvani",
+        "about"
+      ],
+      "scrollProgress": 0.4453,
+      "splineU": 0.4157,
+      "cameraPos": [
+        79.7,
+        15.9,
+        4.84
+      ],
+      "cameraLook": [
+        79.7,
+        0.23,
+        -19.34
+      ]
+    }
+  },
+  "checks": {
+    "roverFacingLeft": "left",
+    "roverFacingRight": "right",
+    "mineWin": true,
+    "rythuHeadingPx": "100px",
+    "rythuHasNoGithub": true,
+    "rythuWrongReason": "PM-KISAN covers direct income support for farmer families.",
+    "rythuWin": true
+  }
+}

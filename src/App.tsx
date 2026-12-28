@@ -10,6 +10,8 @@ import { ChapterHud, ReadMoreDrawer } from './diorama/ChapterOverlay';
 import { MineMindsCaseStudyModal } from './diorama/MineMindsCaseStudyModal';
 import { MineMindsGameModal } from './diorama/MineMindsGameModal';
 import { NarlAnomalyModal } from './diorama/NarlAnomalyModal';
+import { RythuVaniCaseStudyModal } from './diorama/RythuVaniCaseStudyModal';
+import { RythuVaniGameModal } from './diorama/RythuVaniGameModal';
 import {
   DIORAMA_CHAPTERS,
   type DioramaChapter,
@@ -48,6 +50,8 @@ export function App() {
   const [narlModalOpen, setNarlModalOpen] = useState(false);
   const [mineGameOpen, setMineGameOpen] = useState(false);
   const [mineCaseStudyOpen, setMineCaseStudyOpen] = useState(false);
+  const [rythuGameOpen, setRythuGameOpen] = useState(false);
+  const [rythuCaseStudyOpen, setRythuCaseStudyOpen] = useState(false);
 
   const [soundChoice, setSoundChoice] = useState<'pending' | 'sound' | 'silent'>(() =>
     prefersReducedMotion ? 'silent' : 'pending',
@@ -260,7 +264,7 @@ export function App() {
               scrollStateRef={scrollStateRef}
               activeIndex={activeIndex}
               onActiveChapterChange={handleActiveChapterChange}
-              isHidden={isHidden || narlModalOpen || mineGameOpen || mineCaseStudyOpen}
+              isHidden={isHidden || narlModalOpen || mineGameOpen || mineCaseStudyOpen || rythuGameOpen || rythuCaseStudyOpen}
               isMobile={isMobile}
               onContextLost={handleContextLost}
             />
@@ -295,6 +299,8 @@ export function App() {
             onOpenNarlActivity={() => setNarlModalOpen(true)}
             onOpenMineGame={() => setMineGameOpen(true)}
             onOpenMineCaseStudy={() => setMineCaseStudyOpen(true)}
+            onOpenRythuGame={() => setRythuGameOpen(true)}
+            onOpenRythuCaseStudy={() => setRythuCaseStudyOpen(true)}
           />
 
           {/* Chapters 1–9 scroll track driving the damped CatmullRom camera spline */}
@@ -344,6 +350,18 @@ export function App() {
           <MineMindsCaseStudyModal
             open={mineCaseStudyOpen}
             onClose={() => setMineCaseStudyOpen(false)}
+          />
+
+          {/* RythuVani Demo slip-sorting game */}
+          <RythuVaniGameModal
+            open={rythuGameOpen}
+            onClose={() => setRythuGameOpen(false)}
+          />
+
+          {/* RythuVani full-screen case study panel */}
+          <RythuVaniCaseStudyModal
+            open={rythuCaseStudyOpen}
+            onClose={() => setRythuCaseStudyOpen(false)}
           />
         </>
       )}

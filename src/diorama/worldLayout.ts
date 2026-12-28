@@ -52,40 +52,44 @@ const RAW_LAYOUT: Array<{
   {
     id: 'projects',
     center: [78, 1.6, -22],
-    // Rest first stop right on Mine Minds (x = -12 relative => world x = 66) in right 65%,
-    // then gently glide toward the remaining project islands as the visitor scrolls onward.
-    camOffset: [-14.8, 4.3, 15.6],
-    lookOffset: [-14.3, 2.55, 0],
-    restEndCamOffset: [-13.6, 4.4, 15.8],
-    restEndLookOffset: [-13.8, 2.55, 0],
+    // First stop right on Mine Minds (world x = 66) in right 65%
+    camOffset: [-15.6, 4.4, 16.5],
+    lookOffset: [-15.2, 2.35, 0],
+  },
+  {
+    id: 'rythuvani',
+    center: [80, 1.6, -22],
+    // Second stop right on RythuVani (world x = 80) in right 65%
+    camOffset: [-3.4, 4.9, 16.0],
+    lookOffset: [-2.9, 1.35, 0],
   },
   {
     id: 'about',
-    center: [108, 2.6, -12],
+    center: [120, 2.6, -12],
     camOffset: [-0.5, 4.2, 14.0],
     lookOffset: [-0.6, 1.1, 0],
   },
   {
     id: 'journey',
-    center: [132, 5.0, -20],
+    center: [144, 5.0, -20],
     camOffset: [-1.0, 4.8, 16.5],
     lookOffset: [-0.6, 1.4, 0],
   },
   {
     id: 'skills',
-    center: [156, 3.8, -28],
+    center: [168, 3.8, -28],
     camOffset: [0.4, 4.6, 15.5],
     lookOffset: [-0.6, 1.0, 0],
   },
   {
     id: 'off-duty',
-    center: [180, 6.2, -20],
+    center: [192, 6.2, -20],
     camOffset: [-0.8, 4.5, 15.6],
     lookOffset: [-0.6, 1.2, 0],
   },
   {
     id: 'contact',
-    center: [206, 9.2, -32],
+    center: [218, 9.2, -32],
     // Rests squarely on ground station, then smoothly pulls back toward orbit view
     camOffset: [0, 4.6, 16.0],
     lookOffset: [-0.4, 1.6, -0.8],
