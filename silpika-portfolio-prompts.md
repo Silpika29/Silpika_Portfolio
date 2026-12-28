@@ -31,6 +31,21 @@ Works at 375px, by keyboard and with reduced motion. No console errors.
 After each section: screenshot desktop and mobile, list 3 weakest points,
 fix them, then STOP.
 
+## VISUAL RULES (learned from the attached reference screenshots)
+Match this level of craft. Do not copy the art, layout or text.
+- Warm near-black backgrounds, cream line art, only red-saffron, sun yellow and
+  teal as accents. Every drawing uses the same line weight and colors.
+- Hero: my name huge, centered over one big printed disc (moon), with rays,
+  halftone dots, a slight color misprint on the letters, and layered hills.
+- Section headings: very large serif, left aligned, lots of empty space, with a
+  small altitude marker (0 km, 2 km ... 400 km) as the chapter number.
+- One recurring companion: the small satellite moves along the bottom edge on
+  every section as the progress marker.
+- Every card contains its own small illustrated scene about that project or
+  hobby. No plain text cards and no empty boxes.
+- Notes on torn cream paper slips tell the visitor what to try.
+- The ending is the most detailed illustration on the site.
+
 ## SECTION 1: Whole-site restyle
 Remove the old childish style from EVERY section. Apply the colors, fonts and
 grain. Add the shared parts: intro counter (under 2s, skippable), custom cursor

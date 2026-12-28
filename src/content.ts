@@ -14,8 +14,6 @@ export interface ChapterMeta {
   shortLabel: string;
   subtitle: string;
   note: string;
-  accent: 'marigold' | 'coral' | 'teal' | 'cream';
-  theme: 'ground' | 'transition' | 'space';
   placeholderTodo: string;
 }
 
@@ -28,6 +26,7 @@ export interface ProjectItem {
   date: string;
   tags: string[];
   impact: string;
+  highlights: string[];
   repoUrl: string;
   liveUrl: string;
 }
@@ -44,16 +43,6 @@ export interface JourneyItem {
   highlights: string[];
 }
 
-export interface OrbitContent {
-  chapterBadge: string;
-  heading: string;
-  subtitle: string;
-  note: string;
-  pathStartLabel: string;
-  pathEndLabel: string;
-  emptyStopsTodo: string;
-}
-
 export interface SkillGroup {
   id: string;
   category: string;
@@ -65,6 +54,62 @@ export interface HobbyItem {
   title: string;
   note: string;
   interaction?: 'stamp' | 'spin' | 'sparkle';
+}
+
+export interface LinkItem {
+  id: string;
+  label: string;
+  url: string;
+  handle: string;
+}
+
+export interface HeroContent {
+  introCountdown: string[];
+  introSkipLabel: string;
+  introLabel: string;
+  altitudeMarker: string;
+  heading: string;
+  tagline: string;
+  lampHint: string;
+  scrollNote: string;
+  primaryCta: { label: string; targetId: ChapterId };
+  secondaryCta: { label: string; targetId: ChapterId };
+}
+
+export interface SignalSticker {
+  id: string;
+  label: string;
+  caption: string;
+  icon: 'spark' | 'chip' | 'rocket' | 'star' | 'orbit' | 'wave';
+}
+
+export interface FirstSignalContent {
+  heading: string;
+  chapterBadge: string;
+  subtitle: string;
+  introNote: string;
+  terminalLabel: string;
+  terminalPrompt: string;
+  autoTypeLine: string;
+  idleHint: string;
+  typingHint: string;
+  runLabel: string;
+  rerunLabel: string;
+  clearLabel: string;
+  outputPrefix: string;
+  outputMessage: string;
+  emptyRunMessage: string;
+  stickers: SignalSticker[];
+}
+
+export interface OrbitContent {
+  chapterBadge: string;
+  heading: string;
+  subtitle: string;
+  note: string;
+  pathStartLabel: string;
+  pathEndLabel: string;
+  emptyStopsTodo: string;
 }
 
 export interface PayloadContent {
@@ -115,56 +160,9 @@ export interface GroundStationContent {
   backToLaunchpadLabel: string;
 }
 
-export interface LinkItem {
-  id: string;
-  label: string;
-  url: string;
-  handle: string;
-}
-
-export interface HeroContent {
-  introCountdown: string[];
-  introSkipLabel: string;
-  introLabel: string;
-  heading: string;
-  tagline: string;
-  scrollNote: string;
-  primaryCta: { label: string; targetId: ChapterId };
-  secondaryCta: { label: string; targetId: ChapterId };
-  rocketButtonLabel: string;
-  rocketClickHint: string;
-}
-
-export interface SignalSticker {
-  id: string;
-  label: string;
-  caption: string;
-  accent: 'marigold' | 'coral' | 'teal' | 'cream';
-  icon: 'spark' | 'chip' | 'rocket' | 'star' | 'orbit' | 'wave';
-}
-
-export interface FirstSignalContent {
-  heading: string;
-  chapterBadge: string;
-  subtitle: string;
-  introNote: string;
-  terminalLabel: string;
-  terminalPrompt: string;
-  autoTypeLine: string;
-  idleHint: string;
-  typingHint: string;
-  runLabel: string;
-  rerunLabel: string;
-  clearLabel: string;
-  outputPrefix: string;
-  outputMessage: string;
-  emptyRunMessage: string;
-  stickers: SignalSticker[];
-}
-
 export interface SiteContent {
   siteTitle: string;
-  missionTag: string;
+  editionTag: string;
   foundationBadge: string;
   skipToContentLabel: string;
   progressNavLabel: string;
@@ -174,13 +172,13 @@ export interface SiteContent {
     name: string;
     role: string;
     location: string;
-    greeting: string;
-    headline: string;
     shortBio: string;
     longBio: string[];
     availability: string;
     resumeUrl: string;
   };
+  certifications: string[];
+  leadershipAndAwards: string[];
   hero: HeroContent;
   firstSignal: FirstSignalContent;
   orbit: OrbitContent;
@@ -207,256 +205,293 @@ export interface SiteContent {
 }
 
 /**
- * ALL site text and data lives here.
+ * ALL site text and data lives here — populated from resume.pdf.
  * Edit values below without touching React components.
- * Unprovided facts are marked "TODO" — never invented.
+ * Unprovided facts remain "TODO" — never invented.
  */
 export const SITE_CONTENT: SiteContent = {
-  siteTitle: 'Mission to Orbit',
-  missionTag: 'LOG · STEP 1',
-  foundationBadge: 'Empty chapter shell — ready for Step 2',
+  siteTitle: 'A signal from the seven hills',
+  editionTag: 'Tirupati · Night Edition',
+  foundationBadge: 'Plate reserved — awaiting content',
   skipToContentLabel: 'Skip to main content',
-  progressNavLabel: 'Mission chapters',
-  altitudeLabelTop: 'ORBIT',
-  altitudeLabelBottom: 'PAD',
+  progressNavLabel: 'Page chapters',
+  altitudeLabelTop: 'Orbit',
+  altitudeLabelBottom: 'Town',
 
   profile: {
     name: 'Silpika Jattimyni',
     role: 'AI/ML Engineer & ISRO Research Intern',
-    location: 'Tirupati',
-    greeting: 'Hi! Mission Control to Earth —',
-    headline: 'Mission to Orbit',
-    shortBio: 'TODO: Add a short 1–2 sentence intro bio.',
-    longBio: ['TODO: Add First Signal (About) story paragraphs.'],
-    availability: 'TODO: Add current availability (e.g. open to roles / collaborations).',
-    resumeUrl: 'TODO',
+    location: 'Tirupati, Andhra Pradesh, India',
+    shortBio:
+      'Aspiring AI/ML Engineer with knowledge of Java, Python, SQL, Machine Learning, and AI application development.',
+    longBio: [
+      'Aspiring AI/ML Engineer with knowledge of Java, Python, SQL, Machine Learning, and AI application development. Seeking opportunities to apply my technical skills, solve real-world problems, and grow professionally. Passionate about exploring emerging technologies and building efficient, scalable, and intelligent solutions.',
+    ],
+    availability:
+      'Seeking opportunities to apply my technical skills, solve real-world problems, and grow professionally.',
+    resumeUrl: '/resume.pdf',
   },
+
+  certifications: [
+    'Oracle – Cloud Infrastructure Generative AI Certified Professional',
+    'OpenAI – GPT-3 for Developers | Generative AI | Prompt Engineering',
+    'NPTEL – Python for Data Science',
+    'NASSCOM – Acquiring Data (Gold)',
+    'Test Yantra – Fundamentals of Java',
+  ],
+
+  leadershipAndAwards: [
+    'Co-founder & Vice President – GLITCH Club',
+    'Best Project Award – Education Support Platform',
+    'SIH 2026 Participant',
+  ],
 
   hero: {
     introCountdown: ['3', '2', '1'],
-    introSkipLabel: 'Skip intro',
-    introLabel: 'Launching mission countdown',
+    introSkipLabel: 'Skip',
+    introLabel: 'Acquiring signal',
+    altitudeMarker: '0 km',
     heading: 'Silpika Jattimyni',
     tagline: 'AI/ML engineer. Teaching machines, aiming higher.',
-    scrollNote: 'psst... scroll to launch',
+    lampHint: 'move the lamp to uncover hidden ink',
+    scrollNote: 'scroll to ascend',
     primaryCta: { label: 'See my projects', targetId: 'satellites' },
     secondaryCta: { label: 'Say hello', targetId: 'ground-station' },
-    rocketButtonLabel: 'Tap the rocket to make it shake and puff smoke',
-    rocketClickHint: 'boop the rocket!',
   },
 
   firstSignal: {
-    heading: 'First Signal',
-    chapterBadge: 'CH. 02 · FIRST SIGNAL',
-    subtitle: 'Type a line on your keyboard — or tap the keys — then hit Run.',
-    introNote: 'late-night desk · where the curiosity started',
+    heading: 'First signal',
+    chapterBadge: '02 — First signal',
+    subtitle: 'Type a line on your keyboard — or tap the keys below — and run it.',
+    introNote: 'a quiet desk, looking out toward the hills',
     terminalLabel: 'first_signal.py',
-    terminalPrompt: '>>>',
-    autoTypeLine: 'print("Hello, orbit!")',
-    idleHint: 'try typing anything, or tap the keys below',
-    typingHint: 'nice! hit Run (or Enter) to launch the stickers',
+    terminalPrompt: '>',
+    autoTypeLine: 'print("Hello from Tirupati")',
+    idleHint: 'try typing a line, or press Run',
+    typingHint: 'press Run (or Enter) to pin the notes',
     runLabel: 'Run',
     rerunLabel: 'Run again',
     clearLabel: 'Clear',
-    outputPrefix: 'signal:',
-    outputMessage: 'first transmission received — stickers deployed!',
-    emptyRunMessage: 'type a line first (or click Run again to replay)',
+    outputPrefix: 'signal',
+    outputMessage: 'transmission logged — notes pinned to the board.',
+    emptyRunMessage: 'type a line first, then run it.',
     stickers: [
       {
         id: 'signal-1',
-        label: 'TODO: Skill 1',
-        caption: 'TODO: how you first got curious about this',
-        accent: 'marigold',
-        icon: 'spark',
-      },
-      {
-        id: 'signal-2',
-        label: 'TODO: Skill 2',
-        caption: 'TODO: short note on your first experiment',
-        accent: 'coral',
+        label: 'Python · Java · SQL',
+        caption: 'Core languages I build backends, ML pipelines, and queries with.',
         icon: 'chip',
       },
       {
-        id: 'signal-3',
-        label: 'TODO: Skill 3',
-        caption: 'TODO: favorite tool you reach for first',
-        accent: 'teal',
-        icon: 'rocket',
-      },
-      {
-        id: 'signal-4',
-        label: 'TODO: Skill 4',
-        caption: 'TODO: what surprised you when learning it',
-        accent: 'cream',
-        icon: 'star',
-      },
-      {
-        id: 'signal-5',
-        label: 'TODO: Skill 5',
-        caption: 'TODO: short note on aiming higher in AI/ML',
-        accent: 'marigold',
+        id: 'signal-2',
+        label: 'NARL, ISRO',
+        caption: '18 FastAPI endpoints & 10,000+ radar/lidar records processed on HPC.',
         icon: 'orbit',
       },
       {
-        id: 'signal-6',
-        label: 'TODO: Skill 6',
-        caption: 'TODO: late-night study habit or fun note',
-        accent: 'teal',
+        id: 'signal-3',
+        label: 'RAG & LLMs',
+        caption: 'ChromaDB, Gemini API, embeddings, and grounded citation pipelines.',
+        icon: 'spark',
+      },
+      {
+        id: 'signal-4',
+        label: 'Random Forest & LSTM',
+        caption: 'Classification, anomaly detection, and scikit-learn modeling.',
         icon: 'wave',
+      },
+      {
+        id: 'signal-5',
+        label: 'B.Tech AI & ML',
+        caption: 'Panimalar Engineering College, Chennai · CGPA 8.86/10.',
+        icon: 'star',
+      },
+      {
+        id: 'signal-6',
+        label: 'GLITCH Club',
+        caption: 'Co-founder & Vice President · SIH 2026 Participant.',
+        icon: 'rocket',
       },
     ],
   },
 
   orbit: {
-    chapterBadge: 'CH. 04 · ORBIT',
-    heading: 'Orbit',
-    subtitle: 'My education and experience as stops along the flight path.',
-    note: 'every stop shaped the trajectory',
-    pathStartLabel: 'launch',
-    pathEndLabel: 'orbit',
+    chapterBadge: '04 — Journey',
+    heading: 'Journey',
+    subtitle: 'Education and experience mapped as stops along a single line.',
+    note: 'every stop bent the arc upward',
+    pathStartLabel: '2020',
+    pathEndLabel: '2027',
     emptyStopsTodo: 'TODO: Add real education and experience stops in SITE_CONTENT.journey.',
   },
 
   payload: {
-    chapterBadge: 'CH. 05 · PAYLOAD',
-    heading: 'Payload',
-    subtitle: 'Tap or drag skill stickers into the cargo bay to see which projects used them.',
-    note: 'packed carefully for the trip',
-    trayTitle: 'Skill Stickers (tap or drag)',
-    bayTitle: 'Rocket Cargo Bay',
-    bayHint: 'Drop stickers here — or tap any sticker above',
-    clearBayLabel: 'Unload bay',
+    chapterBadge: '05 — Skills',
+    heading: 'Skills',
+    subtitle: 'Tap or drag tools onto the bench to see which projects used them.',
+    note: 'only the tools I actually reach for',
+    trayTitle: 'Tool index',
+    bayTitle: 'Workbench',
+    bayHint: 'Drop tags here, or select any tag to inspect project matches.',
+    clearBayLabel: 'Clear bench',
     matchesTitle: 'Projects using these tools',
-    noSelectionNote: 'Load one or more stickers into the cargo bay to filter your real projects.',
+    noSelectionNote: 'Select one or more tags to filter real projects.',
     noMatchesNote: 'No projects in content.ts match those tags yet.',
-    marqueeLabel: 'Skills marquee',
+    marqueeLabel: 'Skills ledger',
   },
 
   offDuty: {
-    chapterBadge: 'CH. 06 · OFF DUTY',
-    heading: 'Off Duty',
-    subtitle: 'Three little playable cards for life outside the terminal.',
-    note: 'floating in zero-g',
-    missingHint: 'TODO: Share your 3 hobbies and I will plug them straight in!',
+    chapterBadge: '06 — Off duty',
+    heading: 'Off duty',
+    subtitle: 'Three quiet cards for life away from the keyboard.',
+    note: 'when the laptop closes',
+    missingHint: 'TODO: Share your 3 real hobbies to replace the placeholders below.',
   },
 
   groundStation: {
-    chapterBadge: 'CH. 07 · GROUND STATION',
-    heading: 'Ground Station',
-    subtitle: 'Send a signal my way — questions, ideas, or just a friendly hello.',
-    note: 'over and out!',
+    chapterBadge: '07 — Contact',
+    heading: 'Ground station',
+    subtitle: 'Send a note down the line — questions, collaborations, or a quick hello.',
+    note: 'over and out',
     formName: 'ground-station',
     nameLabel: 'Your name',
     namePlaceholder: 'Ada Lovelace',
     emailLabel: 'Email address',
     emailPlaceholder: 'you@example.com',
     messageLabel: 'Message',
-    messagePlaceholder: 'Write a note for mission control…',
-    submitLabel: 'Send transmission',
+    messagePlaceholder: 'Write a short note…',
+    submitLabel: 'Send message',
     sendingLabel: 'Sending…',
-    linksHeading: 'Direct frequencies',
-    successTitle: 'Message sent!',
-    successMessage: 'Your signal reached the ground station. Thanks for writing!',
-    sendAnotherLabel: 'Send another message',
-    errorTitle: 'Signal did not go through',
+    linksHeading: 'Direct lines',
+    successTitle: 'Message sent',
+    successMessage: 'Your note reached the station. I will reply soon.',
+    sendAnotherLabel: 'Write another note',
+    errorTitle: 'Could not send',
     localDevErrorMessage:
-      'Local dev preview: Netlify Forms only processes submissions once deployed on Netlify, so the rocket launch confirmation stays paused until a real send succeeds.',
+      'Local preview: Netlify Forms only records submissions on a deployed Netlify site, so confirmation stays paused until a real send succeeds.',
     networkErrorMessage:
-      'Could not reach Netlify Forms right now. Please try again shortly or use one of the links below.',
-    earthCaption: 'Pale blue dot · looking back from orbit',
-    backToLaunchpadLabel: 'Back to launchpad ↑',
+      'Could not reach Netlify Forms right now. Please try again shortly or use one of the direct links.',
+    earthCaption: 'looking back from orbit',
+    backToLaunchpadLabel: 'Back to the hills',
   },
 
   chapters: [
     {
       id: 'launchpad',
       number: '01',
-      title: 'Launchpad',
-      shortLabel: 'Launch',
-      subtitle: 'Hero & lift-off',
-      note: 'ground level · starting point',
-      accent: 'marigold',
-      theme: 'ground',
-      placeholderTodo: 'TODO: Hero headline copy, CTA buttons, tagline, and launch illustration.',
+      title: 'Seven hills',
+      shortLabel: 'Hills',
+      subtitle: 'Night over Tirupati',
+      note: 'start at the bottom',
+      placeholderTodo: 'TODO: Hero headline copy, tagline, and scene.',
     },
     {
       id: 'first-signal',
       number: '02',
-      title: 'First Signal',
+      title: 'First signal',
       shortLabel: 'About',
       subtitle: 'About me',
-      note: 'ping! receiving transmission',
-      accent: 'coral',
-      theme: 'ground',
-      placeholderTodo: 'TODO: Personal story, background, and portrait or sticker photo.',
+      note: 'where the wire hummed first',
+      placeholderTodo: 'TODO: Personal story and background.',
     },
     {
       id: 'satellites',
       number: '03',
-      title: 'Satellites',
+      title: 'Projects',
       shortLabel: 'Projects',
-      subtitle: 'Projects in flight',
-      note: 'each build in its own orbit',
-      accent: 'teal',
-      theme: 'ground',
+      subtitle: 'Selected work',
+      note: 'built, tested, put in flight',
       placeholderTodo: 'TODO: Real projects with descriptions, stack, links, and metrics.',
     },
     {
       id: 'orbit',
       number: '04',
-      title: 'Orbit',
+      title: 'Journey',
       shortLabel: 'Journey',
-      subtitle: 'Experience & education journey',
-      note: 'crossing into space',
-      accent: 'marigold',
-      theme: 'transition',
+      subtitle: 'Experience & education',
+      note: 'each stop bends the path',
       placeholderTodo: 'TODO: ISRO internship dates/details, education, and milestones.',
     },
     {
       id: 'payload',
       number: '05',
-      title: 'Payload',
+      title: 'Skills',
       shortLabel: 'Skills',
-      subtitle: 'Tools & skills aboard',
-      note: 'packed carefully for the trip',
-      accent: 'teal',
-      theme: 'space',
+      subtitle: 'Tools on the bench',
+      note: 'packed lightly',
       placeholderTodo: 'TODO: Confirmed AI/ML, engineering, and tooling skill groups.',
     },
     {
       id: 'off-duty',
       number: '06',
-      title: 'Off Duty',
-      shortLabel: 'Hobbies',
-      subtitle: 'Hobbies & curiosity outside code',
-      note: 'floating in zero-g',
-      accent: 'coral',
-      theme: 'space',
-      placeholderTodo: 'TODO: Real hobbies, interests, books, music, or fun facts.',
+      title: 'Off duty',
+      shortLabel: 'Off duty',
+      subtitle: 'Life outside code',
+      note: 'the quiet hours',
+      placeholderTodo: 'TODO: Real hobbies and short notes.',
     },
     {
       id: 'ground-station',
       number: '07',
-      title: 'Ground Station',
+      title: 'Contact',
       shortLabel: 'Contact',
-      subtitle: 'Say hello & links',
-      note: 'over and out!',
-      accent: 'marigold',
-      theme: 'space',
-      placeholderTodo: 'TODO: Email address, social links, resume download, and contact form.',
+      subtitle: 'Postcard & direct lines',
+      note: 'over and out',
+      placeholderTodo: 'TODO: Email address, social links, resume download.',
     },
   ],
 
   projects: [
     {
-      id: 'project-todo-1',
-      title: 'TODO',
-      tagline: 'TODO',
-      summary: 'TODO',
-      role: 'TODO',
-      date: 'TODO',
-      tags: ['TODO'],
-      impact: 'TODO',
+      id: 'rythuvani',
+      title: 'RythuVani',
+      tagline: 'Voice-first Telugu/English RAG assistant for government farmer schemes.',
+      summary:
+        'Built a RAG pipeline on 5 schemes (PDF chunking, ChromaDB, Gemini) with cited answers and a no-evidence fallback, paired with a JWT-protected FastAPI backend and React 19 voice UI (Web Speech API, 233-key localization).',
+      role: 'Developer',
+      date: '2026',
+      tags: ['Python', 'FastAPI', 'ChromaDB', 'Gemini API', 'React', 'RAG'],
+      impact: '19/20 top-3 retrieval and 4/5 out-of-scope refusals on a 25-question test set.',
+      highlights: [
+        'Built a FastAPI backend (JWT, rate limiting) and a React 19 UI (Web Speech API, 233-key localization).',
+        'Built a RAG pipeline on 5 schemes (PDF chunking, ChromaDB, Gemini) with cited answers and a no-evidence fallback; scored 19/20 top-3 retrieval and 4/5 out-of-scope refusals on a 25-question test set.',
+        'Designed a voice-first Telugu/English assistant so farmers can ask about government schemes by speaking.',
+      ],
+      repoUrl: 'TODO',
+      liveUrl: 'TODO',
+    },
+    {
+      id: 'mine-minds',
+      title: 'Mine Minds',
+      tagline: 'AI-powered underground mine safety & rescue rover with live telemetry.',
+      summary:
+        'Trained an explainable Random Forest risk classifier across 6 ESP32 rover sensor channels streamed over WebSocket (2 s updates) to a React 18 dashboard, backed by a 45-endpoint FastAPI server and 13-table database.',
+      role: 'Developer',
+      date: '2026',
+      tags: ['Python', 'Scikit-learn', 'FastAPI', 'ESP32', 'React', 'WebSocket', 'Random Forest'],
+      impact: '98% accuracy (23 features, 6,000 synthetic samples, 3 risk classes); 11 pytest tests.',
+      highlights: [
+        'Built a FastAPI backend with 45 REST endpoints, a 13-table DB and 3 role-based access levels.',
+        'Built a React 18 dashboard streaming 6 ESP32 rover sensor channels via WebSocket (2 s updates).',
+        'Trained an explainable Random Forest (23 features, 6,000 synthetic samples, 3 risk classes), 98% accuracy; 11 pytest tests.',
+      ],
+      repoUrl: 'TODO',
+      liveUrl: 'TODO',
+    },
+    {
+      id: 'education-support',
+      title: 'Education Support',
+      tagline: 'Web platform connecting volunteers, experts, and sponsors for education.',
+      summary:
+        'Built a Python web platform on Supabase with collaboration, resource-sharing, and sponsorship-matching features to coordinate educational support.',
+      role: 'Developer',
+      date: '2025',
+      tags: ['Python', 'Supabase'],
+      impact: 'Won Best Project Award.',
+      highlights: [
+        'Built a Python web platform on Supabase connecting volunteers, experts and sponsors for educational support.',
+        'Implemented collaboration, resource-sharing and sponsorship-matching features; won Best Project Award.',
+      ],
       repoUrl: 'TODO',
       liveUrl: 'TODO',
     },
@@ -464,78 +499,173 @@ export const SITE_CONTENT: SiteContent = {
 
   journey: [
     {
+      id: 'class-x',
+      kind: 'education',
+      sketch: 'notebook',
+      title: 'Class X – Secondary Education',
+      organization: 'Bharatiya Vidya Bhavan, SV Vidyalaya',
+      location: 'TODO',
+      period: '2020 – 2021',
+      summary: 'Score: 84%.',
+      highlights: ['Secondary Education (84%).'],
+    },
+    {
+      id: 'class-xii',
+      kind: 'education',
+      sketch: 'notebook',
+      title: 'Class XII – Higher Secondary Education',
+      organization: 'Viswasai Jr. College',
+      location: 'TODO',
+      period: '2022 – 2023',
+      summary: 'Score: 91.6%.',
+      highlights: ['Higher Secondary Education (91.6%).'],
+    },
+    {
+      id: 'btech-aiml',
+      kind: 'education',
+      sketch: 'cap',
+      title: 'B.Tech – Artificial Intelligence & Machine Learning',
+      organization: 'Panimalar Engineering College, Chennai',
+      location: 'Chennai',
+      period: '2023 – 2027',
+      summary: 'CGPA: 8.86/10.',
+      highlights: [
+        'Co-founder & Vice President – GLITCH Club.',
+        'Best Project Award – Education Support Platform.',
+        'SIH 2026 Participant.',
+      ],
+    },
+    {
+      id: 'forage-ba',
+      kind: 'experience',
+      sketch: 'telescope',
+      title: 'Machine Learning Virtual Experience Program',
+      organization: 'British Airways (Forage)',
+      location: 'Virtual',
+      period: 'Dec 2024',
+      summary: 'Cleaned and analyzed 1,000+ records using Python, Pandas, and EDA.',
+      highlights: [
+        'Cleaned and preprocessed 1,000+ records using Python and Pandas.',
+        'Performed exploratory data analysis to profile the data and understand patterns before modelling.',
+        'Applied data cleaning and EDA techniques in a structured, task-based industry simulation.',
+      ],
+    },
+    {
       id: 'isro-intern',
       kind: 'experience',
       sketch: 'dish',
-      title: 'ISRO Research Intern',
-      organization: 'ISRO',
+      title: 'AI/ML Research Intern',
+      organization: 'National Atmospheric Research Laboratory (NARL), ISRO',
       location: 'TODO',
-      period: 'TODO',
-      summary: 'TODO',
-      highlights: ['TODO'],
+      period: 'Jun 2025 – Jul 2025',
+      summary: 'Built an anomaly-detection monitoring prototype and processed 10,000+ radar & lidar records on HPC.',
+      highlights: [
+        'Developed 18 FastAPI REST endpoints and a React front end for a data monitoring prototype with anomaly detection.',
+        "Wrote 25 pytest tests to validate the prototype's outputs.",
+        'Processed 10,000+ radar and lidar records on HPC systems, applying parallel computing concepts.',
+      ],
     },
   ],
 
   skills: [
     {
-      id: 'skills-todo',
-      category: 'TODO',
-      items: ['TODO'],
+      id: 'languages',
+      category: 'Programming Languages',
+      items: ['Python', 'Java', 'SQL'],
+    },
+    {
+      id: 'ml',
+      category: 'Machine Learning',
+      items: ['Supervised Learning', 'Classification', 'Random Forest', 'LSTM', 'Scikit-learn', 'Anomaly Detection'],
+    },
+    {
+      id: 'llm-nlp',
+      category: 'LLM & NLP',
+      items: ['Large Language Models (LLMs)', 'Prompt Engineering', 'RAG', 'Embeddings', 'Semantic Search'],
+    },
+    {
+      id: 'cloud-ai',
+      category: 'Cloud & AI Tools',
+      items: ['Oracle Cloud Infrastructure (OCI)', 'ChromaDB', 'Gemini API', 'OpenAI APIs'],
+    },
+    {
+      id: 'data',
+      category: 'Data Processing & Analytics',
+      items: ['Pandas', 'Exploratory Data Analysis (EDA)', 'Data Cleaning', 'Data Preprocessing', 'Validation'],
+    },
+    {
+      id: 'testing',
+      category: 'Testing & Version Control',
+      items: ['pytest', 'Vitest', 'Git', 'GitHub'],
+    },
+    {
+      id: 'frontend-hw',
+      category: 'Frontend & Hardware',
+      items: ['React', 'HTML', 'CSS', 'ESP32', 'Arduino'],
+    },
+    {
+      id: 'backend-db',
+      category: 'Backend & Databases',
+      items: ['FastAPI', 'REST APIs', 'JWT Authentication', 'MySQL', 'MongoDB', 'Supabase'],
+    },
+    {
+      id: 'core',
+      category: 'Core Concepts',
+      items: ['OOP', 'DSA', 'DBMS'],
     },
   ],
 
   hobbies: [
     {
-      id: 'hobby-todo',
+      id: 'hobby-todo-1',
       title: 'TODO',
       note: 'TODO',
     },
   ],
 
   contact: {
-    heading: 'Ground Station',
-    prompt: 'TODO: Add a friendly contact invitation line.',
-    email: 'TODO',
-    responseNote: 'TODO',
+    heading: 'Ground station',
+    prompt: 'Open to AI/ML roles, research collaborations, and thoughtful engineering chats.',
+    email: 'silpikajattimyni@gmail.com',
+    responseNote: 'Tirupati, Andhra Pradesh, India',
   },
 
   links: [
     {
-      id: 'github',
-      label: 'GitHub',
-      url: 'TODO',
-      handle: 'TODO',
-    },
-    {
       id: 'linkedin',
       label: 'LinkedIn',
-      url: 'TODO',
-      handle: 'TODO',
+      url: 'https://linkedin.com/in/silpika-jattimyni',
+      handle: 'silpika-jattimyni',
+    },
+    {
+      id: 'github',
+      label: 'GitHub',
+      url: 'https://github.com/Silpika29',
+      handle: 'Silpika29',
+    },
+    {
+      id: 'leetcode',
+      label: 'LeetCode',
+      url: 'https://leetcode.com/u/Silpika_J',
+      handle: 'Silpika_J',
     },
     {
       id: 'resume',
       label: 'Resume',
-      url: 'TODO',
-      handle: 'TODO',
+      url: '/resume.pdf',
+      handle: 'PDF',
     },
   ],
 
   footer: {
-    credit: 'Silpika Jattimyni · Mission to Orbit',
-    locationNote: 'From Tirupati',
+    credit: 'Silpika Jattimyni',
+    locationNote: 'Tirupati, Andhra Pradesh, India — A signal from the seven hills',
   },
 
   todos: [
-    'Existing project / resume files (e:\\portfolio was empty — share resume or old repo if available)',
-    'Short intro bio and First Signal (About) story',
-    'Availability status (e.g. internships, full-time, research collaboration)',
-    'ISRO Research Intern details: center/location, dates, project summary, highlights',
-    'Education history: degree, college, dates, relevant coursework/achievements',
-    'Projects list for Satellites: titles, descriptions, tech stack, dates, metrics, GitHub/live URLs',
-    'Skills list grouped by category for Payload',
-    'Hobbies / Off Duty notes and any fun personal touches',
-    'Contact email, GitHub URL, LinkedIn URL, and any other social links',
-    'Resume PDF file or download URL',
-    'Optional photo or sticker portrait preference',
+    '3 real hobbies for Off duty (not listed on resume.pdf)',
+    'GitHub repo / live URLs for RythuVani, Mine Minds, and Education Support',
+    'Confirm whether to link resume.pdf from public/ as a downloadable Resume link',
+    'Confirm whether to display phone number publicly (kept out of links for privacy)',
   ],
 };

@@ -6,17 +6,30 @@ interface CustomCursorProps {
 }
 
 const INTERACTIVE_SELECTOR =
-  'a, button, [role="button"], [draggable="true"], summary, label';
-const TEXT_INPUT_SELECTOR = 'input, textarea, select, [contenteditable="true"], [role="textbox"]';
+  'a, button, [role="button"], [draggable="true"], summary';
+const TEXT_INPUT_SELECTOR =
+  'input, textarea, select, [contenteditable="true"], [role="textbox"]';
+
+function getCursorWord(el: Element): string {
+  const explicit = el.getAttribute('data-cursor');
+  if (explicit) return explicit;
+  if (el.getAttribute('draggable') === 'true') return 'drag';
+  if (el.tagName === 'A') return 'open';
+  const type = el.getAttribute('type');
+  if (type === 'submit') return 'send';
+  return 'tap';
+}
 
 /**
- * Playful sticker-style custom cursor — desktop fine pointers only.
- * Automatically disabled on touch devices, text inputs, and reduced motion.
+ * Desktop-only editorial custom cursor that displays a short action word
+ * when hovering clickable elements. Automatically disabled on touch devices,
+ * text inputs, and when prefers-reduced-motion is active.
  */
 export function CustomCursor({ prefersReducedMotion }: CustomCursorProps) {
   const [enabled, setEnabled] = useState(false);
   const dotRef = useRef<HTMLDivElement | null>(null);
-  const ringRef = useRef<HTMLDivElement | null>(null);
+  const pillRef = useRef<HTMLDivElement | null>(null);
+  const labelRef = useRef<HTMLSpanElement | null>(null);
 
   useEffect(() => {
     if (prefersReducedMotion || typeof window === 'undefined') {
@@ -38,15 +51,16 @@ export function CustomCursor({ prefersReducedMotion }: CustomCursorProps) {
     }
 
     const dot = dotRef.current;
-    const ring = ringRef.current;
-    if (!dot || !ring) return;
+    const pill = pillRef.current;
+    const label = labelRef.current;
+    if (!dot || !pill || !label) return;
 
     document.documentElement.classList.add('has-custom-cursor');
 
     const dotX = gsap.quickTo(dot, 'x', { duration: 0.08, ease: 'power3.out' });
     const dotY = gsap.quickTo(dot, 'y', { duration: 0.08, ease: 'power3.out' });
-    const ringX = gsap.quickTo(ring, 'x', { duration: 0.24, ease: 'power3.out' });
-    const ringY = gsap.quickTo(ring, 'y', { duration: 0.24, ease: 'power3.out' });
+    const pillX = gsap.quickTo(pill, 'x', { duration: 0.22, ease: 'power3.out' });
+    const pillY = gsap.quickTo(pill, 'y', { duration: 0.22, ease: 'power3.out' });
 
     let isVisible = false;
 
@@ -54,23 +68,20 @@ export function CustomCursor({ prefersReducedMotion }: CustomCursorProps) {
       if (isVisible) return;
       isVisible = true;
       dot.style.opacity = '1';
-      ring.style.opacity = '1';
+      pill.style.opacity = '1';
     };
 
     const hide = () => {
       isVisible = false;
       dot.style.opacity = '0';
-      ring.style.opacity = '0';
+      pill.style.opacity = '0';
     };
 
     const handleMove = (event: PointerEvent) => {
       if (event.pointerType !== 'mouse') return;
 
       const target = event.target instanceof Element ? event.target : null;
-      const inTextInput = Boolean(target?.closest(TEXT_INPUT_SELECTOR));
-      const isInteractive = Boolean(target?.closest(INTERACTIVE_SELECTOR));
-
-      if (inTextInput) {
+      if (target?.closest(TEXT_INPUT_SELECTOR)) {
         hide();
         return;
       }
@@ -78,19 +89,32 @@ export function CustomCursor({ prefersReducedMotion }: CustomCursorProps) {
       show();
       dotX(event.clientX);
       dotY(event.clientY);
-      ringX(event.clientX);
-      ringY(event.clientY);
+      pillX(event.clientX);
+      pillY(event.clientY);
 
-      ring.dataset.active = isInteractive ? 'true' : 'false';
-      dot.dataset.active = isInteractive ? 'true' : 'false';
+      const interactive = target?.closest(INTERACTIVE_SELECTOR) ?? null;
+      if (interactive) {
+        const word = getCursorWord(interactive);
+        if (label.textContent !== word) {
+          label.textContent = word;
+        }
+        pill.dataset.active = 'true';
+        dot.dataset.active = 'true';
+      } else {
+        if (label.textContent !== '') {
+          label.textContent = '';
+        }
+        pill.dataset.active = 'false';
+        dot.dataset.active = 'false';
+      }
     };
 
     const handleDown = () => {
-      ring.dataset.pressed = 'true';
+      pill.dataset.pressed = 'true';
     };
 
     const handleUp = () => {
-      ring.dataset.pressed = 'false';
+      pill.dataset.pressed = 'false';
     };
 
     window.addEventListener('pointermove', handleMove, { passive: true });
@@ -112,13 +136,15 @@ export function CustomCursor({ prefersReducedMotion }: CustomCursorProps) {
   if (!enabled) return null;
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-[120]" aria-hidden="true">
+    <div className="pointer-events-none fixed inset-0 z-[130]" aria-hidden="true">
       <div
-        ref={ringRef}
+        ref={pillRef}
         data-active="false"
         data-pressed="false"
-        className="custom-cursor-ring fixed top-0 left-0 opacity-0"
-      />
+        className="custom-cursor-pill fixed top-0 left-0 opacity-0"
+      >
+        <span ref={labelRef} />
+      </div>
       <div
         ref={dotRef}
         data-active="false"

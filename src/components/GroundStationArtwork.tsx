@@ -1,143 +1,229 @@
 /**
- * Original flat sticker-style SVG illustrations for "Ground Station":
- * radio dish badge, mini launch confirmation rocket, and panoramic Earth from orbit.
+ * Engraved linework SVGs for "Ground station": radio dish, confirmation satellite,
+ * and the most detailed illustration on the site — Earth & peninsular India seen from orbit.
+ * Strictly flat spot inks: #0E0F1A, #EFE6D2, #E8862E, #3E8C84.
  */
 
-export function GroundDishSvg({ className = 'w-16 h-16' }: { className?: string }) {
+export function GroundDishSvg({ className = 'w-11 h-11' }: { className?: string }) {
   return (
-    <svg viewBox="0 0 72 72" fill="none" className={className} aria-hidden="true">
-      <path d="M46 14c7 1 12 6 13 13" stroke="#FFB627" strokeWidth="3" strokeLinecap="round" className="hero-signal-wave" />
-      <path d="M48 7c10 1.5 16 8 17 17" stroke="#2EC4B6" strokeWidth="2.8" strokeLinecap="round" className="hero-signal-wave" style={{ animationDelay: '0.45s' }} />
-      <path d="M22 62l12-22 12 22H22Z" fill="#FFB627" stroke="#14163A" strokeWidth="3" strokeLinejoin="round" />
-      <path d="M16 62h38" stroke="#14163A" strokeWidth="3.5" strokeLinecap="round" />
-      <path d="M15 26c6 16 20 22 34 13L30 19c-6-1.5-12 1-15 7Z" fill="#FFF4DC" stroke="#14163A" strokeWidth="3.2" strokeLinejoin="round" />
-      <path d="M36 30l10-10" stroke="#14163A" strokeWidth="3" strokeLinecap="round" />
-      <circle cx="47" cy="19" r="3.8" fill="#FF5D5D" stroke="#14163A" strokeWidth="2.4" />
+    <svg viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
+      <path d="M40 12 c6 1 10 5 11 11" stroke="#E8862E" strokeWidth="1.2" strokeLinecap="round" className="poster-lamp" />
+      <path d="M42 6 c9 1.2 14 7 15 15" stroke="#3E8C84" strokeWidth="1" strokeLinecap="round" className="poster-lamp" style={{ animationDelay: '0.6s' }} />
+      <path d="M18 54 L30 34 L42 54 H18 Z" stroke="#EFE6D2" strokeOpacity="0.8" strokeWidth="1.2" />
+      <line x1="12" y1="54" x2="48" y2="54" stroke="#EFE6D2" strokeOpacity="0.5" strokeWidth="1" />
+      <path d="M14 24 c5 14 18 19 30 11 L28 17 c-5-1-10 1-14 7 Z" fill="#172B30" stroke="#EFE6D2" strokeWidth="1.2" />
+      <line x1="33" y1="27" x2="42" y2="18" stroke="#EFE6D2" strokeWidth="1.1" />
+      <circle cx="43" cy="17" r="2.5" fill="#E8862E" />
     </svg>
   );
 }
 
-export function SentRocketSvg({ className = 'w-16 h-24' }: { className?: string }) {
+export function SentSatelliteSvg({ className = 'w-20 h-12' }: { className?: string }) {
   return (
-    <svg viewBox="0 0 72 108" fill="none" className={className} aria-hidden="true">
-      <g className="rocket-flame">
-        <path
-          d="M27 72h18l-4.8 25c-1.2 4.6-7.2 4.6-8.4 0L27 72Z"
-          fill="#FFB627"
-          stroke="#14163A"
-          strokeWidth="3"
-          strokeLinejoin="round"
-        />
-        <path d="M31.5 73h9l-2.5 14c-.6 2.1-3.4 2.1-4 0l-2.5-14Z" fill="#FF5D5D" />
-      </g>
-      <path d="M21 51L9 64c-1.4 1.4-.5 4 1.5 4.4L21 70V51Z" fill="#FF5D5D" stroke="#14163A" strokeWidth="3" strokeLinejoin="round" />
-      <path d="M51 51l12 13c1.4 1.4.5 4-1.5 4.4L51 70V51Z" fill="#FF5D5D" stroke="#14163A" strokeWidth="3" strokeLinejoin="round" />
-      <path d="M36 8c10.5 10 16 23.5 16 42v22H20V50c0-18.5 5.5-32 16-42Z" fill="#FFF4DC" stroke="#14163A" strokeWidth="3.2" strokeLinejoin="round" />
-      <path d="M36 8c6.2 6 10.7 13.5 13.4 22H22.6C25.3 21.5 29.8 14 36 8Z" fill="#FF5D5D" stroke="#14163A" strokeWidth="3" strokeLinejoin="round" />
-      <circle cx="36" cy="46" r="8.5" fill="#2EC4B6" stroke="#14163A" strokeWidth="3" />
-      <circle cx="33" cy="43" r="2.2" fill="#FFF4DC" />
+    <svg viewBox="0 0 92 52" fill="none" className={className} aria-hidden="true">
+      <line x1="4" y1="26" x2="22" y2="26" stroke="#E8862E" strokeOpacity="0.55" strokeWidth="1" strokeDasharray="3 4" />
+      <rect x="22" y="18" width="16" height="16" fill="#163538" stroke="#3E8C84" strokeWidth="1.2" />
+      <rect x="54" y="18" width="16" height="16" fill="#163538" stroke="#3E8C84" strokeWidth="1.2" />
+      <rect x="38" y="16" width="16" height="20" fill="#E8862E" stroke="#EFE6D2" strokeWidth="1.1" />
+      <circle cx="76" cy="26" r="2" fill="#EFE6D2" />
     </svg>
   );
 }
 
 /**
- * Illustrated view of Earth curving gently below in deep space.
- * Uses only the 5 design tokens (night, cream, marigold, coral, teal).
+ * Most detailed illustration on the site: panoramic view from orbit looking down at
+ * Earth's curved horizon & peninsular India lit at night, with telemetry link to Tirupati.
  */
 export function EarthFromOrbitSvg({ className = 'w-full h-auto block' }: { className?: string }) {
+  const stars = [
+    [68, 42, 1.3], [142, 92, 0.9], [204, 34, 1.1], [278, 76, 1.4], [352, 28, 0.85],
+    [438, 66, 1.2], [512, 32, 0.9], [596, 86, 1.1], [674, 48, 1.5], [758, 22, 1.0],
+    [836, 74, 1.2], [924, 36, 1.4], [1008, 82, 0.9], [1096, 28, 1.2], [1182, 68, 1.3],
+    [1264, 38, 1.0], [1346, 86, 1.4], [1398, 44, 0.9], [112, 146, 0.8], [326, 132, 1.1],
+    [1128, 128, 1.0], [1292, 152, 0.85],
+  ];
+
+  // Stylized warm city lights across southern India & coastline (illustrative glow)
+  const lights = [
+    [640, 266, 1.6], [656, 256, 1.4], [678, 246, 1.8], [694, 232, 1.5], [712, 224, 1.7],
+    [734, 232, 1.5], [752, 242, 1.9], [774, 234, 1.6], [798, 224, 1.4], [824, 238, 1.7],
+    [716, 276, 1.8], [732, 264, 1.5], [748, 284, 1.6], [704, 292, 1.4], [686, 280, 1.3],
+    [662, 272, 1.5], [630, 290, 1.2], [768, 268, 1.7], [786, 258, 1.4], [812, 264, 1.3],
+    [608, 254, 1.1], [848, 250, 1.2], [582, 272, 1.1], [872, 274, 1.1], [728, 304, 1.5],
+  ];
+
   return (
     <svg
-      viewBox="0 0 1440 310"
+      viewBox="0 0 1440 360"
       preserveAspectRatio="xMidYMax slice"
       className={className}
       aria-hidden="true"
     >
-      {/* Distant twinkling stars */}
-      <circle cx="140" cy="68" r="4" fill="#FFF4DC" />
-      <circle cx="290" cy="38" r="3" fill="#FFB627" />
-      <circle cx="460" cy="84" r="3.5" fill="#2EC4B6" />
-      <circle cx="960" cy="54" r="4" fill="#FFB627" />
-      <circle cx="1140" cy="96" r="3" fill="#FFF4DC" />
-      <circle cx="1290" cy="48" r="4.5" fill="#FF5D5D" />
-      <path d="M620 42l2.6 7.4L630 52l-7.4 2.6L620 62l-2.6-7.4L610 52l7.4-2.6L620 42Z" fill="#FFB627" />
-      <path d="M840 28l2 5.5L847.5 35.5l-5.5 2L840 43l-2-5.5L832.5 35.5l5.5-2L840 28Z" fill="#FFF4DC" />
+      <defs>
+        <pattern
+          id="earthOrbitHatch"
+          width="8"
+          height="8"
+          patternUnits="userSpaceOnUse"
+          patternTransform="rotate(26)"
+        >
+          <line x1="0" y1="0" x2="0" y2="8" stroke="#0E0F1A" strokeOpacity="0.34" strokeWidth="0.9" />
+        </pattern>
+        <pattern
+          id="earthCoastHatch"
+          width="6"
+          height="6"
+          patternUnits="userSpaceOnUse"
+          patternTransform="rotate(-34)"
+        >
+          <line x1="0" y1="0" x2="0" y2="6" stroke="#E8862E" strokeOpacity="0.14" strokeWidth="0.8" />
+        </pattern>
+        <radialGradient id="earthAtmoRim" cx="50%" cy="100%" r="76%">
+          <stop offset="62%" stopColor="#3E8C84" stopOpacity="0.42" />
+          <stop offset="76%" stopColor="#EFE6D2" stopOpacity="0.18" />
+          <stop offset="88%" stopColor="#E8862E" stopOpacity="0.06" />
+          <stop offset="100%" stopColor="#0E0F1A" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="tirupatiBeacon" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#E8862E" stopOpacity="0.72" />
+          <stop offset="50%" stopColor="#E8862E" stopOpacity="0.18" />
+          <stop offset="100%" stopColor="#E8862E" stopOpacity="0" />
+        </radialGradient>
+        <clipPath id="globeClip">
+          <ellipse cx="720" cy="835" rx="960" ry="640" />
+        </clipPath>
+      </defs>
 
-      {/* Soft atmospheric glow halo hugging Earth's horizon */}
-      <ellipse cx="720" cy="790" rx="1010" ry="675" fill="#2EC4B6" fillOpacity="0.22" />
-      <ellipse cx="720" cy="790" rx="975" ry="648" fill="#FFF4DC" fillOpacity="0.2" />
+      {/* Deep starfield with delicate cross sparkles */}
+      {stars.map(([cx, cy, r], i) => (
+        <g key={i} className={i % 4 === 0 ? 'poster-star' : undefined} style={i % 4 === 0 ? { animationDelay: `${(i % 5) * 0.6}s` } : undefined}>
+          <circle
+            cx={cx}
+            cy={cy}
+            r={r}
+            fill={i % 5 === 0 ? '#E8862E' : i % 3 === 0 ? '#3E8C84' : '#EFE6D2'}
+            fillOpacity="0.85"
+          />
+          {i % 6 === 0 && (
+            <g stroke="#EFE6D2" strokeOpacity="0.55" strokeWidth="0.65">
+              <line x1={cx - 5} y1={cy} x2={cx + 5} y2={cy} />
+              <line x1={cx} y1={cy - 5} x2={cx} y2={cy + 5} />
+            </g>
+          )}
+        </g>
+      ))}
 
-      {/* Main Earth curvature */}
-      <ellipse
-        cx="720"
-        cy="790"
-        rx="950"
-        ry="624"
-        fill="#2EC4B6"
-        stroke="#FFF4DC"
-        strokeWidth="5"
-      />
-
-      {/* Hand-drawn stylized continents */}
+      {/* Subtle sweeping orbital ellipse & satellite */}
       <path
-        d="M280 250c40-36 128-44 176-18 32 18 22 48-26 62-66 20-182-14-150-44Z"
-        fill="#FFB627"
-        stroke="#14163A"
-        strokeWidth="4"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M660 220c56-24 166-26 226 2 38 18 22 52-32 62-72 14-242-44-194-64Z"
-        fill="#FFB627"
-        stroke="#14163A"
-        strokeWidth="4"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M1040 262c34-26 112-30 156-6 30 16 14 44-32 52-52 10-150-24-124-46Z"
-        fill="#FFB627"
-        stroke="#14163A"
-        strokeWidth="4"
-        strokeLinejoin="round"
-      />
-
-      {/* Cute drifting cream cloud ribbons across Earth */}
-      <path
-        d="M180 294c48-22 108-18 156 0"
-        stroke="#FFF4DC"
-        strokeWidth="12"
-        strokeLinecap="round"
-      />
-      <path
-        d="M520 264c44-14 96-14 140 2"
-        stroke="#FFF4DC"
-        strokeWidth="10"
-        strokeLinecap="round"
-      />
-      <path
-        d="M890 258c50-16 108-12 152 6"
-        stroke="#FFF4DC"
-        strokeWidth="11"
-        strokeLinecap="round"
+        d="M 80 184 Q 720 18 1360 176"
+        fill="none"
+        stroke="#EFE6D2"
+        strokeOpacity="0.2"
+        strokeWidth="1"
+        strokeDasharray="4 9"
       />
 
-      {/* Tiny dot satellite tracing above the horizon */}
-      <g transform="translate(1030 108) rotate(-14)">
-        <rect x="-24" y="-6" width="14" height="12" rx="2" fill="#2EC4B6" stroke="#14163A" strokeWidth="2.4" />
-        <rect x="10" y="-6" width="14" height="12" rx="2" fill="#2EC4B6" stroke="#14163A" strokeWidth="2.4" />
-        <rect x="-10" y="-8" width="20" height="16" rx="3" fill="#FFF4DC" stroke="#14163A" strokeWidth="2.4" />
-        <circle cx="0" cy="0" r="3" fill="#FF5D5D" />
+      {/* Luminous teal/parchment atmospheric halo */}
+      <ellipse cx="720" cy="835" rx="1030" ry="685" fill="url(#earthAtmoRim)" />
+
+      {/* Main Earth globe clipped internals */}
+      <g clipPath="url(#globeClip)">
+        {/* Ocean fill */}
+        <ellipse cx="720" cy="835" rx="960" ry="640" fill="#10252A" />
+        <ellipse cx="720" cy="835" rx="960" ry="640" fill="url(#earthOrbitHatch)" />
+
+        {/* Subtle latitude / longitude globe graticule arcs */}
+        <g stroke="#3E8C84" strokeOpacity="0.2" strokeWidth="0.8" fill="none">
+          <ellipse cx="720" cy="835" rx="960" ry="590" />
+          <ellipse cx="720" cy="835" rx="960" ry="525" />
+          <path d="M480 200 Q540 360 440 480" />
+          <path d="M720 195 V480" />
+          <path d="M960 200 Q900 360 1000 480" />
+        </g>
+
+        {/* Hand-engraved stylized silhouette of peninsular India & neighbors */}
+        <path
+          d="M 556 226 C 608 214, 678 210, 742 212 C 804 214, 858 228, 902 246 C 858 262, 818 278, 792 310 C 768 338, 752 368, 728 386 C 708 368, 690 336, 668 308 C 642 276, 598 250, 556 226 Z"
+          fill="#1B2A2B"
+          stroke="#EFE6D2"
+          strokeOpacity="0.48"
+          strokeWidth="1.2"
+        />
+        <path
+          d="M 556 226 C 608 214, 678 210, 742 212 C 804 214, 858 228, 902 246 C 858 262, 818 278, 792 310 C 768 338, 752 368, 728 386 C 708 368, 690 336, 668 308 C 642 276, 598 250, 556 226 Z"
+          fill="url(#earthCoastHatch)"
+        />
+        {/* Delicate flanking coastline echoes */}
+        <path
+          d="M 300 264 Q 380 246 462 274 Q 498 288 532 280"
+          fill="none"
+          stroke="#3E8C84"
+          strokeOpacity="0.38"
+          strokeWidth="1"
+        />
+        <path
+          d="M 940 264 Q 1030 244 1138 278"
+          fill="none"
+          stroke="#3E8C84"
+          strokeOpacity="0.38"
+          strokeWidth="1"
+        />
+
+        {/* Silky orbital cloud ribbons */}
+        <path d="M 390 250 Q 470 232 560 252" stroke="#EFE6D2" strokeOpacity="0.18" strokeWidth="7" strokeLinecap="round" fill="none" />
+        <path d="M 830 242 Q 920 226 1018 254" stroke="#EFE6D2" strokeOpacity="0.16" strokeWidth="6" strokeLinecap="round" fill="none" />
+        <path d="M 604 316 Q 680 302 746 324" stroke="#EFE6D2" strokeOpacity="0.12" strokeWidth="5" strokeLinecap="round" fill="none" />
+
+        {/* City lights glowing along southern India */}
+        {lights.map(([cx, cy, r], i) => (
+          <g key={i}>
+            <circle cx={cx} cy={cy} r={r * 2.6} fill="#E8862E" fillOpacity="0.16" />
+            <circle
+              cx={cx}
+              cy={cy}
+              r={r}
+              fill={i % 3 === 0 ? '#EFE6D2' : '#E8862E'}
+              fillOpacity={i % 2 === 0 ? 0.92 : 0.7}
+              className={i % 4 === 0 ? 'poster-lamp' : undefined}
+              style={i % 4 === 0 ? { animationDelay: `${(i % 5) * 0.4}s` } : undefined}
+            />
+          </g>
+        ))}
+
+        {/* Highlighted Tirupati beacon ring */}
+        <circle cx="742" cy="272" r="24" fill="url(#tirupatiBeacon)" className="poster-lamp" />
+        <circle cx="742" cy="272" r="6" stroke="#EFE6D2" strokeOpacity="0.7" strokeWidth="0.9" fill="none" />
+        <circle cx="742" cy="272" r="2.2" fill="#EFE6D2" />
       </g>
 
-      {/* Tiny orbit dashed arc */}
-      <path
-        d="M180 170 C480 62, 920 58, 1260 156"
-        fill="none"
-        stroke="#FFF4DC"
-        strokeOpacity="0.28"
-        strokeWidth="3"
-        strokeDasharray="8 12"
-        strokeLinecap="round"
-      />
+      {/* Crisp bright horizon rim */}
+      <ellipse cx="720" cy="835" rx="960" ry="640" fill="none" stroke="#EFE6D2" strokeOpacity="0.62" strokeWidth="1.4" />
+
+      {/* Dashed telemetry beam from orbital satellite down to Tirupati */}
+      <line x1="890" y1="104" x2="742" y2="272" stroke="#E8862E" strokeOpacity="0.58" strokeWidth="1" strokeDasharray="3 5" />
+
+      {/* Orbital satellite silhouette */}
+      <g transform="translate(894 100) rotate(-18)">
+        <rect x="-32" y="-7" width="18" height="14" fill="#163538" stroke="#3E8C84" strokeWidth="1.2" />
+        <rect x="14" y="-7" width="18" height="14" fill="#163538" stroke="#3E8C84" strokeWidth="1.2" />
+        <line x1="-26" y1="-7" x2="-26" y2="7" stroke="#3E8C84" strokeOpacity="0.65" strokeWidth="0.7" />
+        <line x1="-20" y1="-7" x2="-20" y2="7" stroke="#3E8C84" strokeOpacity="0.65" strokeWidth="0.7" />
+        <line x1="20" y1="-7" x2="20" y2="7" stroke="#3E8C84" strokeOpacity="0.65" strokeWidth="0.7" />
+        <line x1="26" y1="-7" x2="26" y2="7" stroke="#3E8C84" strokeOpacity="0.65" strokeWidth="0.7" />
+        <line x1="-14" y1="0" x2="-9" y2="0" stroke="#EFE6D2" strokeWidth="1" />
+        <line x1="9" y1="0" x2="14" y2="0" stroke="#EFE6D2" strokeWidth="1" />
+        <rect x="-9" y="-9" width="18" height="18" fill="#E8862E" stroke="#EFE6D2" strokeWidth="1.1" />
+        <circle cx="0" cy="-14" r="1.8" fill="#EFE6D2" />
+        <line x1="0" y1="-12.2" x2="0" y2="-9" stroke="#EFE6D2" strokeWidth="0.8" />
+      </g>
+
+      {/* Quiet engraved label beside Tirupati beacon */}
+      <text x="772" y="276" fill="#EFE6D2" fillOpacity="0.85" fontSize="16" fontFamily="Caveat, cursive">
+        tirupati
+      </text>
+      <text x="938" y="92" fill="#E8862E" fillOpacity="0.8" fontSize="13" fontFamily="Karla, sans-serif" letterSpacing="3">
+        400 KM
+      </text>
     </svg>
   );
 }

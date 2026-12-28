@@ -8,13 +8,17 @@ import { ChapterShell } from './components/ChapterShell';
 import { CustomCursor } from './components/CustomCursor';
 import { IntroCountdown } from './components/IntroCountdown';
 import { LaunchpadHero } from './components/LaunchpadHero';
-import { RocketProgress } from './components/RocketProgress';
+import { SatelliteProgress } from './components/SatelliteProgress';
 import { useMobileComicPopIn } from './components/useMobileComicPopIn';
 
-// Lazy-load heavier below-the-fold sections for faster initial Hero load
 const FirstSignalSection = lazy(() =>
   import('./components/FirstSignalSection').then((m) => ({
     default: m.FirstSignalSection,
+  })),
+);
+const ProjectsSection = lazy(() =>
+  import('./components/ProjectsSection').then((m) => ({
+    default: m.ProjectsSection,
   })),
 );
 const OrbitSection = lazy(() =>
@@ -70,9 +74,9 @@ function SectionFallback({
       aria-label={`Loading ${chapter.title}`}
       className={`band-${chapter.id} min-h-[70vh] w-full flex items-center justify-center px-6 py-20`}
     >
-      <div className="sticker-pill bg-[var(--color-cream)] text-[var(--color-night)] px-5 py-2 font-note text-sm font-bold">
+      <p className="poster-eyebrow text-[#EFE6D2]/60 m-0">
         Loading {chapter.title}…
-      </div>
+      </p>
     </section>
   );
 }
@@ -90,25 +94,40 @@ export function App() {
 
   const mainRef = useRef<HTMLElement | null>(null);
   const lenisRef = useRef<Lenis | null>(null);
-  const rocketRef = useRef<HTMLDivElement | null>(null);
+  const markerRef = useRef<HTMLDivElement | null>(null);
   const fillRef = useRef<HTMLDivElement | null>(null);
 
   const activeChapter = SITE_CONTENT.chapters[activeIndex] ?? SITE_CONTENT.chapters[0];
-  const isSpaceHeader = activeChapter.theme === 'space' || activeChapter.theme === 'transition';
 
-  // Wire up Lenis smooth scroll + GSAP ScrollTrigger (respecting prefers-reduced-motion)
   useEffect(() => {
-    const rocketEl = rocketRef.current;
+    const markerEl = markerRef.current;
     const fillEl = fillRef.current;
 
-    const updateRocketPosition = (progress: number) => {
+    const updateProgress = (progress: number) => {
       const clamped = Math.max(0, Math.min(1, progress));
-      if (rocketEl) {
-        rocketEl.style.bottom = `${clamped * 100}%`;
+      if (markerEl) markerEl.style.bottom = `${clamped * 100}%`;
+      if (fillEl) fillEl.style.transform = `scaleY(${clamped})`;
+    };
+
+    const updateActiveChapterFromViewport = () => {
+      const centerY = window.innerHeight * 0.45;
+      const sections = Array.from(
+        document.querySelectorAll<HTMLElement>('section[data-chapter-index]'),
+      );
+      if (sections.length === 0) return;
+
+      let chosen = 0;
+      for (const sec of sections) {
+        const rect = sec.getBoundingClientRect();
+        if (rect.top <= centerY && rect.bottom >= centerY) {
+          chosen = Number(sec.dataset.chapterIndex ?? '0');
+          break;
+        }
+        if (rect.top <= centerY) {
+          chosen = Number(sec.dataset.chapterIndex ?? '0');
+        }
       }
-      if (fillEl) {
-        fillEl.style.transform = `scaleY(${clamped})`;
-      }
+      setActiveIndex(chosen);
     };
 
     const ctx = gsap.context(() => {
@@ -116,34 +135,21 @@ export function App() {
         trigger: document.documentElement,
         start: 'top top',
         end: 'bottom bottom',
-        onUpdate: (self) => updateRocketPosition(self.progress),
-        onRefresh: (self) => updateRocketPosition(self.progress),
-      });
-
-      const sections = gsap.utils.toArray<HTMLElement>('section[data-chapter-index]');
-      sections.forEach((section) => {
-        const index = Number(section.dataset.chapterIndex ?? '0');
-        ScrollTrigger.create({
-          trigger: section,
-          start: 'top 52%',
-          end: 'bottom 52%',
-          onEnter: () => setActiveIndex(index),
-          onEnterBack: () => setActiveIndex(index),
-        });
+        onUpdate: (self) => updateProgress(self.progress),
+        onRefresh: (self) => updateProgress(self.progress),
       });
     }, mainRef);
 
-    // Refresh ScrollTrigger whenever lazy-loaded sections mount and change page height
+    updateActiveChapterFromViewport();
+    window.addEventListener('scroll', updateActiveChapterFromViewport, { passive: true });
+    window.addEventListener('resize', updateActiveChapterFromViewport);
+
     let refreshTimer: number | null = null;
     const resizeObserver = new ResizeObserver(() => {
       if (refreshTimer) window.clearTimeout(refreshTimer);
-      refreshTimer = window.setTimeout(() => {
-        ScrollTrigger.refresh();
-      }, 120);
+      refreshTimer = window.setTimeout(() => ScrollTrigger.refresh(), 120);
     });
-    if (mainRef.current) {
-      resizeObserver.observe(mainRef.current);
-    }
+    if (mainRef.current) resizeObserver.observe(mainRef.current);
 
     if (!prefersReducedMotion) {
       const lenis = new Lenis({
@@ -163,6 +169,8 @@ export function App() {
       gsap.ticker.lagSmoothing(0);
 
       return () => {
+        window.removeEventListener('scroll', updateActiveChapterFromViewport);
+        window.removeEventListener('resize', updateActiveChapterFromViewport);
         resizeObserver.disconnect();
         if (refreshTimer) window.clearTimeout(refreshTimer);
         gsap.ticker.remove(onTick);
@@ -177,6 +185,8 @@ export function App() {
     ScrollTrigger.refresh();
 
     return () => {
+      window.removeEventListener('scroll', updateActiveChapterFromViewport);
+      window.removeEventListener('resize', updateActiveChapterFromViewport);
       resizeObserver.disconnect();
       if (refreshTimer) window.clearTimeout(refreshTimer);
       ctx.revert();
@@ -205,16 +215,16 @@ export function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      {/* Desktop-only playful custom cursor */}
+      {/* Desktop-only custom cursor showing an action word over clickable elements */}
       <CustomCursor prefersReducedMotion={prefersReducedMotion} />
 
-      {/* Brief once-per-session launch countdown curtain */}
+      {/* Under-2s skippable night poster intro counter */}
       <IntroCountdown
         prefersReducedMotion={prefersReducedMotion}
         onComplete={handleIntroComplete}
       />
 
-      {/* Tactile paper grain overlay visible on both cream and night bands */}
+      {/* Archival cotton-paper grain across the entire continuous night world */}
       <div className="paper-grain" aria-hidden="true" />
 
       {/* Keyboard skip link */}
@@ -222,65 +232,33 @@ export function App() {
         {SITE_CONTENT.skipToContentLabel}
       </a>
 
-      {/* Compact floating mission status bar (quiet editorial mark on the Hero) */}
-      <header className="fixed top-4 left-4 sm:top-6 sm:left-6 z-50 max-w-[calc(100vw-4.5rem)]">
-        {activeChapter.id === 'launchpad' ? (
-          <div className="inline-flex items-center gap-2.5 text-[#EFE6D2]/85 pointer-events-none select-none">
-            <span
-              className="inline-block w-1.5 h-1.5 rounded-full bg-[#E8862E] shrink-0"
-              aria-hidden="true"
-            />
-            <span className="poster-body text-[11px] sm:text-xs tracking-[0.24em] uppercase truncate">
-              {SITE_CONTENT.siteTitle}
-            </span>
-          </div>
-        ) : (
-          <div
-            className={`inline-flex items-center gap-2 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full border-[2.5px] transition-colors ${
-              isSpaceHeader
-                ? 'bg-[var(--color-cream)] text-[var(--color-night)] border-[var(--color-night)] shadow-[3px_3px_0_var(--color-teal)]'
-                : 'bg-[var(--color-cream)] text-[var(--color-night)] border-[var(--color-night)] shadow-[3px_3px_0_var(--color-night)]'
-            }`}
-          >
-            <span
-              className="inline-block w-2.5 h-2.5 rounded-full border border-[var(--color-night)] bg-[var(--color-coral)] shrink-0"
-              aria-hidden="true"
-            />
-            <span className="font-display text-sm sm:text-base tracking-wide truncate">
-              {SITE_CONTENT.siteTitle}
-            </span>
-            <span className="hidden sm:inline-block font-note text-xs font-bold px-2 py-0.5 rounded-full border border-[var(--color-night)] bg-[var(--color-marigold)] shrink-0">
-              {SITE_CONTENT.missionTag}
-            </span>
-            <span className="md:hidden font-note text-[11px] font-bold px-2 py-0.5 rounded-full border border-[var(--color-night)] bg-[var(--color-marigold)] shrink-0">
-              {activeChapter.number} · {activeChapter.shortLabel}
-            </span>
-          </div>
-        )}
+      {/* Quiet unified header mark */}
+      <header className="fixed top-4 left-4 sm:top-6 sm:left-6 z-50 max-w-[calc(100vw-4.5rem)] pointer-events-none select-none">
+        <div className="inline-flex items-center gap-2.5 text-[#EFE6D2]/85">
+          <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#E8862E] shrink-0" aria-hidden="true" />
+          <span className="poster-body text-[11px] tracking-[0.24em] uppercase truncate">
+            {SITE_CONTENT.siteTitle}
+          </span>
+          <span className="md:hidden poster-body text-[10px] tracking-[0.18em] uppercase text-[#E8862E] shrink-0">
+            {activeChapter.number}
+          </span>
+        </div>
       </header>
 
-      {/* Climbing rocket progress indicator (subtly hushed on Hero to preserve poster serenity) */}
-      <div
-        className={`transition-opacity duration-500 ${
-          activeChapter.id === 'launchpad'
-            ? 'opacity-30 hover:opacity-95 focus-within:opacity-95'
-            : 'opacity-100'
-        }`}
-      >
-        <RocketProgress
-          chapters={SITE_CONTENT.chapters}
-          activeIndex={activeIndex}
-          navLabel={SITE_CONTENT.progressNavLabel}
-          altitudeLabelTop={SITE_CONTENT.altitudeLabelTop}
-          altitudeLabelBottom={SITE_CONTENT.altitudeLabelBottom}
-          rocketRef={rocketRef}
-          fillRef={fillRef}
-          onJumpToChapter={handleJumpToChapter}
-        />
-      </div>
+      {/* Small satellite climbing a vertical hairline with clickable chapter names */}
+      <SatelliteProgress
+        chapters={SITE_CONTENT.chapters}
+        activeIndex={activeIndex}
+        navLabel={SITE_CONTENT.progressNavLabel}
+        altitudeLabelTop={SITE_CONTENT.altitudeLabelTop}
+        altitudeLabelBottom={SITE_CONTENT.altitudeLabelBottom}
+        markerRef={markerRef}
+        fillRef={fillRef}
+        onJumpToChapter={handleJumpToChapter}
+      />
 
-      {/* Scroll-driven story: Hero eager-loaded, below-the-fold sections lazy-loaded */}
-      <main ref={mainRef} id="main-content" className="relative w-full">
+      {/* One continuous night-to-orbit world */}
+      <main ref={mainRef} id="main-content" className="world-canvas relative w-full">
         {SITE_CONTENT.chapters.map((chapter, index) => {
           if (chapter.id === 'launchpad') {
             return (
@@ -295,21 +273,23 @@ export function App() {
 
           if (chapter.id === 'first-signal') {
             return (
-              <Suspense
-                key={chapter.id}
-                fallback={<SectionFallback chapter={chapter} index={index} />}
-              >
+              <Suspense key={chapter.id} fallback={<SectionFallback chapter={chapter} index={index} />}>
                 <FirstSignalSection prefersReducedMotion={prefersReducedMotion} />
+              </Suspense>
+            );
+          }
+
+          if (chapter.id === 'satellites') {
+            return (
+              <Suspense key={chapter.id} fallback={<SectionFallback chapter={chapter} index={index} />}>
+                <ProjectsSection prefersReducedMotion={prefersReducedMotion} />
               </Suspense>
             );
           }
 
           if (chapter.id === 'orbit') {
             return (
-              <Suspense
-                key={chapter.id}
-                fallback={<SectionFallback chapter={chapter} index={index} />}
-              >
+              <Suspense key={chapter.id} fallback={<SectionFallback chapter={chapter} index={index} />}>
                 <OrbitSection prefersReducedMotion={prefersReducedMotion} />
               </Suspense>
             );
@@ -317,10 +297,7 @@ export function App() {
 
           if (chapter.id === 'payload') {
             return (
-              <Suspense
-                key={chapter.id}
-                fallback={<SectionFallback chapter={chapter} index={index} />}
-              >
+              <Suspense key={chapter.id} fallback={<SectionFallback chapter={chapter} index={index} />}>
                 <PayloadSection prefersReducedMotion={prefersReducedMotion} />
               </Suspense>
             );
@@ -328,10 +305,7 @@ export function App() {
 
           if (chapter.id === 'off-duty') {
             return (
-              <Suspense
-                key={chapter.id}
-                fallback={<SectionFallback chapter={chapter} index={index} />}
-              >
+              <Suspense key={chapter.id} fallback={<SectionFallback chapter={chapter} index={index} />}>
                 <OffDutySection prefersReducedMotion={prefersReducedMotion} />
               </Suspense>
             );
@@ -339,10 +313,7 @@ export function App() {
 
           if (chapter.id === 'ground-station') {
             return (
-              <Suspense
-                key={chapter.id}
-                fallback={<SectionFallback chapter={chapter} index={index} />}
-              >
+              <Suspense key={chapter.id} fallback={<SectionFallback chapter={chapter} index={index} />}>
                 <GroundStationSection
                   prefersReducedMotion={prefersReducedMotion}
                   onJumpToChapter={handleJumpToChapter}
@@ -363,12 +334,11 @@ export function App() {
         })}
       </main>
 
-      {/* Minimal grounded footer */}
-      <footer className="bg-[var(--color-night)] text-[var(--color-cream)] border-t-[3px] border-[var(--color-cream)] px-4 sm:px-8 pr-14 sm:pr-20 py-10 text-center">
-        <p className="font-display text-lg sm:text-xl text-[var(--color-marigold)] m-0">
+      <footer className="bg-[#080A11] text-[#EFE6D2] border-t border-[#EFE6D2]/14 px-5 sm:px-10 pr-14 sm:pr-20 py-10 text-center">
+        <p className="poster-display text-xl text-[#EFE6D2] m-0">
           {SITE_CONTENT.footer.credit}
         </p>
-        <p className="font-note text-xs sm:text-sm text-[var(--color-cream)] opacity-90 mt-1 mb-0">
+        <p className="poster-body text-xs tracking-[0.2em] uppercase text-[#EFE6D2]/55 mt-1.5 mb-0">
           {SITE_CONTENT.footer.locationNote}
         </p>
       </footer>

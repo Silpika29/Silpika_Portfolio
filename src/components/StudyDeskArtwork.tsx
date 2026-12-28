@@ -1,241 +1,95 @@
 import type { SignalSticker } from '../content';
 
 /**
- * Original flat sticker-style SVG illustrations for the "First Signal" night study desk.
+ * Engraved, thin-stroke SVG props for the "First signal" study desk.
+ * Strictly flat spot colors: #0E0F1A, #EFE6D2, #E8862E, #3E8C84.
  */
 
-export function NightWindowSvg({ className = 'w-32 h-36' }: { className?: string }) {
+export function NightWindowSvg({ className = 'w-28 h-36' }: { className?: string }) {
   return (
-    <svg viewBox="0 0 140 160" fill="none" className={className} aria-hidden="true">
-      {/* Soft marigold wall glow frame */}
-      <rect x="8" y="8" width="124" height="140" rx="20" fill="#14163A" stroke="#FFF4DC" strokeWidth="4" />
-      {/* Window glass sky */}
-      <rect x="16" y="16" width="108" height="124" rx="14" fill="#14163A" />
-      {/* Subtle night teal glow band */}
-      <rect x="16" y="92" width="108" height="48" rx="10" fill="#2EC4B6" fillOpacity="0.16" />
-      {/* Cute crescent moon */}
-      <path
-        d="M84 36a20 20 0 1 0 18 28 15 15 0 1 1-18-28Z"
-        fill="#FFB627"
-        stroke="#FFF4DC"
-        strokeWidth="2"
-        strokeLinejoin="round"
-      />
-      {/* Twinkling stars */}
-      <path
-        d="M42 40l1.8 5.2L49 47l-5.2 1.8L42 54l-1.8-5.2L35 47l5.2-1.8L42 40Z"
-        fill="#FFF4DC"
-        className="hero-star-twinkle"
-      />
-      <circle cx="58" cy="72" r="2.8" fill="#2EC4B6" className="hero-star-twinkle" style={{ animationDelay: '1.1s' }} />
-      <circle cx="34" cy="86" r="2.2" fill="#FFB627" className="hero-star-twinkle" style={{ animationDelay: '0.6s' }} />
-      <circle cx="98" cy="88" r="2.5" fill="#FFF4DC" className="hero-star-twinkle" style={{ animationDelay: '1.9s' }} />
-      {/* Window panes */}
-      <path d="M70 16v124M16 78h108" stroke="#FFF4DC" strokeWidth="3.5" />
-      {/* Windowsill */}
-      <rect x="2" y="140" width="136" height="14" rx="6" fill="#FFB627" stroke="#14163A" strokeWidth="3.5" />
+    <svg viewBox="0 0 140 168" fill="none" className={className} aria-hidden="true">
+      <rect x="6" y="6" width="128" height="148" fill="#0E0F1A" stroke="#EFE6D2" strokeOpacity="0.45" strokeWidth="1.2" />
+      <rect x="12" y="12" width="116" height="136" fill="#0E0F1A" stroke="#EFE6D2" strokeOpacity="0.18" strokeWidth="0.8" />
+      {/* Subtle distant seven-hill crest outside */}
+      <path d="M12 114 Q42 88 70 104 T128 96 L128 148 L12 148 Z" fill="#172B30" />
+      <path d="M12 128 Q48 110 88 124 T128 118 L128 148 L12 148 Z" fill="#101C22" />
+      {/* Quiet crescent moon */}
+      <path d="M88 38a14 14 0 1 0 12 20 10.5 10.5 0 1 1-12-20Z" fill="#EFE6D2" fillOpacity="0.9" />
+      {/* Fine pinpoints */}
+      <circle cx="38" cy="40" r="1.2" fill="#EFE6D2" className="poster-star" />
+      <circle cx="56" cy="64" r="1" fill="#3E8C84" className="poster-star" style={{ animationDelay: '1.2s' }} />
+      <circle cx="102" cy="76" r="1" fill="#E8862E" className="poster-star" style={{ animationDelay: '0.7s' }} />
+      {/* Mullions */}
+      <line x1="70" y1="12" x2="70" y2="148" stroke="#EFE6D2" strokeOpacity="0.32" strokeWidth="1" />
+      <line x1="12" y1="80" x2="128" y2="80" stroke="#EFE6D2" strokeOpacity="0.32" strokeWidth="1" />
+      {/* Sill */}
+      <rect x="0" y="152" width="140" height="8" fill="#141724" stroke="#EFE6D2" strokeOpacity="0.3" strokeWidth="1" />
     </svg>
   );
 }
 
-export function DeskLampSvg({ className = 'w-32 h-40' }: { className?: string }) {
+export function DeskLampSvg({ className = 'w-28 h-36' }: { className?: string }) {
   return (
-    <svg viewBox="0 0 140 180" fill="none" className={className} aria-hidden="true">
-      {/* Warm light cone falling across the desk */}
-      <path
-        d="M78 60L128 178H46L60 60Z"
-        fill="#FFB627"
-        fillOpacity="0.16"
-      />
-      {/* Arm & joints */}
-      <path
-        d="M36 164L26 98l44-40"
-        stroke="#14163A"
-        strokeWidth="12"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M36 164L26 98l44-40"
-        stroke="#FFF4DC"
-        strokeWidth="6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="26" cy="98" r="7" fill="#FF5D5D" stroke="#14163A" strokeWidth="3" />
-      {/* Lamp shade */}
-      <path
-        d="M52 46l34-18 14 28-36 14L52 46Z"
-        fill="#FFB627"
-        stroke="#14163A"
-        strokeWidth="3.8"
-        strokeLinejoin="round"
-      />
-      {/* Glowing bulb peeking out */}
-      <circle cx="80" cy="64" r="7.5" fill="#FFF4DC" stroke="#14163A" strokeWidth="2.8" />
-      {/* Lamp base */}
-      <rect
-        x="16"
-        y="156"
-        width="44"
-        height="14"
-        rx="7"
-        fill="#FF5D5D"
-        stroke="#14163A"
-        strokeWidth="3.5"
-      />
+    <svg viewBox="0 0 130 176" fill="none" className={className} aria-hidden="true">
+      <defs>
+        <linearGradient id="deskLampCone" x1="50%" y1="0%" x2="50%" y2="100%">
+          <stop offset="0%" stopColor="#E8862E" stopOpacity="0.22" />
+          <stop offset="100%" stopColor="#E8862E" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d="M74 62 L122 170 H38 L58 62 Z" fill="url(#deskLampCone)" />
+      <path d="M32 162 L24 94 L64 56" stroke="#EFE6D2" strokeOpacity="0.6" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="24" cy="94" r="4" fill="#0E0F1A" stroke="#E8862E" strokeWidth="1.2" />
+      <path d="M50 48 L80 34 L90 56 L60 66 Z" fill="#141724" stroke="#EFE6D2" strokeOpacity="0.65" strokeWidth="1.2" strokeLinejoin="round" />
+      <circle cx="72" cy="61" r="4" fill="#E8862E" className="poster-lamp" />
+      <rect x="14" y="160" width="38" height="6" fill="#141724" stroke="#EFE6D2" strokeOpacity="0.45" strokeWidth="1" />
     </svg>
   );
 }
 
-export function SteamingMugSvg({ className = 'w-16 h-20' }: { className?: string }) {
+export function SteelTumblerSvg({ className = 'w-12 h-16' }: { className?: string }) {
   return (
-    <svg viewBox="0 0 72 86" fill="none" className={className} aria-hidden="true">
-      {/* Rising cozy steam */}
-      <g className="desk-steam">
-        <path
-          d="M24 28c-4-6 4-10 0-16"
-          stroke="#FFF4DC"
-          strokeWidth="3.2"
-          strokeLinecap="round"
-        />
-        <path
-          d="M36 25c-4-6 4-10 0-16"
-          stroke="#FFB627"
-          strokeWidth="3.2"
-          strokeLinecap="round"
-        />
+    <svg viewBox="0 0 56 76" fill="none" className={className} aria-hidden="true">
+      {/* Subtle rising steam */}
+      <g className="desk-steam" stroke="#EFE6D2" strokeOpacity="0.45" strokeWidth="1" strokeLinecap="round">
+        <path d="M22 26 c-3-5 3-9 0-14" />
+        <path d="M33 24 c-3-5 3-9 0-14" />
       </g>
-      {/* Handle */}
-      <path
-        d="M50 42h6a8 8 0 0 1 0 16h-6"
-        stroke="#14163A"
-        strokeWidth="8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M50 42h6a8 8 0 0 1 0 16h-6"
-        stroke="#FFF4DC"
-        strokeWidth="3.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      {/* Mug body */}
-      <path
-        d="M14 34h36v28a10 10 0 0 1-10 10H24a10 10 0 0 1-10-10V34Z"
-        fill="#FFF4DC"
-        stroke="#14163A"
-        strokeWidth="3.8"
-        strokeLinejoin="round"
-      />
-      {/* Coral stripe */}
-      <rect x="16" y="47" width="32" height="9" fill="#FF5D5D" />
-      <path d="M14 47h36M14 56h36" stroke="#14163A" strokeWidth="2.6" />
-      {/* Tiny sparkle on mug */}
-      <circle cx="24" cy="40" r="2.2" fill="#2EC4B6" />
+      {/* Classic South Indian steel tumbler */}
+      <path d="M14 32 H42 L38 66 H18 Z" fill="#17242A" stroke="#EFE6D2" strokeOpacity="0.65" strokeWidth="1.2" />
+      <ellipse cx="28" cy="32" rx="14" ry="3.2" fill="#25393F" stroke="#EFE6D2" strokeOpacity="0.6" strokeWidth="1" />
+      <line x1="20" y1="36" x2="22" y2="62" stroke="#EFE6D2" strokeOpacity="0.22" strokeWidth="1" />
+      <line x1="16" y1="54" x2="40" y2="54" stroke="#3E8C84" strokeOpacity="0.4" strokeWidth="0.9" />
     </svg>
   );
 }
 
-export function PenCupSvg({ className = 'w-14 h-20' }: { className?: string }) {
+export function PenCupSvg({ className = 'w-12 h-16' }: { className?: string }) {
   return (
-    <svg viewBox="0 0 64 88" fill="none" className={className} aria-hidden="true">
-      {/* Pencil */}
-      <path
-        d="M22 44V14l4.5-8L31 14v30"
-        fill="#FFB627"
-        stroke="#14163A"
-        strokeWidth="3"
-        strokeLinejoin="round"
-      />
-      {/* Coral highlighter */}
-      <rect
-        x="34"
-        y="18"
-        width="10"
-        height="30"
-        rx="2"
-        transform="rotate(9 34 18)"
-        fill="#FF5D5D"
-        stroke="#14163A"
-        strokeWidth="3"
-      />
-      {/* Cream ruler */}
-      <rect
-        x="11"
-        y="22"
-        width="9"
-        height="28"
-        rx="2"
-        transform="rotate(-10 11 22)"
-        fill="#FFF4DC"
-        stroke="#14163A"
-        strokeWidth="3"
-      />
-      {/* Teal cup */}
-      <path
-        d="M12 42h40l-4 36H16l-4-36Z"
-        fill="#2EC4B6"
-        stroke="#14163A"
-        strokeWidth="3.6"
-        strokeLinejoin="round"
-      />
-      <path d="M15 54h34" stroke="#14163A" strokeWidth="2.6" />
+    <svg viewBox="0 0 56 78" fill="none" className={className} aria-hidden="true">
+      <line x1="22" y1="40" x2="18" y2="14" stroke="#E8862E" strokeWidth="2.4" strokeLinecap="round" />
+      <line x1="30" y1="40" x2="32" y2="12" stroke="#EFE6D2" strokeOpacity="0.65" strokeWidth="1.8" strokeLinecap="round" />
+      <line x1="38" y1="40" x2="42" y2="18" stroke="#3E8C84" strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M14 38 H42 L38 68 H18 Z" fill="#141724" stroke="#EFE6D2" strokeOpacity="0.55" strokeWidth="1.2" />
+      <line x1="16" y1="48" x2="40" y2="48" stroke="#E8862E" strokeOpacity="0.35" strokeWidth="0.9" />
     </svg>
   );
 }
 
-export function MiniPlantSvg({ className = 'w-16 h-20' }: { className?: string }) {
+export function MiniPlantSvg({ className = 'w-12 h-16' }: { className?: string }) {
   return (
-    <svg viewBox="0 0 72 86" fill="none" className={className} aria-hidden="true">
-      {/* Leaves */}
-      <path
-        d="M36 46C18 44 10 28 16 14c14 2 22 14 20 32Z"
-        fill="#2EC4B6"
-        stroke="#14163A"
-        strokeWidth="3.4"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M36 46c18-2 26-18 20-32-14 2-22 14-20 32Z"
-        fill="#2EC4B6"
-        stroke="#14163A"
-        strokeWidth="3.4"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M36 46c-8-14-4-28 0-38 4 10 8 24 0 38Z"
-        fill="#FFB627"
-        stroke="#14163A"
-        strokeWidth="3"
-        strokeLinejoin="round"
-      />
-      {/* Terracotta-coral pot */}
-      <path
-        d="M18 48h36l-5 28H23l-5-28Z"
-        fill="#FF5D5D"
-        stroke="#14163A"
-        strokeWidth="3.6"
-        strokeLinejoin="round"
-      />
-      <rect
-        x="14"
-        y="44"
-        width="44"
-        height="10"
-        rx="4"
-        fill="#FFF4DC"
-        stroke="#14163A"
-        strokeWidth="3.4"
-      />
+    <svg viewBox="0 0 60 76" fill="none" className={className} aria-hidden="true">
+      <path d="M30 42 C18 38 14 26 20 14 C30 16 32 28 30 42 Z" fill="#1E3C3B" stroke="#3E8C84" strokeWidth="1" />
+      <path d="M30 42 C42 38 46 26 40 14 C30 16 28 28 30 42 Z" fill="#1A3435" stroke="#3E8C84" strokeWidth="1" />
+      <path d="M18 44 H42 L38 68 H22 Z" fill="#141724" stroke="#EFE6D2" strokeOpacity="0.5" strokeWidth="1.2" />
+      <line x1="16" y1="44" x2="44" y2="44" stroke="#E8862E" strokeOpacity="0.45" strokeWidth="1.1" />
     </svg>
   );
 }
 
-export function StickerIconSvg({
+export function NoteIconSvg({
   icon,
-  className = 'w-5 h-5',
+  className = 'w-4 h-4',
 }: {
   icon: SignalSticker['icon'];
   className?: string;
@@ -243,62 +97,42 @@ export function StickerIconSvg({
   switch (icon) {
     case 'spark':
       return (
-        <svg viewBox="0 0 28 28" fill="none" className={className} aria-hidden="true">
-          <path
-            d="M14 2l3 9 9 3-9 3-3 9-3-9-9-3 9-3 3-9Z"
-            fill="#FFF4DC"
-            stroke="#14163A"
-            strokeWidth="2.4"
-            strokeLinejoin="round"
-          />
+        <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+          <path d="M12 2 L14.2 9.8 L22 12 L14.2 14.2 L12 22 L9.8 14.2 L2 12 L9.8 9.8 Z" stroke="#E8862E" strokeWidth="1.3" />
         </svg>
       );
     case 'chip':
       return (
-        <svg viewBox="0 0 28 28" fill="none" className={className} aria-hidden="true">
-          <rect x="7" y="7" width="14" height="14" rx="3" fill="#FFF4DC" stroke="#14163A" strokeWidth="2.4" />
-          <path d="M11 3v4M17 3v4M11 21v4M17 21v4M3 11h4M3 17h4M21 11h4M21 17h4" stroke="#14163A" strokeWidth="2.2" strokeLinecap="round" />
-          <circle cx="14" cy="14" r="2.6" fill="#2EC4B6" />
+        <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+          <rect x="6" y="6" width="12" height="12" stroke="#3E8C84" strokeWidth="1.3" />
+          <path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" stroke="#EFE6D2" strokeOpacity="0.65" strokeWidth="1" />
         </svg>
       );
     case 'rocket':
       return (
-        <svg viewBox="0 0 28 28" fill="none" className={className} aria-hidden="true">
-          <path d="M14 3c4 4 6 9 6 14v3H8v-3c0-5 2-10 6-14Z" fill="#FFF4DC" stroke="#14163A" strokeWidth="2.4" strokeLinejoin="round" />
-          <circle cx="14" cy="14" r="2.5" fill="#FF5D5D" />
-          <path d="M11 20l3 5 3-5" fill="#FFB627" stroke="#14163A" strokeWidth="2" strokeLinejoin="round" />
+        <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+          <path d="M12 3 L16 14 L12 18 L8 14 Z" stroke="#E8862E" strokeWidth="1.3" />
+          <line x1="12" y1="18" x2="12" y2="22" stroke="#EFE6D2" strokeWidth="1.2" />
         </svg>
       );
     case 'star':
       return (
-        <svg viewBox="0 0 28 28" fill="none" className={className} aria-hidden="true">
-          <path
-            d="M14 3l3.2 6.8L25 11l-5.5 5.2 1.3 7.6L14 20.1 7.2 23.8l1.3-7.6L3 11l7.8-1.2L14 3Z"
-            fill="#FFB627"
-            stroke="#14163A"
-            strokeWidth="2.2"
-            strokeLinejoin="round"
-          />
+        <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+          <circle cx="12" cy="12" r="3" fill="#E8862E" />
+          <path d="M12 2v5M12 17v5M2 12h5M17 12h5" stroke="#EFE6D2" strokeOpacity="0.7" strokeWidth="1.1" />
         </svg>
       );
     case 'orbit':
       return (
-        <svg viewBox="0 0 28 28" fill="none" className={className} aria-hidden="true">
-          <ellipse cx="14" cy="14" rx="11" ry="4.5" transform="rotate(-20 14 14)" stroke="#14163A" strokeWidth="2.2" />
-          <circle cx="14" cy="14" r="5" fill="#FF5D5D" stroke="#14163A" strokeWidth="2.2" />
+        <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+          <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-22 12 12)" stroke="#3E8C84" strokeWidth="1.2" />
+          <circle cx="12" cy="12" r="2.6" fill="#EFE6D2" />
         </svg>
       );
     case 'wave':
       return (
-        <svg viewBox="0 0 28 28" fill="none" className={className} aria-hidden="true">
-          <path
-            d="M3 16c3-7 6 7 9 0s6-7 9 0 4-3 4-3"
-            stroke="#14163A"
-            strokeWidth="2.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <circle cx="22" cy="7" r="2.8" fill="#FFB627" stroke="#14163A" strokeWidth="2" />
+        <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+          <path d="M2 14 c3-7 5 7 8 0 s5-7 8 0 s4-3 4-3" stroke="#E8862E" strokeWidth="1.3" strokeLinecap="round" />
         </svg>
       );
   }

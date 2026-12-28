@@ -6,3 +6,7 @@ dist-ssr
 .env
 .env.*
 !.env.example
+*[Rr]esume*.pdf
+public/resume.pdf
+*.pdf
+

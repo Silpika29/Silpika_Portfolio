@@ -26,8 +26,8 @@ function markIntroSeen(): void {
 }
 
 /**
- * Refined, quiet ~2.4s night-poster countdown curtain (once per session) with Skip link.
- * Automatically bypassed under prefers-reduced-motion.
+ * Quiet, hand-printed night poster intro counter — strictly under 2 seconds (~1.6s total),
+ * once per session, skippable, and immediately bypassed under prefers-reduced-motion.
  */
 export function IntroCountdown({
   prefersReducedMotion,
@@ -73,7 +73,8 @@ export function IntroCountdown({
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
-    const stepMs = 600;
+    // Strictly under 2s total: 3 × 380ms = 1140ms + 460ms curtain lift = 1600ms
+    const stepMs = 380;
     timersRef.current = [
       window.setTimeout(() => setStep(1), stepMs),
       window.setTimeout(() => setStep(2), stepMs * 2),
@@ -83,7 +84,7 @@ export function IntroCountdown({
       }, stepMs * 3),
       window.setTimeout(() => {
         finishIntro();
-      }, stepMs * 3 + 640),
+      }, stepMs * 3 + 460),
     ];
 
     return () => {
@@ -101,7 +102,7 @@ export function IntroCountdown({
     timersRef.current = [
       window.setTimeout(() => {
         finishIntro();
-      }, 360),
+      }, 280),
     ];
   };
 
@@ -116,11 +117,10 @@ export function IntroCountdown({
       aria-label={SITE_CONTENT.hero.introLabel}
       initial={{ y: '0%' }}
       animate={{ y: lifting ? '-100%' : '0%' }}
-      transition={{ duration: lifting ? 0.62 : 0, ease: [0.76, 0, 0.24, 1] }}
-      className="hero-poster-theme fixed inset-0 z-[90] flex flex-col items-center justify-center px-6 border-b border-[#EFE6D2]/20"
+      transition={{ duration: lifting ? 0.44 : 0, ease: [0.76, 0, 0.24, 1] }}
+      className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#0E0F1A] text-[#EFE6D2] px-6 border-b border-[#EFE6D2]/18"
     >
-      {/* Subtle archival paper grain */}
-      <div className="poster-grain pointer-events-none fixed inset-0" aria-hidden="true" />
+      <div className="paper-grain" aria-hidden="true" />
 
       {/* Quiet hairline poster frame */}
       <div
@@ -128,43 +128,42 @@ export function IntroCountdown({
         aria-hidden="true"
       />
 
-      {/* Restrained Skip button */}
+      {/* Skip button */}
       <button
         type="button"
+        data-cursor="skip"
         onClick={handleSkip}
-        className="absolute top-7 right-7 sm:top-10 sm:right-10 poster-body text-xs tracking-[0.2em] uppercase text-[#EFE6D2]/75 hover:text-[#E8862E] bg-transparent border border-[#EFE6D2]/25 hover:border-[#E8862E] px-3.5 py-1.5 cursor-pointer transition-colors"
+        className="poster-btn-secondary absolute top-7 right-7 sm:top-10 sm:right-10 py-1.5 px-3.5 text-[11px]"
       >
         {SITE_CONTENT.hero.introSkipLabel}
       </button>
 
-      {/* Small coordinate/title line */}
-      <p className="poster-body text-[11px] sm:text-xs tracking-[0.3em] uppercase text-[#EFE6D2]/55 mb-6 m-0">
+      <p className="poster-eyebrow mb-6 m-0 text-[#EFE6D2]/60">
         {SITE_CONTENT.profile.location} · {SITE_CONTENT.siteTitle}
       </p>
 
-      {/* Sculptural editorial countdown numeral */}
-      <div className="relative h-36 sm:h-48 flex items-center justify-center">
+      <div className="relative h-32 sm:h-44 flex items-center justify-center">
         <AnimatePresence mode="wait">
           <motion.span
             key={currentDigit}
-            initial={{ opacity: 0, y: 18, scale: 0.94 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -16, scale: 1.04 }}
-            transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
-            className="poster-display text-[6.5rem] sm:text-[9rem] leading-none text-[#EFE6D2] select-none"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            className="poster-display text-[6rem] sm:text-[8.5rem] leading-none text-[#EFE6D2] select-none"
           >
             {currentDigit}
           </motion.span>
         </AnimatePresence>
       </div>
 
-      {/* Hairline progress bar */}
-      <div className="mt-6 w-28 h-px bg-[#EFE6D2]/20 overflow-hidden" aria-hidden="true">
+      {/* Hairline progress meter */}
+      <div className="mt-5 w-24 h-px bg-[#EFE6D2]/20 overflow-hidden" aria-hidden="true">
         <motion.div
           className="h-full bg-[#E8862E]"
           initial={{ scaleX: 0, transformOrigin: 'left' }}
           animate={{ scaleX: (step + 1) / numbers.length }}
-          transition={{ duration: 0.5, ease: 'easeOut' }}
+          transition={{ duration: 0.34, ease: 'easeOut' }}
         />
       </div>
     </motion.div>

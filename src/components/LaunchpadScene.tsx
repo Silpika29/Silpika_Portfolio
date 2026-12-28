@@ -117,27 +117,52 @@ export function PosterStarSkySvg() {
 }
 
 /**
- * Large copperplate-engraved moon with clipped woodcut cross-hatching, maria seas,
- * subtle radial parchment/teal corona, and fine astrolabe hairline rings.
+ * Large copperplate-engraved moon disc centered behind the Hero title,
+ * featuring radiating print rays, halftone dot shading, clipped woodcut cross-hatching,
+ * maria seas, and concentric astrolabe rings.
  */
-export function EngravedMoonSvg({ className = 'w-44 h-44' }: { className?: string }) {
+export function EngravedMoonSvg({ className = 'w-72 h-72' }: { className?: string }) {
+  const rays = Array.from({ length: 36 }, (_, i) => {
+    const angle = (i * 360) / 36;
+    const isMajor = i % 3 === 0;
+    return { angle, r1: 112, r2: isMajor ? 168 : 144, opacity: isMajor ? 0.36 : 0.18, width: isMajor ? 1.1 : 0.7 };
+  });
+
   return (
-    <svg viewBox="0 0 280 280" fill="none" className={className} aria-hidden="true">
+    <svg viewBox="0 0 360 360" fill="none" className={className} aria-hidden="true">
       <defs>
         <radialGradient id="moonCorona" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#EFE6D2" stopOpacity="0.34" />
-          <stop offset="46%" stopColor="#3E8C84" stopOpacity="0.16" />
-          <stop offset="76%" stopColor="#0E0F1A" stopOpacity="0.04" />
+          <stop offset="0%" stopColor="#EFE6D2" stopOpacity="0.28" />
+          <stop offset="44%" stopColor="#E8862E" stopOpacity="0.14" />
+          <stop offset="68%" stopColor="#3E8C84" stopOpacity="0.12" />
           <stop offset="100%" stopColor="#0E0F1A" stopOpacity="0" />
         </radialGradient>
-        <radialGradient id="moonDiscGrad" cx="38%" cy="34%" r="72%">
-          <stop offset="0%" stopColor="#EFE6D2" />
-          <stop offset="68%" stopColor="#DFD3B9" />
-          <stop offset="100%" stopColor="#A9B3AE" />
+        <radialGradient id="moonDiscGrad" cx="38%" cy="32%" r="74%">
+          <stop offset="0%" stopColor="#2F6663" />
+          <stop offset="48%" stopColor="#1E4244" />
+          <stop offset="86%" stopColor="#13262C" />
+          <stop offset="100%" stopColor="#0E1B22" />
         </radialGradient>
         <clipPath id="moonClip">
-          <circle cx="140" cy="140" r="76" />
+          <circle cx="180" cy="180" r="102" />
         </clipPath>
+        <pattern
+          id="moonHalftone"
+          width="7"
+          height="7"
+          patternUnits="userSpaceOnUse"
+        >
+          <circle cx="2" cy="2" r="1.05" fill="#EFE6D2" fillOpacity="0.2" />
+          <circle cx="5.5" cy="5.5" r="0.85" fill="#E8862E" fillOpacity="0.22" />
+        </pattern>
+        <pattern
+          id="moonHaloHalftone"
+          width="9"
+          height="9"
+          patternUnits="userSpaceOnUse"
+        >
+          <circle cx="4.5" cy="4.5" r="0.95" fill="#EFE6D2" fillOpacity="0.16" />
+        </pattern>
         <pattern
           id="moonHatchFine"
           width="5"
@@ -154,72 +179,207 @@ export function EngravedMoonSvg({ className = 'w-44 h-44' }: { className?: strin
           patternUnits="userSpaceOnUse"
           patternTransform="rotate(-48)"
         >
-          <line x1="0" y1="0" x2="0" y2="6" stroke="#0E0F1A" strokeOpacity="0.26" strokeWidth="0.75" />
+          <line x1="0" y1="0" x2="0" y2="6" stroke="#0E0F1A" strokeOpacity="0.24" strokeWidth="0.75" />
         </pattern>
       </defs>
 
       {/* Atmospheric corona */}
-      <circle cx="140" cy="140" r="138" fill="url(#moonCorona)" />
+      <circle cx="180" cy="180" r="178" fill="url(#moonCorona)" />
 
-      {/* Delicate celestial astrolabe ring marks */}
-      <circle cx="140" cy="140" r="98" stroke="#EFE6D2" strokeOpacity="0.16" strokeWidth="0.75" strokeDasharray="2 7" />
-      <circle cx="140" cy="140" r="114" stroke="#3E8C84" strokeOpacity="0.18" strokeWidth="0.6" />
-      <line x1="140" y1="22" x2="140" y2="36" stroke="#EFE6D2" strokeOpacity="0.24" strokeWidth="0.7" />
-      <line x1="140" y1="244" x2="140" y2="258" stroke="#EFE6D2" strokeOpacity="0.24" strokeWidth="0.7" />
-      <line x1="22" y1="140" x2="36" y2="140" stroke="#EFE6D2" strokeOpacity="0.24" strokeWidth="0.7" />
-      <line x1="244" y1="140" x2="258" y2="140" stroke="#EFE6D2" strokeOpacity="0.24" strokeWidth="0.7" />
+      {/* Outer subtle halftone print halo ring */}
+      <circle cx="180" cy="180" r="140" fill="url(#moonHaloHalftone)" />
+      <circle cx="180" cy="180" r="118" fill="#0E0F1A" fillOpacity="0.6" />
 
-      {/* Lunar body with engraved craters & hatched terminator shadow */}
+      {/* Slow-turning radiating engraved rays */}
+      <g className="hero-moon-rays">
+        {rays.map((ray) => {
+          const rad = (ray.angle * Math.PI) / 180;
+          const x1 = 180 + Math.cos(rad) * ray.r1;
+          const y1 = 180 + Math.sin(rad) * ray.r1;
+          const x2 = 180 + Math.cos(rad) * ray.r2;
+          const y2 = 180 + Math.sin(rad) * ray.r2;
+          return (
+            <line
+              key={ray.angle}
+              x1={x1.toFixed(1)}
+              y1={y1.toFixed(1)}
+              x2={x2.toFixed(1)}
+              y2={y2.toFixed(1)}
+              stroke={ray.angle % 30 === 0 ? '#E8862E' : '#EFE6D2'}
+              strokeOpacity={ray.opacity}
+              strokeWidth={ray.width}
+              strokeLinecap="round"
+            />
+          );
+        })}
+      </g>
+
+      {/* Concentric astrolabe rings */}
+      <circle cx="180" cy="180" r="118" stroke="#EFE6D2" strokeOpacity="0.22" strokeWidth="0.8" strokeDasharray="2 7" />
+      <circle cx="180" cy="180" r="134" stroke="#3E8C84" strokeOpacity="0.22" strokeWidth="0.7" />
+      <circle cx="180" cy="180" r="108" stroke="#E8862E" strokeOpacity="0.32" strokeWidth="0.9" />
+
+      {/* Main printed lunar disc */}
       <g clipPath="url(#moonClip)">
-        <circle cx="140" cy="140" r="76" fill="url(#moonDiscGrad)" />
+        <circle cx="180" cy="180" r="102" fill="url(#moonDiscGrad)" />
+        {/* Delicate halftone texture across disc */}
+        <circle cx="180" cy="180" r="102" fill="url(#moonHalftone)" />
 
         {/* Engraved lunar maria patches */}
         <path
-          d="M92 98c16-14 38-8 44 8 6 16-12 28-28 24-18-4-28-20-16-32Z"
+          d="M118 128c22-18 52-10 60 12 8 20-16 36-38 30-24-6-36-26-22-42Z"
+          fill="#0E0F1A"
+          fillOpacity="0.08"
+        />
+        <path
+          d="M118 128c22-18 52-10 60 12 8 20-16 36-38 30-24-6-36-26-22-42Z"
+          fill="url(#moonHatchFine)"
+        />
+        <path
+          d="M178 152c24-16 56-6 66 24 10 26-8 56-36 60-24 4-48-12-50-36-2-18 2-34 20-48Z"
           fill="#0E0F1A"
           fillOpacity="0.1"
         />
         <path
-          d="M92 98c16-14 38-8 44 8 6 16-12 28-28 24-18-4-28-20-16-32Z"
-          fill="url(#moonHatchFine)"
-        />
-        <path
-          d="M138 118c18-12 42-4 50 18 7 20-6 42-28 46-18 3-36-10-38-28-2-14 2-26 16-36Z"
-          fill="#0E0F1A"
-          fillOpacity="0.12"
-        />
-        <path
-          d="M138 118c18-12 42-4 50 18 7 20-6 42-28 46-18 3-36-10-38-28-2-14 2-26 16-36Z"
+          d="M178 152c24-16 56-6 66 24 10 26-8 56-36 60-24 4-48-12-50-36-2-18 2-34 20-48Z"
           fill="url(#moonCrossHatch)"
         />
-        <ellipse cx="102" cy="166" rx="18" ry="12" fill="url(#moonHatchFine)" />
-        <circle cx="158" cy="86" r="10" fill="url(#moonHatchFine)" />
-        <circle cx="118" cy="134" r="6" stroke="#0E0F1A" strokeOpacity="0.22" strokeWidth="0.9" fill="none" />
-        <circle cx="164" cy="168" r="9" stroke="#0E0F1A" strokeOpacity="0.22" strokeWidth="0.9" fill="url(#moonHatchFine)" />
+        <circle cx="206" cy="112" r="13" fill="url(#moonHatchFine)" />
+        <circle cx="148" cy="186" r="8" stroke="#0E0F1A" strokeOpacity="0.22" strokeWidth="0.9" fill="none" />
+        <circle cx="212" cy="218" r="12" stroke="#0E0F1A" strokeOpacity="0.2" strokeWidth="0.9" fill="url(#moonHatchFine)" />
 
-        {/* Engraved crescent terminator shading along bottom-right edge */}
+        {/* Subtle hatched crescent terminator along bottom-right edge */}
         <path
-          d="M188 78a76 76 0 0 1-94 118 76 76 0 1 0 94-118Z"
+          d="M242 96a102 102 0 0 1-124 156 102 102 0 1 0 124-156Z"
           fill="#0E0F1A"
-          fillOpacity="0.24"
+          fillOpacity="0.2"
         />
         <path
-          d="M188 78a76 76 0 0 1-94 118 76 76 0 1 0 94-118Z"
-          fill="url(#moonHatchFine)"
-        />
-        <path
-          d="M188 78a76 76 0 0 1-94 118 76 76 0 1 0 94-118Z"
+          d="M242 96a102 102 0 0 1-124 156 102 102 0 1 0 124-156Z"
           fill="url(#moonCrossHatch)"
         />
-
-        {/* Delicate engraved meridian contour lines */}
-        <ellipse cx="140" cy="140" rx="58" ry="76" stroke="#0E0F1A" strokeOpacity="0.08" strokeWidth="0.7" fill="none" />
-        <line x1="64" y1="140" x2="216" y2="140" stroke="#0E0F1A" strokeOpacity="0.06" strokeWidth="0.7" />
+        {/* Subtle moonlit parchment crescent rim along upper-left */}
+        <path
+          d="M114 252 A102 102 0 0 1 246 108 A92 92 0 0 0 114 252 Z"
+          fill="#EFE6D2"
+          fillOpacity="0.22"
+        />
+        {/* Crisp outer rim stroke */}
+        <circle cx="180" cy="180" r="102" stroke="#EFE6D2" strokeOpacity="0.72" strokeWidth="1.2" />
       </g>
 
-      {/* Whisper-thin crisp lunar edge */}
-      <circle cx="140" cy="140" r="76" stroke="#EFE6D2" strokeOpacity="0.55" strokeWidth="1" />
+      {/* Crisp printed edge */}
+      <circle cx="180" cy="180" r="102" stroke="#EFE6D2" strokeOpacity="0.75" strokeWidth="1.2" />
     </svg>
+  );
+}
+
+/**
+ * Hidden engraved ink details revealed only under the visitor's oil lamp
+ * (or auto-gliding spotlight when idle).
+ */
+export function HiddenLampDetailsSvg() {
+  return (
+    <svg
+      viewBox="0 0 1440 860"
+      preserveAspectRatio="xMidYMid slice"
+      className="w-full h-full block"
+      aria-hidden="true"
+    >
+      {/* Hidden astrolabe chart & compass rose in upper left sky */}
+      <g transform="translate(210 210)" stroke="#E8862E" strokeOpacity="0.68" fill="none">
+        <circle cx="0" cy="0" r="78" strokeWidth="0.9" strokeDasharray="3 6" />
+        <circle cx="0" cy="0" r="54" strokeWidth="0.7" />
+        <line x1="-92" y1="0" x2="92" y2="0" strokeWidth="0.7" />
+        <line x1="0" y1="-92" x2="0" y2="92" strokeWidth="0.7" />
+        <path d="M0 -42 L8 -8 L42 0 L8 8 L0 42 L-8 8 L-42 0 L-8 -8 Z" strokeWidth="0.9" fill="#E8862E" fillOpacity="0.08" />
+        <text x="0" y="-98" textAnchor="middle" fill="#EFE6D2" fontSize="13" fontFamily="Karla, sans-serif" letterSpacing="4">
+          N
+        </text>
+        <text x="0" y="114" textAnchor="middle" fill="#EFE6D2" fontSize="12" fontFamily="Caveat, cursive">
+          star chart · tirupati
+        </text>
+      </g>
+
+      {/* Hidden orbital geometry sweeping across right sky toward satellite */}
+      <g stroke="#3E8C84" strokeOpacity="0.78" fill="none">
+        <ellipse cx="720" cy="310" rx="540" ry="165" transform="rotate(-11 720 310)" strokeWidth="1" strokeDasharray="4 8" />
+        <ellipse cx="720" cy="310" rx="460" ry="130" transform="rotate(-11 720 310)" strokeWidth="0.7" strokeOpacity="0.55" />
+      </g>
+
+      {/* Central engraved annotations visible even inside narrow 375px viewports */}
+      <text x="720" y="128" textAnchor="middle" fill="#E8862E" fillOpacity="0.85" fontSize="19" fontFamily="Caveat, cursive">
+        orbit overhead · ISRO link
+      </text>
+      <text x="720" y="556" textAnchor="middle" fill="#EFE6D2" fillOpacity="0.9" fontSize="22" fontFamily="Caveat, cursive">
+        saptagiri · seven hills
+      </text>
+      <g transform="translate(720 430)" stroke="#3E8C84" strokeOpacity="0.55" fill="none">
+        <circle cx="0" cy="0" r="118" strokeWidth="0.85" strokeDasharray="3 8" />
+        <line x1="-132" y1="0" x2="132" y2="0" strokeWidth="0.65" />
+      </g>
+
+      {/* Handwritten Caveat margin notes hidden in the night ink (wide screens) */}
+      <text x="1120" y="210" fill="#EFE6D2" fillOpacity="0.88" fontSize="22" fontFamily="Caveat, cursive">
+        ISRO link overhead
+      </text>
+      <text x="1120" y="232" fill="#E8862E" fillOpacity="0.82" fontSize="15" fontFamily="Karla, sans-serif" letterSpacing="3">
+        LOW EARTH ORBIT
+      </text>
+
+      <text x="980" y="545" fill="#EFE6D2" fillOpacity="0.88" fontSize="22" fontFamily="Caveat, cursive">
+        saptagiri · the seven hills
+      </text>
+
+      <text x="275" y="610" fill="#E8862E" fillOpacity="0.88" fontSize="21" fontFamily="Caveat, cursive">
+        lamps along the climb
+      </text>
+
+      {/* Hidden fireflies / warm lantern constellations across the valley */}
+      {[
+        [180, 660], [230, 690], [310, 645], [440, 620], [520, 675], [640, 640],
+        [720, 610], [820, 650], [920, 618], [1040, 670], [1180, 642], [1260, 688],
+        [490, 560], [600, 520], [840, 510], [940, 540], [370, 540],
+      ].map(([cx, cy], i) => (
+        <g key={i}>
+          <circle cx={cx} cy={cy} r={i % 3 === 0 ? 7 : 5} fill="#E8862E" fillOpacity="0.2" />
+          <circle cx={cx} cy={cy} r={i % 3 === 0 ? 2.2 : 1.5} fill="#EFE6D2" fillOpacity="0.92" />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+/**
+ * Hand-torn cream parchment slip backing for tiny Caveat hints (VISUAL RULES).
+ */
+export function TornPaperSlip({
+  children,
+  className = '',
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={`relative inline-flex items-center justify-center px-5 py-2 ${className}`}>
+      <svg
+        viewBox="0 0 280 48"
+        preserveAspectRatio="none"
+        className="absolute inset-0 w-full h-full pointer-events-none"
+        aria-hidden="true"
+      >
+        <path
+          d="M6 4 L28 6 L54 3 L88 5 L124 3 L162 6 L198 4 L236 6 L274 3 L276 14 L272 24 L277 35 L273 45 L242 43 L204 46 L168 42 L130 45 L92 43 L52 46 L20 43 L4 45 L2 33 L7 23 L3 12 Z"
+          fill="#EFE6D2"
+          stroke="#0E0F1A"
+          strokeOpacity="0.32"
+          strokeWidth="0.9"
+        />
+      </svg>
+      <span className="relative z-10 poster-note text-[18px] sm:text-[19px] leading-none text-[#0E0F1A]">
+        {children}
+      </span>
+    </div>
   );
 }
 

@@ -1,13 +1,13 @@
 import type { JourneyItem } from '../content';
 
 /**
- * Original hand-drawn doodle sketches for stops along the Orbit path.
- * Strictly uses the 5 design tokens: night, cream, marigold, coral, teal.
+ * Refined hand-engraved line sketches for stops along the Journey path.
+ * Strictly flat spot inks: #0E0F1A, #EFE6D2, #E8862E, #3E8C84.
  */
 
 export function OrbitStopSketchSvg({
   sketch,
-  className = 'w-14 h-14',
+  className = 'w-12 h-12',
 }: {
   sketch: JourneyItem['sketch'];
   className?: string;
@@ -15,112 +15,76 @@ export function OrbitStopSketchSvg({
   switch (sketch) {
     case 'dish':
       return (
-        <svg viewBox="0 0 72 72" fill="none" className={className} aria-hidden="true">
-          {/* Signal waves */}
-          <path d="M46 14c7 1 12 6 13 13" stroke="#FFB627" strokeWidth="3" strokeLinecap="round" />
-          <path d="M48 7c10 1.5 16 8 17 17" stroke="#2EC4B6" strokeWidth="2.8" strokeLinecap="round" />
-          {/* Dish stand */}
-          <path d="M22 62l12-22 12 22H22Z" fill="#FF5D5D" stroke="#14163A" strokeWidth="3" strokeLinejoin="round" />
-          <path d="M16 62h36" stroke="#14163A" strokeWidth="3.2" strokeLinecap="round" />
-          {/* Bowl */}
-          <path
-            d="M15 26c6 16 20 22 34 13L30 19c-6-1.5-12 1-15 7Z"
-            fill="#FFF4DC"
-            stroke="#14163A"
-            strokeWidth="3.2"
-            strokeLinejoin="round"
-          />
-          <path d="M36 30l10-10" stroke="#14163A" strokeWidth="3" strokeLinecap="round" />
-          <circle cx="47" cy="19" r="3.8" fill="#2EC4B6" stroke="#14163A" strokeWidth="2.4" />
+        <svg viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
+          <path d="M40 12 c6 1 10 5 11 11" stroke="#E8862E" strokeWidth="1.2" strokeLinecap="round" />
+          <path d="M42 6 c9 1.2 14 7 15 15" stroke="#3E8C84" strokeWidth="1" strokeLinecap="round" />
+          <path d="M18 54 L30 34 L42 54 H18 Z" stroke="#EFE6D2" strokeOpacity="0.8" strokeWidth="1.2" />
+          <line x1="12" y1="54" x2="48" y2="54" stroke="#EFE6D2" strokeOpacity="0.5" strokeWidth="1" />
+          <path d="M14 24 c5 14 18 19 30 11 L28 17 c-5-1-10 1-14 7 Z" fill="#172B30" stroke="#EFE6D2" strokeWidth="1.2" />
+          <line x1="33" y1="27" x2="42" y2="18" stroke="#EFE6D2" strokeWidth="1.1" />
+          <circle cx="43" cy="17" r="2.5" fill="#E8862E" />
         </svg>
       );
 
     case 'satellite':
       return (
-        <svg viewBox="0 0 72 72" fill="none" className={className} aria-hidden="true">
-          <rect x="8" y="28" width="17" height="16" rx="3" transform="rotate(-14 8 28)" fill="#2EC4B6" stroke="#14163A" strokeWidth="3" />
-          <rect x="46" y="18" width="17" height="16" rx="3" transform="rotate(-14 46 18)" fill="#2EC4B6" stroke="#14163A" strokeWidth="3" />
-          <rect x="26" y="22" width="20" height="22" rx="4" transform="rotate(-14 26 22)" fill="#FFF4DC" stroke="#14163A" strokeWidth="3" />
-          <circle cx="37" cy="31" r="4" fill="#FFB627" stroke="#14163A" strokeWidth="2.4" />
-          <path d="M40 46l3 10" stroke="#14163A" strokeWidth="3" strokeLinecap="round" />
-          <circle cx="44" cy="58" r="3.5" fill="#FF5D5D" stroke="#14163A" strokeWidth="2.4" />
+        <svg viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
+          <g transform="translate(32 32) rotate(-18)">
+            <rect x="-24" y="-6" width="14" height="12" fill="#163538" stroke="#3E8C84" strokeWidth="1.1" />
+            <rect x="10" y="-6" width="14" height="12" fill="#163538" stroke="#3E8C84" strokeWidth="1.1" />
+            <rect x="-6" y="-8" width="12" height="16" fill="#E8862E" fillOpacity="0.85" stroke="#EFE6D2" strokeWidth="1" />
+            <line x1="-17" y1="-6" x2="-17" y2="6" stroke="#3E8C84" strokeOpacity="0.6" strokeWidth="0.7" />
+            <line x1="17" y1="-6" x2="17" y2="6" stroke="#3E8C84" strokeOpacity="0.6" strokeWidth="0.7" />
+          </g>
         </svg>
       );
 
     case 'cap':
       return (
-        <svg viewBox="0 0 72 72" fill="none" className={className} aria-hidden="true">
-          {/* Mortarboard */}
-          <path d="M8 29l28-14 28 14-28 14L8 29Z" fill="#FFB627" stroke="#14163A" strokeWidth="3.2" strokeLinejoin="round" />
-          <path d="M20 35v14c0 5 32 5 32 0V35" fill="#FFF4DC" stroke="#14163A" strokeWidth="3.2" strokeLinejoin="round" />
-          {/* Tassel */}
-          <path d="M58 31v18" stroke="#FF5D5D" strokeWidth="3" strokeLinecap="round" />
-          <circle cx="58" cy="51" r="4" fill="#FF5D5D" stroke="#14163A" strokeWidth="2.4" />
-          {/* Little star */}
-          <path d="M16 14l1.5 4L22 19.5l-4.5 1.5L16 25l-1.5-4L10 19.5l4.5-1.5L16 14Z" fill="#2EC4B6" />
+        <svg viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
+          <path d="M8 26 L32 14 L56 26 L32 38 Z" fill="#172B30" stroke="#EFE6D2" strokeWidth="1.2" />
+          <path d="M18 32 v12 c0 4 28 4 28 0 V32" stroke="#EFE6D2" strokeOpacity="0.75" strokeWidth="1.1" />
+          <line x1="50" y1="29" x2="50" y2="46" stroke="#E8862E" strokeWidth="1.2" />
+          <circle cx="50" cy="48" r="2.2" fill="#E8862E" />
         </svg>
       );
 
     case 'notebook':
       return (
-        <svg viewBox="0 0 72 72" fill="none" className={className} aria-hidden="true">
-          <rect x="16" y="10" width="40" height="52" rx="6" fill="#FFF4DC" stroke="#14163A" strokeWidth="3.2" />
-          <path d="M24 10v52" stroke="#FF5D5D" strokeWidth="3" />
-          <path d="M31 24h18M31 34h18M31 44h12" stroke="#14163A" strokeWidth="2.8" strokeLinecap="round" />
-          <circle cx="16" cy="22" r="3" fill="#FFB627" stroke="#14163A" strokeWidth="2" />
-          <circle cx="16" cy="36" r="3" fill="#FFB627" stroke="#14163A" strokeWidth="2" />
-          <circle cx="16" cy="50" r="3" fill="#FFB627" stroke="#14163A" strokeWidth="2" />
+        <svg viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
+          <rect x="14" y="10" width="36" height="44" fill="#141724" stroke="#EFE6D2" strokeWidth="1.2" />
+          <line x1="21" y1="10" x2="21" y2="54" stroke="#E8862E" strokeOpacity="0.65" strokeWidth="1" />
+          <line x1="27" y1="22" x2="43" y2="22" stroke="#EFE6D2" strokeOpacity="0.55" strokeWidth="1" />
+          <line x1="27" y1="30" x2="43" y2="30" stroke="#EFE6D2" strokeOpacity="0.55" strokeWidth="1" />
+          <line x1="27" y1="38" x2="38" y2="38" stroke="#3E8C84" strokeWidth="1" />
         </svg>
       );
 
     case 'telescope':
       return (
-        <svg viewBox="0 0 72 72" fill="none" className={className} aria-hidden="true">
-          <path d="M36 38L24 62M36 38l12 24M36 38v22" stroke="#14163A" strokeWidth="3.2" strokeLinecap="round" />
-          <path d="M14 28l34-14 8 18-34 14-8-18Z" fill="#FFF4DC" stroke="#14163A" strokeWidth="3.2" strokeLinejoin="round" />
-          <path d="M46 15l8 18 6-2.5-8-18-6 2.5Z" fill="#2EC4B6" stroke="#14163A" strokeWidth="2.8" strokeLinejoin="round" />
-          <circle cx="62" cy="12" r="3.5" fill="#FFB627" stroke="#14163A" strokeWidth="2" />
+        <svg viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
+          <path d="M32 34 L20 56 M32 34 L44 56 M32 34 v20" stroke="#EFE6D2" strokeOpacity="0.7" strokeWidth="1.2" />
+          <path d="M12 26 L44 13 L50 27 L18 40 Z" fill="#172B30" stroke="#EFE6D2" strokeWidth="1.2" />
+          <circle cx="54" cy="12" r="2.4" fill="#E8862E" />
         </svg>
       );
   }
 }
 
-export function OrbitRocketSvg({ className = 'w-10 h-14' }: { className?: string }) {
+export function OrbitSatelliteSvg({ className = 'w-11 h-7' }: { className?: string }) {
   return (
-    <svg viewBox="0 0 48 68" fill="none" className={className} aria-hidden="true">
-      <g className="rocket-flame">
-        <path
-          d="M18 46h12l-3.2 14c-.8 2.6-4.8 2.6-5.6 0L18 46Z"
-          fill="#FFB627"
-          stroke="#14163A"
-          strokeWidth="2.6"
-          strokeLinejoin="round"
-        />
-      </g>
-      <path d="M14 34l-7 7.5c-.8.8-.3 2.2.8 2.4l6.2 1V34Z" fill="#FF5D5D" stroke="#14163A" strokeWidth="2.6" strokeLinejoin="round" />
-      <path d="M34 34l7 7.5c.8.8.3 2.2-.8 2.4l-6.2 1V34Z" fill="#FF5D5D" stroke="#14163A" strokeWidth="2.6" strokeLinejoin="round" />
-      <path d="M24 5c6.8 6.4 11 16 11 27.5V46H13V32.5C13 21 17.2 11.4 24 5Z" fill="#FFF4DC" stroke="#14163A" strokeWidth="2.8" strokeLinejoin="round" />
-      <path d="M24 5c4 3.8 7 8.7 8.9 14.5H15.1C17 13.7 20 8.8 24 5Z" fill="#FF5D5D" stroke="#14163A" strokeWidth="2.6" strokeLinejoin="round" />
-      <circle cx="24" cy="29.5" r="5.5" fill="#2EC4B6" stroke="#14163A" strokeWidth="2.6" />
-      <circle cx="22.1" cy="27.6" r="1.4" fill="#FFF4DC" />
-    </svg>
-  );
-}
-
-export function MiniPlanetSvg({
-  fill = '#FF5D5D',
-  ring = '#FFB627',
-  className = 'w-16 h-12',
-}: {
-  fill?: string;
-  ring?: string;
-  className?: string;
-}) {
-  return (
-    <svg viewBox="0 0 88 60" fill="none" className={className} aria-hidden="true">
-      <ellipse cx="44" cy="31" rx="37" ry="12" transform="rotate(-14 44 31)" stroke={ring} strokeWidth="4.5" />
-      <circle cx="44" cy="30" r="17" fill={fill} stroke="#14163A" strokeWidth="3.2" />
-      <path d="M18 39c11 6 33 4 51-8" stroke="#14163A" strokeWidth="3" strokeLinecap="round" />
+    <svg viewBox="0 0 56 32" fill="none" className={className} aria-hidden="true">
+      <rect x="4" y="10" width="16" height="12" fill="#163538" stroke="#3E8C84" strokeWidth="1.1" />
+      <rect x="36" y="10" width="16" height="12" fill="#163538" stroke="#3E8C84" strokeWidth="1.1" />
+      <line x1="9" y1="10" x2="9" y2="22" stroke="#3E8C84" strokeOpacity="0.6" strokeWidth="0.7" />
+      <line x1="14" y1="10" x2="14" y2="22" stroke="#3E8C84" strokeOpacity="0.6" strokeWidth="0.7" />
+      <line x1="41" y1="10" x2="41" y2="22" stroke="#3E8C84" strokeOpacity="0.6" strokeWidth="0.7" />
+      <line x1="46" y1="10" x2="46" y2="22" stroke="#3E8C84" strokeOpacity="0.6" strokeWidth="0.7" />
+      <line x1="20" y1="16" x2="23" y2="16" stroke="#EFE6D2" strokeWidth="1" />
+      <line x1="33" y1="16" x2="36" y2="16" stroke="#EFE6D2" strokeWidth="1" />
+      <rect x="23" y="9" width="10" height="14" fill="#E8862E" stroke="#EFE6D2" strokeWidth="1" />
+      <circle cx="28" cy="4" r="1.4" fill="#EFE6D2" />
+      <line x1="28" y1="5.4" x2="28" y2="9" stroke="#EFE6D2" strokeWidth="0.8" />
     </svg>
   );
 }
