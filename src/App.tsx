@@ -6,9 +6,9 @@ import Lenis from 'lenis';
 import { SITE_CONTENT, type ChapterMeta } from './content';
 import { ChapterShell } from './components/ChapterShell';
 import { CustomCursor } from './components/CustomCursor';
-import { IntroCountdown } from './components/IntroCountdown';
 import { LaunchpadHero } from './components/LaunchpadHero';
 import { SatelliteProgress } from './components/SatelliteProgress';
+import { ScrollKatanaIntro } from './components/ScrollKatanaIntro';
 import { useMobileComicPopIn } from './components/useMobileComicPopIn';
 
 const FirstSignalSection = lazy(() =>
@@ -84,26 +84,18 @@ function SectionFallback({
 export function App() {
   const prefersReducedMotion = usePrefersReducedMotion();
   const [activeIndex, setActiveIndex] = useState(0);
-  const [introComplete, setIntroComplete] = useState(() => {
-    if (typeof window === 'undefined') return false;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return true;
-    try {
-      return window.sessionStorage.getItem('mission-to-orbit:intro-seen') === '1';
-    } catch {
-      return false;
-    }
-  });
 
   useMobileComicPopIn(prefersReducedMotion);
-
-  const handleIntroComplete = useCallback(() => {
-    setIntroComplete(true);
-  }, []);
 
   const mainRef = useRef<HTMLElement | null>(null);
   const lenisRef = useRef<Lenis | null>(null);
   const markerRef = useRef<HTMLDivElement | null>(null);
   const fillRef = useRef<HTMLDivElement | null>(null);
+  const skipIntroRef = useRef<(() => void) | null>(null);
+
+  const handleRegisterSkip = useCallback((fn: () => void) => {
+    skipIntroRef.current = fn;
+  }, []);
 
   const visibleChapters = SITE_CONTENT.chapters.filter((ch) => {
     if (ch.id === 'off-duty') {
@@ -211,6 +203,14 @@ export function App() {
 
   const handleJumpToChapter = useCallback(
     (chapterId: string) => {
+      // Jumping to the Hero jumps PAST the scroll-controlled intro straight to p=1.0
+      if (chapterId === 'launchpad' && !prefersReducedMotion && skipIntroRef.current) {
+        if (lenisRef.current) lenisRef.current.stop();
+        skipIntroRef.current();
+        if (lenisRef.current) lenisRef.current.start();
+        return;
+      }
+
       const target = document.getElementById(`chapter-${chapterId}`);
       if (!target) return;
 
@@ -234,12 +234,6 @@ export function App() {
       {/* Desktop-only custom cursor showing an action word over clickable elements */}
       <CustomCursor prefersReducedMotion={prefersReducedMotion} />
 
-      {/* Under-2s skippable night poster intro counter */}
-      <IntroCountdown
-        prefersReducedMotion={prefersReducedMotion}
-        onComplete={handleIntroComplete}
-      />
-
       {/* Archival cotton-paper grain across the entire continuous night world */}
       <div className="paper-grain" aria-hidden="true" />
 
@@ -248,8 +242,8 @@ export function App() {
         {SITE_CONTENT.skipToContentLabel}
       </a>
 
-      {/* Persistent recruiter top bar: Projects, Resume, Contact always visible */}
-      <header className="fixed top-0 inset-x-0 z-50 bg-[#15110F] border-b border-[#EFE6D2]/18 px-4 sm:px-8 h-14 flex items-center justify-between gap-3">
+      {/* Persistent recruiter top bar: Projects, Resume, Contact always visible & clickable above intro */}
+      <header className="fixed top-0 inset-x-0 z-[70] bg-[#15110F] border-b border-[#EFE6D2]/18 px-4 sm:px-8 h-14 flex items-center justify-between gap-3">
         <button
           type="button"
           data-cursor="top"
@@ -306,12 +300,18 @@ export function App() {
         {visibleChapters.map((chapter, index) => {
           if (chapter.id === 'launchpad') {
             return (
-              <LaunchpadHero
+              <ScrollKatanaIntro
                 key={chapter.id}
                 prefersReducedMotion={prefersReducedMotion}
-                introComplete={introComplete}
-                onJumpToChapter={handleJumpToChapter}
-              />
+                onRegisterSkip={handleRegisterSkip}
+              >
+                <LaunchpadHero
+                  prefersReducedMotion={prefersReducedMotion}
+                  introComplete={true}
+                  embeddedInIntro={!prefersReducedMotion}
+                  onJumpToChapter={handleJumpToChapter}
+                />
+              </ScrollKatanaIntro>
             );
           }
 

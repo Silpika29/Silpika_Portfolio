@@ -20,6 +20,7 @@ gsap.registerPlugin(ScrollTrigger);
 interface LaunchpadHeroProps {
   prefersReducedMotion: boolean;
   introComplete: boolean;
+  embeddedInIntro?: boolean;
   onJumpToChapter: (chapterId: string) => void;
 }
 
@@ -53,6 +54,7 @@ function getDriftVector(index: number, total: number) {
 export function LaunchpadHero({
   prefersReducedMotion,
   introComplete,
+  embeddedInIntro = false,
   onJumpToChapter,
 }: LaunchpadHeroProps) {
   const { hero } = SITE_CONTENT;
@@ -77,7 +79,7 @@ export function LaunchpadHero({
 
   useEffect(() => {
     const section = sectionRef.current;
-    if (!section || prefersReducedMotion) return;
+    if (!section || prefersReducedMotion || embeddedInIntro) return;
 
     const mm = gsap.matchMedia();
 
@@ -129,7 +131,7 @@ export function LaunchpadHero({
     });
 
     return () => mm.revert();
-  }, [prefersReducedMotion, totalLetters]);
+  }, [prefersReducedMotion, embeddedInIntro, totalLetters]);
 
   useEffect(() => {
     if (!introComplete) return;
@@ -146,7 +148,9 @@ export function LaunchpadHero({
       data-chapter-id="launchpad"
       data-chapter-index={0}
       aria-labelledby="heading-launchpad"
-      className="band-launchpad relative w-full min-h-[100svh] md:h-[100vh] md:min-h-[800px] flex flex-col justify-between overflow-hidden pt-14"
+      className={`band-launchpad relative w-full ${
+        embeddedInIntro ? 'h-full' : 'min-h-[100svh] md:h-[100vh] md:min-h-[800px]'
+      } flex flex-col justify-between overflow-hidden pt-14`}
     >
       <div
         ref={spaceFadeRef}
