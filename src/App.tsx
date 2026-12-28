@@ -559,6 +559,10 @@ export function App() {
           <EducationSupportCaseStudyModal
             open={eduCaseStudyOpen}
             onClose={() => setEduCaseStudyOpen(false)}
+            onPlay={() => {
+              setEduCaseStudyOpen(false);
+              setEduGameOpen(true);
+            }}
           />
         </>
       )}
