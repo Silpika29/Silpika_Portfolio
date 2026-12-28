@@ -5,9 +5,9 @@ import type { DioramaChapterId } from './chapters';
 import { ArchipelagoRoadAndRider } from './ArchipelagoRoadAndRider';
 import { GreyBlockIsland } from './GreyBlockIsland';
 import { HomeIsland } from './islands/HomeIsland';
-import { MineMindsIsland } from './islands/MineMindsIsland';
 import { NarlIsland } from './islands/NarlIsland';
-import { RythuVaniIsland } from './islands/RythuVaniIsland';
+import { PROJECT_CITY_CENTER, ProjectCityIsland } from './islands/ProjectCityIsland';
+import { PROJECT_AREA_IDS } from './chapters';
 import {
   CAMERA_LOOK_CURVE,
   ISLAND_STATIONS,
@@ -156,9 +156,26 @@ function SceneRig({
     return () => window.removeEventListener('pointermove', onMove);
   }, [isMobile]);
 
+  const isCityActive = useMemo(() => {
+    const cityIdx = activeIndex;
+    const minCity = ISLAND_STATIONS.findIndex((s) => s.id === 'projects');
+    const maxCity = ISLAND_STATIONS.findIndex((s) => s.id === 'saree-try-on');
+    return cityIdx >= minCity - 1 && cityIdx <= maxCity + 1;
+  }, [activeIndex]);
+
+  const activeSubId = useMemo(() => {
+    const st = ISLAND_STATIONS[activeIndex];
+    if (!st) return 'projects-overview';
+    if (PROJECT_AREA_IDS.includes(st.id)) return st.id;
+    return 'projects-overview';
+  }, [activeIndex]);
+
   const mountedStations = useMemo(() => {
-    // Only mount active chapter + immediate neighbours (max 3 islands mounted)
-    return ISLAND_STATIONS.filter((st) => Math.abs(st.index - activeIndex) <= 1);
+    // Only mount active chapter + immediate neighbours (skip Project City sub-stations since one giant island renders them!)
+    return ISLAND_STATIONS.filter((st) => {
+      if (st.id === 'projects' || PROJECT_AREA_IDS.includes(st.id)) return false;
+      return Math.abs(st.index - activeIndex) <= 1;
+    });
   }, [activeIndex]);
 
   const mountedIds = useMemo(
@@ -262,7 +279,7 @@ function SceneRig({
   return (
     <>
       <color attach="background" args={['#15110F']} />
-      <fog attach="fog" args={['#15110F', 34, 92]} />
+      <fog attach="fog" args={['#15110F', 58, 135]} />
 
       {/* Warm night miniature lighting */}
       <hemisphereLight args={['#EFE6D2', '#443228', 1.45]} />
@@ -276,7 +293,16 @@ function SceneRig({
         isMobile={isMobile}
         isModalOpen={isModalOpen}
       />
-      <SplinePathGuide />
+      {!isCityActive && <SplinePathGuide />}
+
+      {/* Project City — ONE giant island holding all 5 project areas */}
+      {isCityActive && (
+        <ProjectCityIsland
+          position={PROJECT_CITY_CENTER}
+          activeSubId={activeSubId}
+          isMobile={isMobile}
+        />
+      )}
 
       {/* Only mount active chapter + immediate neighbours */}
       {mountedStations.map((st) => {
@@ -293,30 +319,6 @@ function SceneRig({
         if (st.id === 'narl') {
           return (
             <NarlIsland
-              key={st.id}
-              position={st.center}
-              isMobile={isMobile}
-            />
-          );
-        }
-        if (st.id === 'projects') {
-          return (
-            <group key={st.id}>
-              <MineMindsIsland
-                position={[st.center[0] - 12.0, st.center[1], st.center[2]]}
-                isMobile={isMobile}
-              />
-              <GreyBlockIsland
-                id={st.id}
-                position={st.center}
-                isActive={st.index === activeIndex}
-              />
-            </group>
-          );
-        }
-        if (st.id === 'rythuvani') {
-          return (
-            <RythuVaniIsland
               key={st.id}
               position={st.center}
               isMobile={isMobile}

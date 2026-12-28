@@ -9,6 +9,8 @@ import {
   getToonRamp,
 } from './dioramaArt';
 import {
+  PROJECT_CITY_END_IDX,
+  PROJECT_CITY_START_IDX,
   ROAD_CURVE,
   ROAD_TOTAL_LENGTH,
   STATION_ROAD_U,
@@ -73,13 +75,19 @@ function buildRoadVisuals() {
     dashMatrices.push(dummy.matrix.clone());
   }
 
-  // Place small bridge decks & handrail posts between islands
+  // Place small bridge decks & handrail posts ONLY on air/water crossings between islands
+  // (skip internal Project City paved road segments!)
   for (let i = 0; i < stationRoadU.length - 1; i++) {
+    if (i >= PROJECT_CITY_START_IDX && i < PROJECT_CITY_END_IDX) continue;
     const u0 = stationRoadU[i];
     const u1 = stationRoadU[i + 1];
+    // On the Project City exit road, start the bridge only past the outer island rim
+    const startFrac = i === PROJECT_CITY_END_IDX ? 0.56 : 0;
     const steps = 6;
     for (let s = 1; s < steps; s++) {
-      const u = THREE.MathUtils.lerp(u0, u1, s / steps);
+      const frac = s / steps;
+      if (frac < startFrac) continue;
+      const u = THREE.MathUtils.lerp(u0, u1, frac);
       const p = curve.getPointAt(u);
       const tan = curve.getTangentAt(u).normalize();
       const right = new THREE.Vector3().crossVectors(tan, up).normalize();

@@ -57,11 +57,17 @@ const LEVELS = [
 interface MineMindsIslandProps {
   position: [number, number, number];
   isMobile: boolean;
+  /** Skip redundant round base & bottom shadow when mounted flush inside Project City */
+  embedded?: boolean;
+  /** Lightweight detail mode when not the focused area (keeps Project City < 150 draw calls) */
+  simplified?: boolean;
 }
 
 export const MineMindsIsland = memo(function MineMindsIsland({
   position,
   isMobile,
+  embedded = false,
+  simplified = false,
 }: MineMindsIslandProps) {
   const liftRef = useRef<THREE.Group>(null);
   const roverRef = useRef<THREE.Group>(null);
@@ -227,6 +233,7 @@ export const MineMindsIsland = memo(function MineMindsIsland({
   const lampBright = useMemo(() => new THREE.Color('#FFF0B8'), []);
 
   useFrame((state) => {
+    if (simplified) return;
     const t = state.clock.elapsedTime;
 
     // 1. Moving lift rising & lowering in vertical shaft across all 3 levels
@@ -300,20 +307,28 @@ export const MineMindsIsland = memo(function MineMindsIsland({
 
   return (
     <group position={position} name="island-mine-minds-finished">
-      {/* Fake painted contact shadow */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.95, 0]} scale={[12.5, 11.5, 1]}>
-        <planeGeometry args={[1, 1]} />
-        <meshBasicMaterial map={shadowTex} transparent opacity={0.62} depthWrite={false} />
-      </mesh>
+      {/* Fake painted contact shadow (skipped when flush inside Project City) */}
+      {!embedded && (
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.95, 0]} scale={[12.5, 11.5, 1]}>
+          <planeGeometry args={[1, 1]} />
+          <meshBasicMaterial map={shadowTex} transparent opacity={0.62} depthWrite={false} />
+        </mesh>
+      )}
 
-      {/* ============ ROUND LAYERED BASE ============ */}
-      <mesh geometry={baseGeo.sideGeo} material={mats.islandSide} />
-      <mesh geometry={baseGeo.sideGeo} material={inkMat} scale={[1.018, 1.018, 1.018]} />
-      <mesh geometry={baseGeo.topGeo} material={mats.islandTop} />
+      {/* ============ ROUND LAYERED BASE (skipped when embedded in Project City) ============ */}
+      {!embedded && (
+        <>
+          <mesh geometry={baseGeo.sideGeo} material={mats.islandSide} />
+          <mesh geometry={baseGeo.sideGeo} material={inkMat} scale={[1.018, 1.018, 1.018]} />
+          <mesh geometry={baseGeo.topGeo} material={mats.islandTop} />
+        </>
+      )}
 
       {/* ============ MOUNTAIN SLICED OPEN LIKE A CAKE ============ */}
       <mesh geometry={mountainGeo} material={mats.mountainCut} />
-      <mesh geometry={mountainGeo} material={inkMat} scale={[1.022, 1.022, 1.018]} position={[0, -0.02, -0.06]} />
+      {!simplified && (
+        <mesh geometry={mountainGeo} material={inkMat} scale={[1.022, 1.022, 1.018]} position={[0, -0.02, -0.06]} />
+      )}
 
       {/* ============ 3 RECESSED TUNNEL LEVELS + RAILS ============ */}
       {LEVELS.map((lv, idx) => {
@@ -322,9 +337,12 @@ export const MineMindsIsland = memo(function MineMindsIsland({
         return (
           <group key={idx}>
             <mesh position={[cx, lv.y + 0.44, 0.72]} scale={[w, 0.88, 0.14]} geometry={boxGeo} material={mats.tunnelBack} />
-            {/* Twin steel rails */}
-            <mesh position={[cx, lv.y + 0.04, 0.44]} scale={[w, 0.035, 0.04]} geometry={boxGeo} material={mats.rail} />
-            <mesh position={[cx, lv.y + 0.04, 0.66]} scale={[w, 0.035, 0.04]} geometry={boxGeo} material={mats.rail} />
+            {!simplified && (
+              <>
+                <mesh position={[cx, lv.y + 0.04, 0.44]} scale={[w, 0.035, 0.04]} geometry={boxGeo} material={mats.rail} />
+                <mesh position={[cx, lv.y + 0.04, 0.66]} scale={[w, 0.035, 0.04]} geometry={boxGeo} material={mats.rail} />
+              </>
+            )}
           </group>
         );
       })}
@@ -338,54 +356,56 @@ export const MineMindsIsland = memo(function MineMindsIsland({
       {/* ============ VERTICAL LIFT SHAFT + MOVING CAGE ============ */}
       <group position={[2.68, 0, 0.65]} name="mine-lift-shaft">
         <mesh position={[0, 2.25, 0.02]} scale={[0.96, 3.85, 0.2]} geometry={boxGeo} material={mats.tunnelBack} />
-        <mesh position={[-0.44, 2.25, 0.14]} scale={[0.07, 4.15, 0.08]} geometry={boxGeo} material={mats.metal} />
-        <mesh position={[0.44, 2.25, 0.14]} scale={[0.07, 4.15, 0.08]} geometry={boxGeo} material={mats.metal} />
-        {/* Cable */}
-        <mesh position={[0, 3.1, 0.14]} scale={[0.025, 3.6, 0.025]} geometry={cylGeo} material={mats.liftCable} />
-        {/* Surface headframe pulley arch */}
-        <mesh position={[-0.38, 4.7, 0.14]} scale={[0.08, 1.05, 0.08]} geometry={boxGeo} material={mats.metal} />
-        <mesh position={[0.38, 4.7, 0.14]} scale={[0.08, 1.05, 0.08]} geometry={boxGeo} material={mats.metal} />
-        <mesh position={[0, 5.18, 0.14]} scale={[0.92, 0.1, 0.14]} geometry={boxGeo} material={mats.liftCage} />
+        {!simplified && (
+          <>
+            <mesh position={[-0.44, 2.25, 0.14]} scale={[0.07, 4.15, 0.08]} geometry={boxGeo} material={mats.metal} />
+            <mesh position={[0.44, 2.25, 0.14]} scale={[0.07, 4.15, 0.08]} geometry={boxGeo} material={mats.metal} />
+            <mesh position={[0, 3.1, 0.14]} scale={[0.025, 3.6, 0.025]} geometry={cylGeo} material={mats.liftCable} />
+            <mesh position={[-0.38, 4.7, 0.14]} scale={[0.08, 1.05, 0.08]} geometry={boxGeo} material={mats.metal} />
+            <mesh position={[0.38, 4.7, 0.14]} scale={[0.08, 1.05, 0.08]} geometry={boxGeo} material={mats.metal} />
+            <mesh position={[0, 5.18, 0.14]} scale={[0.92, 0.1, 0.14]} geometry={boxGeo} material={mats.liftCage} />
+          </>
+        )}
         {/* Moving lift cage */}
         <group ref={liftRef} position={[0, 1.9, 0.18]}>
           <mesh scale={[0.76, 0.72, 0.36]} geometry={boxGeo} material={mats.liftCage} />
-          <lineSegments scale={[0.76, 0.72, 0.36]} geometry={boxEdges} material={edgeMat} />
+          {!simplified && <lineSegments scale={[0.76, 0.72, 0.36]} geometry={boxEdges} material={edgeMat} />}
         </group>
       </group>
 
       {/* ============ ROVER WITH 4 TURNING WHEELS, HEADLIGHT, ANTENNA, SENSOR BOX ============ */}
       <group ref={roverRef} position={[-0.6, 1.96, 0.86]} name="mine-minds-rover">
         <mesh position={[0, 0.22, 0]} scale={[0.72, 0.24, 0.42]} geometry={boxGeo} material={mats.roverBody} />
-        <lineSegments position={[0, 0.22, 0]} scale={[0.72, 0.24, 0.42]} geometry={boxEdges} material={edgeMat} />
-        {/* Sensor box on top */}
-        <mesh position={[0.06, 0.42, 0]} scale={[0.34, 0.2, 0.28]} geometry={boxGeo} material={mats.roverAccent} />
-        <lineSegments position={[0.06, 0.42, 0]} scale={[0.34, 0.2, 0.28]} geometry={boxEdges} material={edgeMat} />
-        {/* Whip antenna */}
-        <mesh position={[-0.22, 0.56, 0]} scale={[0.025, 0.44, 0.025]} geometry={cylGeo} material={mats.metal} />
-        {/* 4 turning wheels */}
-        {[
-          [-0.24, 0.11, 0.22],
-          [0.24, 0.11, 0.22],
-          [-0.24, 0.11, -0.22],
-          [0.24, 0.11, -0.22],
-        ].map(([wx, wy, wz], wi) => (
-          <mesh
-            key={wi}
-            ref={(el) => { wheelRefs.current[wi] = el; }}
-            position={[wx, wy, wz]}
-            rotation={[Math.PI / 2, 0, 0]}
-            scale={[0.2, 0.1, 0.2]}
-            geometry={cylGeo}
-            material={mats.wheel}
-          />
-        ))}
-        {/* Headlight bulb + soft light beam */}
-        <mesh position={[0.38, 0.24, 0]} scale={[0.08, 0.1, 0.16]} geometry={boxGeo} material={mats.minerLamp} />
-        <mesh position={[1.08, 0.24, 0]} rotation={[0, 0, Math.PI / 2]} scale={[0.55, 0.92, 0.55]} geometry={coneGeo} material={mats.beam} />
+        {!simplified && (
+          <>
+            <lineSegments position={[0, 0.22, 0]} scale={[0.72, 0.24, 0.42]} geometry={boxEdges} material={edgeMat} />
+            <mesh position={[0.06, 0.42, 0]} scale={[0.34, 0.2, 0.28]} geometry={boxGeo} material={mats.roverAccent} />
+            <lineSegments position={[0.06, 0.42, 0]} scale={[0.34, 0.2, 0.28]} geometry={boxEdges} material={edgeMat} />
+            <mesh position={[-0.22, 0.56, 0]} scale={[0.025, 0.44, 0.025]} geometry={cylGeo} material={mats.metal} />
+            {[
+              [-0.24, 0.11, 0.22],
+              [0.24, 0.11, 0.22],
+              [-0.24, 0.11, -0.22],
+              [0.24, 0.11, -0.22],
+            ].map(([wx, wy, wz], wi) => (
+              <mesh
+                key={wi}
+                ref={(el) => { wheelRefs.current[wi] = el; }}
+                position={[wx, wy, wz]}
+                rotation={[Math.PI / 2, 0, 0]}
+                scale={[0.2, 0.1, 0.2]}
+                geometry={cylGeo}
+                material={mats.wheel}
+              />
+            ))}
+            <mesh position={[0.38, 0.24, 0]} scale={[0.08, 0.1, 0.16]} geometry={boxGeo} material={mats.minerLamp} />
+            <mesh position={[1.08, 0.24, 0]} rotation={[0, 0, Math.PI / 2]} scale={[0.55, 0.92, 0.55]} geometry={coneGeo} material={mats.beam} />
+          </>
+        )}
       </group>
 
       {/* ============ 3 WAVING MINERS WITH HELMET LAMPS ============ */}
-      {minerSpots.map(([mx, my, mz], i) => (
+      {!simplified && minerSpots.map(([mx, my, mz], i) => (
         <group key={i} position={[mx, my, mz + 0.34]}>
           <mesh position={[0, 0.25, 0]} scale={[0.22, 0.34, 0.18]} geometry={boxGeo} material={mats.minerSuit} />
           <mesh position={[0, 0.54, 0]} scale={[0.2, 0.2, 0.2]} geometry={sphereGeo} material={mats.minerHelmet} />
@@ -402,7 +422,7 @@ export const MineMindsIsland = memo(function MineMindsIsland({
       ))}
 
       {/* ============ DRIFTING GREEN GAS CLOUDS ============ */}
-      {gasSpots.map(([gx, gy, gz], i) => (
+      {!simplified && gasSpots.map(([gx, gy, gz], i) => (
         <group key={i} ref={(el) => { gasRefs.current[i] = el; }} position={[gx, gy, gz + 0.08]}>
           <mesh geometry={sphereGeo} scale={[0.72, 0.48, 0.4]} material={mats.gas} />
           <mesh position={[0.36, -0.06, 0.05]} geometry={sphereGeo} scale={[0.48, 0.38, 0.35]} material={mats.gas} />
@@ -413,15 +433,17 @@ export const MineMindsIsland = memo(function MineMindsIsland({
       {/* ============ SURFACE CONTROL HUT + PULSING SIGNAL MAST ============ */}
       <group position={[-0.55, 4.62, -0.25]} name="mine-surface-hut">
         <mesh position={[0, 0.48, 0]} scale={[1.65, 0.92, 1.2]} geometry={boxGeo} material={mats.hutWall} />
-        <lineSegments position={[0, 0.48, 0]} scale={[1.65, 0.92, 1.2]} geometry={boxEdges} material={edgeMat} />
+        {!simplified && <lineSegments position={[0, 0.48, 0]} scale={[1.65, 0.92, 1.2]} geometry={boxEdges} material={edgeMat} />}
         <mesh position={[0, 0.98, 0]} scale={[1.9, 0.16, 1.4]} geometry={boxGeo} material={mats.hutRoof} />
-        <mesh position={[-0.36, 0.52, 0.62]} scale={[0.45, 0.32, 0.05]} geometry={boxGeo} material={mats.hutWin} />
-        <mesh position={[0.36, 0.52, 0.62]} scale={[0.45, 0.32, 0.05]} geometry={boxGeo} material={mats.hutWin} />
-        {/* Signal mast */}
-        <mesh position={[0.65, 1.75, -0.15]} scale={[0.07, 1.55, 0.07]} geometry={cylGeo} material={mats.metal} />
-        <mesh ref={mastBeaconRef} position={[0.65, 2.58, -0.15]} scale={[0.2, 0.2, 0.2]} geometry={sphereGeo} material={mats.beacon} />
-        {/* Expanding telemetry pulse ring */}
-        <mesh ref={mastPulseRef} position={[0.65, 2.58, -0.15]} geometry={ringGeo} material={mats.pulseRing} />
+        {!simplified && (
+          <>
+            <mesh position={[-0.36, 0.52, 0.62]} scale={[0.45, 0.32, 0.05]} geometry={boxGeo} material={mats.hutWin} />
+            <mesh position={[0.36, 0.52, 0.62]} scale={[0.45, 0.32, 0.05]} geometry={boxGeo} material={mats.hutWin} />
+            <mesh position={[0.65, 1.75, -0.15]} scale={[0.07, 1.55, 0.07]} geometry={cylGeo} material={mats.metal} />
+            <mesh ref={mastBeaconRef} position={[0.65, 2.58, -0.15]} scale={[0.2, 0.2, 0.2]} geometry={sphereGeo} material={mats.beacon} />
+            <mesh ref={mastPulseRef} position={[0.65, 2.58, -0.15]} geometry={ringGeo} material={mats.pulseRing} />
+          </>
+        )}
       </group>
     </group>
   );

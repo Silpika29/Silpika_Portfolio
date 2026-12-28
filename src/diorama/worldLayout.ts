@@ -21,6 +21,12 @@ export interface IslandStation {
   jumpProgress: number;
 }
 
+import { PROJECT_CITY_CENTER } from './islands/ProjectCityIsland';
+
+const CITY_X = PROJECT_CITY_CENTER[0]; // 98
+const CITY_Y = PROJECT_CITY_CENTER[1]; // 1.6
+const CITY_Z = PROJECT_CITY_CENTER[2]; // -24
+
 const RAW_LAYOUT: Array<{
   id: DioramaChapterId;
   center: [number, number, number];
@@ -57,28 +63,69 @@ const RAW_LAYOUT: Array<{
     mobileCamOffset: [0, 8.8, 28.0],
     mobileLookOffset: [0, -1.6, 0],
   },
+  // ==== PROJECT CITY OVERVIEW: bike enters west "PROJECTS" gate; camera rises high to show all 5 areas ====
   {
     id: 'projects',
-    center: [78, 1.6, -22],
-    // Mine Minds sits at -12 relative to projects center (world x = 66)
-    roadOffset: [-12.0, 0.14, 4.8],
-    camOffset: [-15.6, 4.4, 16.5],
-    lookOffset: [-15.2, 2.35, 0],
-    mobileCamOffset: [-12.0, 8.8, 29.8],
-    mobileLookOffset: [-12.0, -0.15, 0],
+    center: [CITY_X, CITY_Y, CITY_Z],
+    roadOffset: [-21.6, 0.14, 8.8],
+    camOffset: [-11.5, 22.0, 48.0],
+    lookOffset: [-6.5, 0.8, -1.0],
+    mobileCamOffset: [0, 36.0, 78.0],
+    mobileLookOffset: [0, -8.5, -1.0],
   },
+  // Area 1: Mine Minds (road hugs front-south edge cleanly; slight right shift clears gate post from text panel)
+  {
+    id: 'mine-minds',
+    center: [CITY_X - 12.5, CITY_Y + 0.12, CITY_Z + 5.2],
+    roadOffset: [0.0, 0.04, 5.8],
+    camOffset: [-1.8, 4.7, 13.8],
+    lookOffset: [-2.2, 1.9, -0.3],
+    mobileCamOffset: [0, 7.6, 22.8],
+    mobileLookOffset: [0, -2.6, -0.3],
+  },
+  // Area 2: RythuVani (road hugs front-south edge cleanly)
   {
     id: 'rythuvani',
-    center: [80, 1.6, -22],
-    roadOffset: [0, 0.14, 5.2],
-    camOffset: [-3.4, 4.9, 16.0],
-    lookOffset: [-2.9, 1.35, 0],
-    mobileCamOffset: [0, 8.8, 29.5],
-    mobileLookOffset: [0, -1.4, 0],
+    center: [CITY_X + 4.2, CITY_Y + 0.12, CITY_Z + 6.2],
+    roadOffset: [0.0, 0.04, 5.4],
+    camOffset: [-2.8, 4.4, 13.4],
+    lookOffset: [-2.8, 1.25, -0.2],
+    mobileCamOffset: [0, 7.4, 21.8],
+    mobileLookOffset: [0, -2.7, -0.2],
+  },
+  // Area 3: NomadCare (road skirts east perimeter)
+  {
+    id: 'nomadcare',
+    center: [CITY_X + 14.6, CITY_Y + 0.12, CITY_Z - 3.6],
+    roadOffset: [5.4, 0.04, 1.8],
+    camOffset: [-2.6, 4.4, 13.0],
+    lookOffset: [-2.8, 1.0, -0.2],
+    mobileCamOffset: [0, 7.4, 21.2],
+    mobileLookOffset: [0, -2.6, -0.2],
+  },
+  // Area 4: Education Support (road skirts north perimeter)
+  {
+    id: 'education-support',
+    center: [CITY_X + 1.0, CITY_Y + 0.12, CITY_Z - 8.2],
+    roadOffset: [0.0, 0.04, -5.2],
+    camOffset: [-2.6, 4.4, 13.0],
+    lookOffset: [-2.8, 1.0, -0.2],
+    mobileCamOffset: [0, 7.4, 21.2],
+    mobileLookOffset: [0, -2.6, -0.2],
+  },
+  // Area 5: Saree Try-On (elevated NW/SW angle clears Mine Minds mountain completely!)
+  {
+    id: 'saree-try-on',
+    center: [CITY_X - 13.6, CITY_Y + 0.12, CITY_Z - 6.2],
+    roadOffset: [-4.6, 0.04, -1.8],
+    camOffset: [-7.2, 8.8, 8.6],
+    lookOffset: [-2.4, 0.9, -0.2],
+    mobileCamOffset: [-5.2, 11.8, 12.2],
+    mobileLookOffset: [0, -2.4, -0.2],
   },
   {
     id: 'about',
-    center: [120, 2.6, -12],
+    center: [152, 2.6, -12],
     roadOffset: [0, 0.14, 4.6],
     camOffset: [-0.5, 4.2, 14.0],
     lookOffset: [-0.6, 1.1, 0],
@@ -87,7 +134,7 @@ const RAW_LAYOUT: Array<{
   },
   {
     id: 'journey',
-    center: [144, 5.0, -20],
+    center: [176, 5.0, -20],
     roadOffset: [0, 0.14, 4.6],
     camOffset: [-1.0, 4.8, 16.5],
     lookOffset: [-0.6, 1.4, 0],
@@ -96,7 +143,7 @@ const RAW_LAYOUT: Array<{
   },
   {
     id: 'skills',
-    center: [168, 3.8, -28],
+    center: [200, 3.8, -28],
     roadOffset: [0, 0.14, 4.6],
     camOffset: [0.4, 4.6, 15.5],
     lookOffset: [-0.6, 1.0, 0],
@@ -105,7 +152,7 @@ const RAW_LAYOUT: Array<{
   },
   {
     id: 'off-duty',
-    center: [192, 6.2, -20],
+    center: [224, 6.2, -20],
     roadOffset: [0, 0.14, 4.6],
     camOffset: [-0.8, 4.5, 15.6],
     lookOffset: [-0.6, 1.2, 0],
@@ -114,7 +161,7 @@ const RAW_LAYOUT: Array<{
   },
   {
     id: 'contact',
-    center: [218, 9.2, -32],
+    center: [250, 9.2, -32],
     roadOffset: [0, 0.14, 4.6],
     camOffset: [0, 4.6, 16.0],
     lookOffset: [-0.4, 1.6, -0.8],
@@ -129,8 +176,13 @@ const addV = (a: [number, number, number], b: [number, number, number]): [number
   a[2] + b[2],
 ];
 
+export const PROJECT_CITY_START_IDX = RAW_LAYOUT.findIndex((r) => r.id === 'projects');
+export const PROJECT_CITY_END_IDX = RAW_LAYOUT.findIndex((r) => r.id === 'saree-try-on');
+
 /**
  * Single continuous winding road connecting all islands along their front-apron edges.
+ * Inside Project City, the road stays flush on the island ground (zero bridge arches)
+ * and exits cleanly around the north rim before bridging east to About.
  * Both the bike AND the camera query this exact curve & station arc-length mapping.
  */
 function buildUnifiedCurves() {
@@ -146,15 +198,41 @@ function buildUnifiedCurves() {
     if (i < RAW_LAYOUT.length - 1) {
       const n = RAW_LAYOUT[i + 1];
       const b = new THREE.Vector3(...addV(n.center, n.roadOffset));
-      const mid1 = new THREE.Vector3().lerpVectors(p, b, 0.34);
-      const mid2 = new THREE.Vector3().lerpVectors(p, b, 0.66);
-      const archLift = 0.72;
-      const sway = (i % 2 === 0 ? 1 : -1) * 1.45;
-      mid1.y += archLift;
-      mid2.y += archLift;
-      mid1.z += sway;
-      mid2.z += sway * 0.55;
-      roadPts.push(mid1, mid2);
+      const insideCity = i >= PROJECT_CITY_START_IDX && i < PROJECT_CITY_END_IDX;
+      const isCityExit = i === PROJECT_CITY_END_IDX;
+
+      if (insideCity) {
+        // Flat paved road hugging the perimeter of Project City (never floats or cuts across pads!)
+        const mid = new THREE.Vector3().lerpVectors(p, b, 0.5);
+        mid.y = CITY_Y + 0.16;
+        // Gently push corners outward along the oval rim so road clears every area pad
+        const dx = mid.x - CITY_X;
+        const dz = mid.z - CITY_Z;
+        const len = Math.hypot(dx, dz) || 1;
+        if (r.id === 'rythuvani' || r.id === 'nomadcare') {
+          mid.x += (dx / len) * 2.2;
+          mid.z += (dz / len) * 1.4;
+        }
+        roadPts.push(mid);
+      } else if (isCityExit) {
+        // Exit smoothly around the outer NORTH rim of Project City before bridging east to About
+        roadPts.push(
+          new THREE.Vector3(CITY_X - 11.5, CITY_Y + 0.16, CITY_Z - 14.0),
+          new THREE.Vector3(CITY_X + 6.0, CITY_Y + 0.16, CITY_Z - 14.5),
+          new THREE.Vector3(CITY_X + 22.8, CITY_Y + 0.18, CITY_Z - 8.5),
+          new THREE.Vector3(CITY_X + 38.0, CITY_Y + 1.3, CITY_Z + 1.5),
+        );
+      } else {
+        const mid1 = new THREE.Vector3().lerpVectors(p, b, 0.34);
+        const mid2 = new THREE.Vector3().lerpVectors(p, b, 0.66);
+        const archLift = 0.72;
+        const sway = (i % 2 === 0 ? 1 : -1) * 1.45;
+        mid1.y += archLift;
+        mid2.y += archLift;
+        mid1.z += sway;
+        mid2.z += sway * 0.55;
+        roadPts.push(mid1, mid2);
+      }
     }
   }
 
@@ -449,6 +527,8 @@ export function roadUToCameraU(roadU: number): number {
 
 /**
  * Evaluate exact camera position & look-target from shared roadU (no roll, never clips islands).
+ * Uses .getPoint(camU) (knot-parameter space!) so every station knot hits its exact configured
+ * camOffset & lookOffset with zero spline arc-length drift!
  */
 export function evaluateCameraAtRoadU(
   roadU: number,
@@ -458,11 +538,11 @@ export function evaluateCameraAtRoadU(
 ): void {
   const camU = roadUToCameraU(roadU);
   if (isPortrait) {
-    MOBILE_CAMERA_POS_CURVE.getPointAt(camU, outPos);
-    MOBILE_CAMERA_LOOK_CURVE.getPointAt(camU, outLook);
+    MOBILE_CAMERA_POS_CURVE.getPoint(camU, outPos);
+    MOBILE_CAMERA_LOOK_CURVE.getPoint(camU, outLook);
   } else {
-    CAMERA_POS_CURVE.getPointAt(camU, outPos);
-    CAMERA_LOOK_CURVE.getPointAt(camU, outLook);
+    CAMERA_POS_CURVE.getPoint(camU, outPos);
+    CAMERA_LOOK_CURVE.getPoint(camU, outLook);
   }
 }
 

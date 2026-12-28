@@ -5,12 +5,24 @@ export type DioramaChapterId =
   | 'narl'
   | 'ba'
   | 'projects'
+  | 'mine-minds'
   | 'rythuvani'
+  | 'nomadcare'
+  | 'education-support'
+  | 'saree-try-on'
   | 'about'
   | 'journey'
   | 'skills'
   | 'off-duty'
   | 'contact';
+
+export const PROJECT_AREA_IDS: DioramaChapterId[] = [
+  'mine-minds',
+  'rythuvani',
+  'nomadcare',
+  'education-support',
+  'saree-try-on',
+];
 
 export interface ProjectDioramaFact {
   id: string;
@@ -179,11 +191,11 @@ export const DIORAMA_CHAPTERS: DioramaChapter[] = [
   {
     id: 'projects',
     number: '04',
-    eyebrow: '04 · Selected Work',
+    eyebrow: '04 · Project City',
     shortLabel: 'Projects',
     heading: 'Projects',
-    oneLiner: 'Five miniature islands side by side — safety rovers, voice RAG, travel health, education, and virtual try-on.',
-    activityHint: 'Five islands side by side: Mine Minds · RythuVani · NomadCare · Education Support · Saree Try-On.',
+    oneLiner: 'Five areas connected by one looping road inside a single miniature island.',
+    activityHint: 'Use the 5 dots or keep scrolling to visit each area.',
     readMoreTitle: 'Five verified projects',
     readMoreParagraphs: [
       'Every project shown comes directly from my resume, src/content.ts, and public GitHub repositories at github.com/Silpika29.',
@@ -192,29 +204,86 @@ export const DIORAMA_CHAPTERS: DioramaChapter[] = [
       (p) => `${p.title}: ${p.tagline}${p.impact ? ` (${p.impact})` : ''}`,
     ),
     readMoreTags: ['FastAPI', 'React', 'Flutter', 'ChromaDB', 'Scikit-learn', 'Supabase'],
-    scrollVh: 165,
-    targetPhase: 'Phase C',
+    scrollVh: 120,
+    targetPhase: 'Project City',
+  },
+  {
+    id: 'mine-minds',
+    number: '04.1',
+    eyebrow: '04 · Project City · 1 of 5',
+    shortLabel: 'Mine Minds',
+    heading: 'Mine Minds',
+    oneLiner: 'Underground miners face silent gas hazards and delayed rescue awareness.',
+    activityHint: 'Drive the rover, rescue 3 miners, and avoid drifting gas.',
+    readMoreTitle: 'Mine Minds — Safety Rover',
+    readMoreParagraphs: [VERIFIED_PROJECTS[0].summary],
+    readMoreBullets: [VERIFIED_PROJECTS[0].impact ?? ''],
+    readMoreTags: ['FastAPI', 'React 18', 'Random Forest', 'ESP32'],
+    scrollVh: 125,
+    targetPhase: 'Step 1',
   },
   {
     id: 'rythuvani',
-    number: '04b',
-    eyebrow: '04 · Projects · Second stop',
+    number: '04.2',
+    eyebrow: '04 · Project City · 2 of 5',
     shortLabel: 'RythuVani',
     heading: 'RythuVani',
     oneLiner: 'Voice-first Telugu/English RAG assistant for government farmer schemes.',
     activityHint: 'Route 8 bilingual Telugu and English question slips to the matching scheme folder or No evidence.',
     readMoreTitle: 'RythuVani — Voice RAG Assistant',
-    readMoreParagraphs: [
-      'Built a RAG pipeline on 5 schemes (PDF chunking, ChromaDB, Gemini) with cited answers and a no-evidence fallback, paired with a JWT-protected FastAPI backend and React 19 voice UI (Web Speech API, 233-key localization).',
-    ],
+    readMoreParagraphs: [VERIFIED_PROJECTS[1].summary],
     readMoreBullets: [
       '19/20 top-3 retrieval on a 25-question test set.',
       '4/5 out-of-scope refusals using the no-evidence fallback.',
-      'Voice-first Telugu/English interface using Web Speech API and 233-key localization.',
     ],
-    readMoreTags: ['FastAPI', 'ChromaDB', 'Gemini API', 'React', 'RAG'],
-    scrollVh: 165,
-    targetPhase: 'Phase D',
+    readMoreTags: ['FastAPI', 'ChromaDB', 'Gemini API', 'React'],
+    scrollVh: 125,
+    targetPhase: 'Step 1',
+  },
+  {
+    id: 'nomadcare',
+    number: '04.3',
+    eyebrow: '04 · Project City · 3 of 5',
+    shortLabel: 'NomadCare',
+    heading: 'NomadCare',
+    oneLiner: 'Cross-platform medical companion for digital nomads, expats, and global travelers.',
+    activityHint: 'Localized emergency contacts, translation tools, and doctor directories.',
+    readMoreTitle: 'NomadCare — Travel Health Companion',
+    readMoreParagraphs: [VERIFIED_PROJECTS[2].summary],
+    readMoreBullets: ['Platforms: Android, iOS, Web, Desktop.'],
+    readMoreTags: ['Flutter', 'Dart'],
+    scrollVh: 115,
+    targetPhase: 'Step 2',
+  },
+  {
+    id: 'education-support',
+    number: '04.4',
+    eyebrow: '04 · Project City · 4 of 5',
+    shortLabel: 'Education Support',
+    heading: 'Education Support',
+    oneLiner: 'Web platform connecting volunteers, experts, and sponsors for education.',
+    activityHint: 'Collaboration, resource-sharing, and sponsorship matching.',
+    readMoreTitle: 'Education Support — Best Project Award',
+    readMoreParagraphs: [VERIFIED_PROJECTS[3].summary],
+    readMoreBullets: ['Won Best Project Award.'],
+    readMoreTags: ['TypeScript', 'Vite', 'Supabase'],
+    scrollVh: 115,
+    targetPhase: 'Step 3',
+  },
+  {
+    id: 'saree-try-on',
+    number: '04.5',
+    eyebrow: '04 · Project City · 5 of 5',
+    shortLabel: 'Saree Try-On',
+    heading: 'Saree Try-On',
+    oneLiner: 'Virtual saree try-on web app with Python backend and React frontend.',
+    activityHint: 'Repository contains virtual-saree-backend and virtual-saree-frontend.',
+    readMoreTitle: 'Saree Try-On Virtually',
+    readMoreParagraphs: [VERIFIED_PROJECTS[4].summary],
+    readMoreBullets: ['Built with virtual-saree-backend (Python) and virtual-saree-frontend (React + Vite).'],
+    readMoreTags: ['Python', 'React', 'TypeScript', 'Vite'],
+    scrollVh: 115,
+    targetPhase: 'Step 4',
   },
   {
     id: 'about',

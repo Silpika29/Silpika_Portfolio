@@ -1,5 +1,5 @@
 import { SITE_CONTENT } from '../content';
-import { DIORAMA_CHAPTERS, type DioramaChapterId } from './chapters';
+import { DIORAMA_CHAPTERS, PROJECT_AREA_IDS, type DioramaChapterId } from './chapters';
 
 interface NavBarProps {
   activeId: DioramaChapterId;
@@ -108,6 +108,10 @@ export function ChapterRail({
   progressFillRef,
   onJumpToChapter,
 }: ChapterRailProps) {
+  const railChapters = DIORAMA_CHAPTERS.filter((ch) => !PROJECT_AREA_IDS.includes(ch.id));
+  const currentId = DIORAMA_CHAPTERS[activeIndex]?.id;
+  const effectiveRailId = currentId && PROJECT_AREA_IDS.includes(currentId) ? 'projects' : currentId;
+
   return (
     <div
       aria-label="Chapter timeline"
@@ -116,8 +120,8 @@ export function ChapterRail({
       <div className="mx-auto max-w-[1180px] flex flex-col gap-1.5">
         {/* Labels & dots row — strictly ABOVE progress line so nothing ever crosses through text */}
         <div className="flex items-center justify-between gap-1">
-          {DIORAMA_CHAPTERS.map((ch, idx) => {
-            const isCurrent = idx === activeIndex;
+          {railChapters.map((ch) => {
+            const isCurrent = ch.id === effectiveRailId;
             return (
               <button
                 key={ch.id}

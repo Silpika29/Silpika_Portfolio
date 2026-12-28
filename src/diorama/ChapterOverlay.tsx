@@ -1,10 +1,16 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { type DioramaChapter, VERIFIED_PROJECTS } from './chapters';
+import {
+  type DioramaChapter,
+  type DioramaChapterId,
+  PROJECT_AREA_IDS,
+  VERIFIED_PROJECTS,
+} from './chapters';
 
 interface ChapterHudProps {
   chapter: DioramaChapter;
   visible: boolean;
   panelWrapRef: React.RefObject<HTMLDivElement | null>;
+  onJumpToChapter: (id: DioramaChapterId) => void;
   onOpenReadMore: (chapter: DioramaChapter) => void;
   onOpenNarlActivity: () => void;
   onOpenMineGame: () => void;
@@ -12,6 +18,14 @@ interface ChapterHudProps {
   onOpenRythuGame: () => void;
   onOpenRythuCaseStudy: () => void;
 }
+
+const AREA_DOTS: Array<{ id: DioramaChapterId; label: string }> = [
+  { id: 'mine-minds', label: 'Mine Minds' },
+  { id: 'rythuvani', label: 'RythuVani' },
+  { id: 'nomadcare', label: 'NomadCare' },
+  { id: 'education-support', label: 'Education Support' },
+  { id: 'saree-try-on', label: 'Saree Try-On' },
+];
 
 /**
  * Fixed real-HTML chapter HUD.
@@ -22,6 +36,7 @@ export function ChapterHud({
   chapter,
   visible,
   panelWrapRef,
+  onJumpToChapter,
   onOpenReadMore,
   onOpenNarlActivity,
   onOpenMineGame,
@@ -29,10 +44,17 @@ export function ChapterHud({
   onOpenRythuGame,
   onOpenRythuCaseStudy,
 }: ChapterHudProps) {
-  const isProjects = chapter.id === 'projects';
-  const isRythu = chapter.id === 'rythuvani';
+  const isProjectsOverview = chapter.id === 'projects';
+  const isProjectArea = PROJECT_AREA_IDS.includes(chapter.id);
+  const inProjectCity = isProjectsOverview || isProjectArea;
   const isNarl = chapter.id === 'narl';
   const isHome = chapter.id === 'home';
+
+  const projectFact = isProjectArea
+    ? VERIFIED_PROJECTS.find((p) => p.id === chapter.id)
+    : undefined;
+  const hasGame = chapter.id === 'mine-minds' || chapter.id === 'rythuvani';
+  const hasCaseStudy = chapter.id === 'mine-minds' || chapter.id === 'rythuvani';
 
   return (
     <div
@@ -48,169 +70,173 @@ export function ChapterHud({
         style={{ opacity: 1, willChange: 'opacity, transform' }}
         className="w-full md:max-w-[35%] lg:max-w-[440px] flex flex-col gap-2.5 sm:gap-3.5 [&[data-clickable=false]_button]:pointer-events-none [&[data-clickable=false]_a]:pointer-events-none"
       >
-          {isProjects ? (
-            <>
-              <div>
-                <p className="poster-eyebrow text-[12px] sm:text-[14px] text-[#F7C843] m-0 mb-1 drop-shadow-[0_2px_6px_rgba(21,17,15,0.92)]">
-                  04 · Projects · First stop
-                </p>
-                <h2
-                  id="heading-projects"
-                  className="poster-display text-[clamp(44px,10.5vw,100px)] leading-[0.92] text-[#EFE6D2] m-0 drop-shadow-[0_4px_18px_rgba(21,17,15,0.94)]"
+        {isProjectArea && projectFact ? (
+          <>
+            <div>
+              <p className="poster-eyebrow text-[12px] sm:text-[14px] text-[#F7C843] m-0 mb-1 drop-shadow-[0_2px_6px_rgba(21,17,15,0.92)]">
+                {chapter.eyebrow}
+              </p>
+              <h2
+                id={`heading-${chapter.id}`}
+                className="poster-display text-[clamp(34px,7.8vw,78px)] leading-[0.94] text-[#EFE6D2] m-0 drop-shadow-[0_4px_18px_rgba(21,17,15,0.94)]"
+              >
+                {projectFact.title}
+              </h2>
+              <p className="mt-2 poster-body text-[15px] sm:text-[19px] leading-[1.32] text-[#EFE6D2]/94 m-0 drop-shadow-[0_2px_10px_rgba(21,17,15,0.95)]">
+                {chapter.oneLiner}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {chapter.readMoreTags.slice(0, 4).map((tag) => (
+                <span
+                  key={tag}
+                  className="border border-[#EFE6D2]/32 bg-[#15110F]/86 px-2.5 py-1 poster-body text-[13px] font-semibold text-[#EFE6D2]"
                 >
-                  Mine Minds
-                </h2>
-                <p className="mt-2 poster-body text-[15px] sm:text-[20px] leading-[1.32] text-[#EFE6D2]/94 m-0 drop-shadow-[0_2px_10px_rgba(21,17,15,0.95)]">
-                  Underground miners face silent gas hazards and delayed rescue awareness.
-                </p>
-              </div>
+                  {tag}
+                </span>
+              ))}
+            </div>
 
-              <div className="flex flex-wrap gap-1.5">
-                {['FastAPI', 'React 18', 'Random Forest', 'ESP32'].map((tag) => (
-                  <span
-                    key={tag}
-                    className="border border-[#EFE6D2]/32 bg-[#15110F]/86 px-2.5 py-1 poster-body text-[13px] font-semibold text-[#EFE6D2]"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2 pt-1">
+            {/* Play button hidden cleanly until the game for that area is built */}
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              {hasGame && (
                 <button
                   type="button"
-                  data-mine-play-btn
-                  onClick={onOpenMineGame}
-                  className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-primary min-h-[52px] sm:min-h-[60px] px-5 sm:px-6 text-[15px]`}
+                  data-area-play={chapter.id}
+                  data-mine-play-btn={chapter.id === 'mine-minds' ? '' : undefined}
+                  data-rythu-play-btn={chapter.id === 'rythuvani' ? '' : undefined}
+                  onClick={chapter.id === 'mine-minds' ? onOpenMineGame : onOpenRythuGame}
+                  className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-primary min-h-[50px] sm:min-h-[58px] px-5 sm:px-6 text-[15px]`}
                 >
                   Play
                 </button>
-                <button
-                  type="button"
-                  data-mine-case-study-btn
-                  onClick={onOpenMineCaseStudy}
-                  className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-secondary min-h-[52px] sm:min-h-[60px] px-4 sm:px-5 text-[14px]`}
-                  style={{ backgroundColor: 'rgba(21, 17, 15, 0.9)' }}
-                >
-                  Case study
-                </button>
-                <a
-                  href="https://github.com/Silpika29/mine-minds-rover"
-                  target="_blank"
-                  rel="noreferrer"
-                  data-mine-github-btn
-                  className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-secondary no-underline min-h-[52px] sm:min-h-[60px] px-4 sm:px-5 text-[14px]`}
-                  style={{ backgroundColor: 'rgba(21, 17, 15, 0.9)' }}
-                >
-                  GitHub
-                </a>
-              </div>
-            </>
-          ) : isRythu ? (
-            <>
-              <div>
-                <p className="poster-eyebrow text-[12px] sm:text-[14px] text-[#F7C843] m-0 mb-1 drop-shadow-[0_2px_6px_rgba(21,17,15,0.92)]">
-                  04 · Projects · Second stop
-                </p>
-                <h2
-                  id="heading-rythuvani"
-                  className="poster-display text-[clamp(44px,10.5vw,100px)] leading-[0.92] text-[#EFE6D2] m-0 drop-shadow-[0_4px_18px_rgba(21,17,15,0.94)]"
-                >
-                  RythuVani
-                </h2>
-                <p className="mt-2 poster-body text-[15px] sm:text-[20px] leading-[1.32] text-[#EFE6D2]/94 m-0 drop-shadow-[0_2px_10px_rgba(21,17,15,0.95)]">
-                  Voice-first Telugu/English RAG assistant for government farmer schemes.
-                </p>
-              </div>
-
-              <div className="flex flex-wrap gap-1.5">
-                {['FastAPI', 'ChromaDB', 'Gemini API', 'React'].map((tag) => (
-                  <span
-                    key={tag}
-                    className="border border-[#EFE6D2]/32 bg-[#15110F]/86 px-2.5 py-1 poster-body text-[13px] font-semibold text-[#EFE6D2]"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-
-              {/* No GitHub button per user instruction ("Add GitHub only if I give a link.") */}
-              <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                <button
-                  type="button"
-                  data-rythu-play-btn
-                  onClick={onOpenRythuGame}
-                  className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-primary min-h-[52px] sm:min-h-[60px] px-6 text-[15px]`}
-                >
-                  Play
-                </button>
-                <button
-                  type="button"
-                  data-rythu-case-study-btn
-                  onClick={onOpenRythuCaseStudy}
-                  className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-secondary min-h-[52px] sm:min-h-[60px] px-5 text-[14px]`}
-                  style={{ backgroundColor: 'rgba(21, 17, 15, 0.9)' }}
-                >
-                  Case study
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <div>
-                <p className="poster-eyebrow text-[12px] sm:text-[14px] text-[#F7C843] m-0 mb-1 drop-shadow-[0_2px_6px_rgba(21,17,15,0.92)]">
-                  {chapter.eyebrow}
-                </p>
-                {isHome ? (
-                  <h1
-                    id={`heading-${chapter.id}`}
-                    className="poster-display text-[clamp(38px,10vw,92px)] leading-[0.94] text-[#EFE6D2] m-0 drop-shadow-[0_4px_18px_rgba(21,17,15,0.94)]"
-                  >
-                    {chapter.heading}
-                  </h1>
-                ) : (
-                  <h2
-                    id={`heading-${chapter.id}`}
-                    className="poster-display text-[clamp(38px,10vw,92px)] leading-[0.94] text-[#EFE6D2] m-0 drop-shadow-[0_4px_18px_rgba(21,17,15,0.94)]"
-                  >
-                    {chapter.heading}
-                  </h2>
-                )}
-                <p className="mt-1.5 sm:mt-2.5 poster-body text-[15px] sm:text-[20px] leading-[1.32] text-[#EFE6D2]/94 m-0 drop-shadow-[0_2px_10px_rgba(21,17,15,0.95)]">
-                  {chapter.oneLiner}
-                </p>
-              </div>
-
-              {/* Orange-bar description text removed from Home and NARL */}
-              {!isHome && !isNarl && (
-                <p className="poster-body text-[13px] sm:text-[15px] text-[#EFE6D2]/82 m-0 leading-snug bg-[#15110F]/72 border-l-2 border-[#E8862E] pl-3 py-1.5">
-                  {chapter.activityHint}
-                </p>
               )}
-
-              <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                {isNarl && (
-                  <button
-                    type="button"
-                    data-narl-try-it
-                    onClick={onOpenNarlActivity}
-                    className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-primary min-h-[44px] sm:min-h-[48px] px-5 text-[14px]`}
-                  >
-                    Try it
-                  </button>
-                )}
+              {hasCaseStudy && (
+                <button
+                  type="button"
+                  data-area-case-study={chapter.id}
+                  data-mine-case-study-btn={chapter.id === 'mine-minds' ? '' : undefined}
+                  data-rythu-case-study-btn={chapter.id === 'rythuvani' ? '' : undefined}
+                  onClick={chapter.id === 'mine-minds' ? onOpenMineCaseStudy : onOpenRythuCaseStudy}
+                  className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-secondary min-h-[50px] sm:min-h-[58px] px-4 sm:px-5 text-[14px]`}
+                  style={{ backgroundColor: 'rgba(21, 17, 15, 0.9)' }}
+                >
+                  Case study
+                </button>
+              )}
+              {!hasCaseStudy && (
                 <button
                   type="button"
                   data-read-more={chapter.id}
                   onClick={() => onOpenReadMore(chapter)}
-                  className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-secondary min-h-[44px] sm:min-h-[48px] px-5 text-[14px]`}
+                  className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-secondary min-h-[50px] sm:min-h-[58px] px-4 sm:px-5 text-[14px]`}
                   style={{ backgroundColor: 'rgba(21, 17, 15, 0.9)' }}
                 >
-                  Read more
+                  Case study
                 </button>
-              </div>
-            </>
-          )}
+              )}
+              <a
+                href={projectFact.repoUrl}
+                target="_blank"
+                rel="noreferrer"
+                data-area-github={chapter.id}
+                className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-secondary no-underline min-h-[50px] sm:min-h-[58px] px-4 sm:px-5 text-[14px]`}
+                style={{ backgroundColor: 'rgba(21, 17, 15, 0.9)' }}
+              >
+                GitHub
+              </a>
+            </div>
+          </>
+        ) : (
+          <>
+            <div>
+              <p className="poster-eyebrow text-[12px] sm:text-[14px] text-[#F7C843] m-0 mb-1 drop-shadow-[0_2px_6px_rgba(21,17,15,0.92)]">
+                {chapter.eyebrow}
+              </p>
+              {isHome ? (
+                <h1
+                  id={`heading-${chapter.id}`}
+                  className="poster-display text-[clamp(38px,10vw,92px)] leading-[0.94] text-[#EFE6D2] m-0 drop-shadow-[0_4px_18px_rgba(21,17,15,0.94)]"
+                >
+                  {chapter.heading}
+                </h1>
+              ) : (
+                <h2
+                  id={`heading-${chapter.id}`}
+                  className="poster-display text-[clamp(38px,10vw,92px)] leading-[0.94] text-[#EFE6D2] m-0 drop-shadow-[0_4px_18px_rgba(21,17,15,0.94)]"
+                >
+                  {chapter.heading}
+                </h2>
+              )}
+              <p className="mt-1.5 sm:mt-2.5 poster-body text-[15px] sm:text-[20px] leading-[1.32] text-[#EFE6D2]/94 m-0 drop-shadow-[0_2px_10px_rgba(21,17,15,0.95)]">
+                {chapter.oneLiner}
+              </p>
+            </div>
+
+            {!isHome && !isNarl && (
+              <p className="poster-body text-[13px] sm:text-[15px] text-[#EFE6D2]/82 m-0 leading-snug bg-[#15110F]/72 border-l-2 border-[#E8862E] pl-3 py-1.5">
+                {chapter.activityHint}
+              </p>
+            )}
+
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              {isNarl && (
+                <button
+                  type="button"
+                  data-narl-try-it
+                  onClick={onOpenNarlActivity}
+                  className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-primary min-h-[44px] sm:min-h-[48px] px-5 text-[14px]`}
+                >
+                  Try it
+                </button>
+              )}
+              <button
+                type="button"
+                data-read-more={chapter.id}
+                onClick={() => onOpenReadMore(chapter)}
+                className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-secondary min-h-[44px] sm:min-h-[48px] px-5 text-[14px]`}
+                style={{ backgroundColor: 'rgba(21, 17, 15, 0.9)' }}
+              >
+                Read more
+              </button>
+            </div>
+          </>
+        )}
+
+        {/* 5-dot Project City selector */}
+        {inProjectCity && (
+          <div
+            data-project-selector
+            aria-label="Project City areas"
+            className="flex flex-wrap items-center gap-2 pt-2 pointer-events-auto"
+          >
+            {AREA_DOTS.map((dot) => {
+              const active = chapter.id === dot.id;
+              return (
+                <button
+                  key={dot.id}
+                  type="button"
+                  data-project-dot={dot.id}
+                  aria-label={`Jump to ${dot.label}`}
+                  aria-current={active ? 'step' : undefined}
+                  onClick={() => onJumpToChapter(dot.id)}
+                  className={`inline-flex items-center gap-1.5 border px-2 py-1 poster-body text-[12px] font-semibold cursor-pointer transition-colors ${
+                    active
+                      ? 'border-[#F7C843] bg-[#F7C843] text-[#15110F]'
+                      : 'border-[#EFE6D2]/30 bg-[#15110F]/86 text-[#EFE6D2] hover:border-[#F7C843]'
+                  }`}
+                >
+                  <span
+                    className={`w-2 h-2 rounded-full ${active ? 'bg-[#15110F]' : 'bg-[#F7C843]'}`}
+                    aria-hidden="true"
+                  />
+                  <span className="hidden sm:inline">{dot.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );

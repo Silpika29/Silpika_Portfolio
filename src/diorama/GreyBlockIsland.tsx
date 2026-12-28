@@ -16,7 +16,11 @@ const ACCENT_BY_CHAPTER: Record<DioramaChapterId, string> = {
   narl: '#3E8C84',
   ba: '#E8862E',
   projects: '#E0452F',
+  'mine-minds': '#F7C843',
   rythuvani: '#3E8C84',
+  nomadcare: '#E0452F',
+  'education-support': '#E8862E',
+  'saree-try-on': '#F7C843',
   about: '#F7C843',
   journey: '#E8862E',
   skills: '#3E8C84',
@@ -149,33 +153,12 @@ function getGreyBlocks(id: DioramaChapterId): BlockDef[] {
         { pos: [1.8, 0.65, 1.6], size: [3.2, 1.1, 1.4], tone: 'mid' },
         { pos: [1.8, 1.5, 1.5], size: [1.5, 0.95, 0.22], tone: 'accent' },
       ];
-    case 'projects': {
-      // Pads 0 (Mine Minds) and 1 (RythuVani) are now finished 3D diorama islands!
-      // Keep the remaining 3 project pads (NomadCare, Education Support, Saree Try-On) cleanly spaced right.
-      const islands: BlockDef[] = [];
-      const xPositions = [13.0, 19.5, 26.0];
-      xPositions.forEach((x, idx) => {
-        islands.push({ pos: [x, -0.45, 0], size: [5.0, 0.9, 5.2], tone: 'base' });
-        if (idx === 0) {
-          // NomadCare: travel room + cross/beacon
-          islands.push({ pos: [x, 0.95, -0.4], size: [3.8, 1.9, 3.2], tone: 'mid' });
-          islands.push({ pos: [x, 2.15, -0.4], size: [1.1, 0.6, 0.6], tone: 'accent' });
-        } else if (idx === 1) {
-          // Education Support: village huts + lantern threads
-          islands.push({ pos: [x - 1.1, 0.65, -0.4], size: [1.3, 1.2, 1.2], tone: 'light' });
-          islands.push({ pos: [x + 1.0, 0.65, -0.6], size: [1.3, 1.2, 1.2], tone: 'light' });
-          islands.push({ pos: [x, 1.1, 0.8], size: [0.85, 0.85, 0.85], tone: 'accent', shape: 'sphere' });
-        } else {
-          // Saree Try-On: boutique arch + rack silhouettes
-          islands.push({ pos: [x, 1.1, -0.6], size: [3.6, 2.2, 2.6], tone: 'mid' });
-          islands.push({ pos: [x - 0.8, 0.95, 0.85], size: [0.7, 1.5, 0.35], tone: 'accent' });
-          islands.push({ pos: [x + 0.1, 0.95, 0.85], size: [0.7, 1.5, 0.35], tone: 'light' });
-          islands.push({ pos: [x + 1.0, 0.95, 0.85], size: [0.7, 1.5, 0.35], tone: 'accent' });
-        }
-      });
-      return islands;
-    }
+    case 'projects':
+    case 'mine-minds':
     case 'rythuvani':
+    case 'nomadcare':
+    case 'education-support':
+    case 'saree-try-on':
       return [];
     case 'about':
       return [

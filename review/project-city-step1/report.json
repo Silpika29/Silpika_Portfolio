@@ -1,0 +1,538 @@
+{
+  "curveTest": {
+    "samples": 1001,
+    "stationCount": 14,
+    "strictlyIncreasing": true,
+    "nonIncreasingSteps": 0,
+    "cameraStrictlyIncreasing": true,
+    "minStep": 0.000349,
+    "meanStep": 0.001,
+    "maxStep": 0.001655,
+    "minIslandRatio": 0.35,
+    "maxIslandRatio": 0.354,
+    "islandSpeeds": [
+      {
+        "id": "home",
+        "bestProgress": 0,
+        "roadU": 0,
+        "ratioToSegMean": 0.35
+      },
+      {
+        "id": "narl",
+        "bestProgress": 0.0704,
+        "roadU": 0.0704,
+        "ratioToSegMean": 0.351
+      },
+      {
+        "id": "ba",
+        "bestProgress": 0.1417,
+        "roadU": 0.1417,
+        "ratioToSegMean": 0.351
+      },
+      {
+        "id": "projects",
+        "bestProgress": 0.2221,
+        "roadU": 0.2221,
+        "ratioToSegMean": 0.353
+      },
+      {
+        "id": "mine-minds",
+        "bestProgress": 0.2479,
+        "roadU": 0.2479,
+        "ratioToSegMean": 0.354
+      },
+      {
+        "id": "rythuvani",
+        "bestProgress": 0.2946,
+        "roadU": 0.2946,
+        "ratioToSegMean": 0.351
+      },
+      {
+        "id": "nomadcare",
+        "bestProgress": 0.3533,
+        "roadU": 0.3533,
+        "ratioToSegMean": 0.351
+      },
+      {
+        "id": "education-support",
+        "bestProgress": 0.4158,
+        "roadU": 0.4158,
+        "ratioToSegMean": 0.351
+      },
+      {
+        "id": "saree-try-on",
+        "bestProgress": 0.4713,
+        "roadU": 0.4713,
+        "ratioToSegMean": 0.351
+      },
+      {
+        "id": "about",
+        "bestProgress": 0.7058,
+        "roadU": 0.7058,
+        "ratioToSegMean": 0.351
+      },
+      {
+        "id": "journey",
+        "bestProgress": 0.7779,
+        "roadU": 0.7779,
+        "ratioToSegMean": 0.351
+      },
+      {
+        "id": "skills",
+        "bestProgress": 0.8483,
+        "roadU": 0.8483,
+        "ratioToSegMean": 0.351
+      },
+      {
+        "id": "off-duty",
+        "bestProgress": 0.9196,
+        "roadU": 0.9196,
+        "ratioToSegMean": 0.351
+      },
+      {
+        "id": "contact",
+        "bestProgress": 1,
+        "roadU": 1,
+        "ratioToSegMean": 0.35
+      }
+    ],
+    "roadSamples": [
+      {
+        "id": "projects",
+        "roadY": 1.74,
+        "centerY": 1.6,
+        "diff": 0.14
+      },
+      {
+        "id": "mine-minds",
+        "roadY": 1.76,
+        "centerY": 1.72,
+        "diff": 0.04
+      },
+      {
+        "id": "rythuvani",
+        "roadY": 1.76,
+        "centerY": 1.72,
+        "diff": 0.04
+      },
+      {
+        "id": "nomadcare",
+        "roadY": 1.76,
+        "centerY": 1.72,
+        "diff": 0.04
+      },
+      {
+        "id": "education-support",
+        "roadY": 1.76,
+        "centerY": 1.72,
+        "diff": 0.04
+      },
+      {
+        "id": "saree-try-on",
+        "roadY": 1.76,
+        "centerY": 1.72,
+        "diff": 0.04
+      }
+    ]
+  },
+  "desktop": {
+    "consoleErrors": [],
+    "pageErrors": [],
+    "overflow": false,
+    "shots": {
+      "narl": {
+        "fps": 2,
+        "drawCalls": 128,
+        "triangles": 18474,
+        "geometries": 62,
+        "activeChapter": "narl",
+        "activeIndex": 1,
+        "mountedChapters": [
+          "home",
+          "narl",
+          "ba"
+        ],
+        "scrollProgress": 0.0704,
+        "roadU": 0.06976,
+        "splineU": 0.06976,
+        "panelAlpha": 1,
+        "cameraPos": [
+          19.38,
+          6.71,
+          12.27
+        ],
+        "cameraLook": [
+          20.77,
+          4.15,
+          -6.14
+        ]
+      },
+      "overview": {
+        "fps": 4,
+        "drawCalls": 95,
+        "triangles": 21486,
+        "geometries": 30,
+        "activeChapter": "projects",
+        "activeIndex": 3,
+        "mountedChapters": [
+          "ba"
+        ],
+        "scrollProgress": 0.2221,
+        "roadU": 0.22149,
+        "splineU": 0.22149,
+        "panelAlpha": 1,
+        "cameraPos": [
+          87.54,
+          24.97,
+          23.91
+        ],
+        "cameraLook": [
+          91.42,
+          2.36,
+          -25.06
+        ]
+      },
+      "gateApproach": {
+        "fps": 5,
+        "drawCalls": 140,
+        "triangles": 47120,
+        "geometries": 62,
+        "activeChapter": "home",
+        "activeIndex": 0,
+        "mountedChapters": [
+          "home",
+          "narl"
+        ],
+        "scrollProgress": 0.0038,
+        "roadU": 0.00136,
+        "splineU": 0.00136,
+        "panelAlpha": 1,
+        "cameraPos": [
+          -2.99,
+          5.83,
+          18.96
+        ],
+        "cameraLook": [
+          -2.63,
+          2.07,
+          -0.61
+        ]
+      },
+      "mine-minds": {
+        "fps": 4,
+        "drawCalls": 128,
+        "triangles": 21440,
+        "geometries": 34,
+        "activeChapter": "mine-minds",
+        "activeIndex": 4,
+        "mountedChapters": [],
+        "scrollProgress": 0.2479,
+        "roadU": 0.24776,
+        "splineU": 0.24776,
+        "panelAlpha": 1,
+        "cameraPos": [
+          83.06,
+          6.31,
+          -4.94
+        ],
+        "cameraLook": [
+          83.3,
+          3.62,
+          -19.12
+        ]
+      },
+      "rythuvani": {
+        "fps": 5,
+        "drawCalls": 123,
+        "triangles": 22028,
+        "geometries": 40,
+        "activeChapter": "rythuvani",
+        "activeIndex": 5,
+        "mountedChapters": [],
+        "scrollProgress": 0.2946,
+        "roadU": 0.29458,
+        "splineU": 0.29458,
+        "panelAlpha": 1,
+        "cameraPos": [
+          98.97,
+          5.99,
+          -4.4
+        ],
+        "cameraLook": [
+          99.4,
+          2.97,
+          -18
+        ]
+      },
+      "nomadcare": {
+        "fps": 5,
+        "drawCalls": 52,
+        "triangles": 17112,
+        "geometries": 40,
+        "activeChapter": "nomadcare",
+        "activeIndex": 6,
+        "mountedChapters": [],
+        "scrollProgress": 0.3534,
+        "roadU": 0.35273,
+        "splineU": 0.35273,
+        "panelAlpha": 1,
+        "cameraPos": [
+          109.73,
+          5.97,
+          -14.53
+        ],
+        "cameraLook": [
+          109.81,
+          2.72,
+          -27.73
+        ]
+      },
+      "education-support": {
+        "fps": 5,
+        "drawCalls": 47,
+        "triangles": 17080,
+        "geometries": 40,
+        "activeChapter": "education-support",
+        "activeIndex": 7,
+        "mountedChapters": [],
+        "scrollProgress": 0.4159,
+        "roadU": 0.41516,
+        "splineU": 0.41516,
+        "panelAlpha": 1,
+        "cameraPos": [
+          96.08,
+          5.91,
+          -19.13
+        ],
+        "cameraLook": [
+          96.36,
+          2.72,
+          -32.38
+        ]
+      },
+      "saree-try-on": {
+        "fps": 5,
+        "drawCalls": 53,
+        "triangles": 17166,
+        "geometries": 40,
+        "activeChapter": "saree-try-on",
+        "activeIndex": 8,
+        "mountedChapters": [
+          "about"
+        ],
+        "scrollProgress": 0.4713,
+        "roadU": 0.47112,
+        "splineU": 0.47112,
+        "panelAlpha": 1,
+        "cameraPos": [
+          76.85,
+          10.32,
+          -21.6
+        ],
+        "cameraLook": [
+          82,
+          2.62,
+          -30.4
+        ]
+      },
+      "about": {
+        "fps": 6,
+        "drawCalls": 49,
+        "triangles": 8136,
+        "geometries": 42,
+        "activeChapter": "about",
+        "activeIndex": 9,
+        "mountedChapters": [
+          "about",
+          "journey"
+        ],
+        "scrollProgress": 0.7058,
+        "roadU": 0.70574,
+        "splineU": 0.70574,
+        "panelAlpha": 1,
+        "cameraPos": [
+          151.46,
+          6.41,
+          2
+        ],
+        "cameraLook": [
+          151.36,
+          3.7,
+          -12
+        ]
+      }
+    },
+    "checks": {
+      "railCount": 9,
+      "selectorDotsOnOverview": 5,
+      "playButtons": {
+        "mine-minds": 1,
+        "rythuvani": 1,
+        "nomadcare": 0,
+        "education-support": 0,
+        "saree-try-on": 0
+      },
+      "githubLinks": {
+        "mine-minds": "https://github.com/Silpika29/mine-minds-rover",
+        "rythuvani": "https://github.com/Silpika29/RythuVani",
+        "nomadcare": "https://github.com/Silpika29/Nomad-Care",
+        "education-support": "https://github.com/Silpika29/eduforall-global",
+        "saree-try-on": "https://github.com/Silpika29/Saree_Try_On_Virtually"
+      },
+      "demoComingSoonFound": false,
+      "mineModalOpened": true,
+      "mineModalClosed": false,
+      "rythuModalOpened": true,
+      "rythuModalClosed": true
+    }
+  },
+  "mobile": {
+    "consoleErrors": [],
+    "pageErrors": [],
+    "overflow": false,
+    "shots": {
+      "overview": {
+        "fps": 8,
+        "drawCalls": 61,
+        "triangles": 13312,
+        "geometries": 30,
+        "activeChapter": "projects",
+        "activeIndex": 3,
+        "mountedChapters": [
+          "ba"
+        ],
+        "scrollProgress": 0.2221,
+        "roadU": 0.2221,
+        "splineU": 0.2221,
+        "panelAlpha": 1,
+        "cameraPos": [
+          98,
+          37.6,
+          54
+        ],
+        "cameraLook": [
+          98,
+          -6.9,
+          -25
+        ]
+      },
+      "mine-minds": {
+        "fps": 6,
+        "drawCalls": 115,
+        "triangles": 15034,
+        "geometries": 34,
+        "activeChapter": "mine-minds",
+        "activeIndex": 4,
+        "mountedChapters": [],
+        "scrollProgress": 0.2479,
+        "roadU": 0.24777,
+        "splineU": 0.24777,
+        "panelAlpha": 1,
+        "cameraPos": [
+          85.38,
+          9.36,
+          4.08
+        ],
+        "cameraLook": [
+          85.5,
+          -0.89,
+          -19.12
+        ]
+      },
+      "rythuvani": {
+        "fps": 11,
+        "drawCalls": 112,
+        "triangles": 14936,
+        "geometries": 40,
+        "activeChapter": "rythuvani",
+        "activeIndex": 5,
+        "mountedChapters": [],
+        "scrollProgress": 0.2946,
+        "roadU": 0.29462,
+        "splineU": 0.29462,
+        "panelAlpha": 1,
+        "cameraPos": [
+          102.21,
+          9.12,
+          4
+        ],
+        "cameraLook": [
+          102.21,
+          -0.98,
+          -18
+        ]
+      },
+      "nomadcare": {
+        "fps": 10,
+        "drawCalls": 25,
+        "triangles": 10148,
+        "geometries": 40,
+        "activeChapter": "nomadcare",
+        "activeIndex": 6,
+        "mountedChapters": [],
+        "scrollProgress": 0.3533,
+        "roadU": 0.35327,
+        "splineU": 0.35327,
+        "panelAlpha": 1,
+        "cameraPos": [
+          112.61,
+          9.12,
+          -6.39
+        ],
+        "cameraLook": [
+          112.6,
+          -0.88,
+          -27.79
+        ]
+      },
+      "education-support": {
+        "fps": 11,
+        "drawCalls": 49,
+        "triangles": 12144,
+        "geometries": 40,
+        "activeChapter": "education-support",
+        "activeIndex": 7,
+        "mountedChapters": [],
+        "scrollProgress": 0.4158,
+        "roadU": 0.41577,
+        "splineU": 0.41577,
+        "panelAlpha": 1,
+        "cameraPos": [
+          99.02,
+          9.12,
+          -10.99
+        ],
+        "cameraLook": [
+          99.02,
+          -0.88,
+          -32.4
+        ]
+      },
+      "saree-try-on": {
+        "fps": 10,
+        "drawCalls": 28,
+        "triangles": 10886,
+        "geometries": 40,
+        "activeChapter": "saree-try-on",
+        "activeIndex": 8,
+        "mountedChapters": [
+          "about"
+        ],
+        "scrollProgress": 0.4713,
+        "roadU": 0.47116,
+        "splineU": 0.47116,
+        "panelAlpha": 1,
+        "cameraPos": [
+          79.2,
+          13.52,
+          -18
+        ],
+        "cameraLook": [
+          84.4,
+          -0.68,
+          -30.4
+        ]
+      }
+    }
+  }
+}

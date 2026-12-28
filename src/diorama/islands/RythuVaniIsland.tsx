@@ -35,11 +35,17 @@ function buildBushClusterGeo(): THREE.BufferGeometry {
 interface RythuVaniIslandProps {
   position: [number, number, number];
   isMobile: boolean;
+  /** Skip redundant round base & bottom shadow when mounted flush inside Project City */
+  embedded?: boolean;
+  /** Lightweight detail mode when not the focused area (keeps Project City < 150 draw calls) */
+  simplified?: boolean;
 }
 
 export const RythuVaniIsland = memo(function RythuVaniIsland({
   position,
   isMobile,
+  embedded = false,
+  simplified = false,
 }: RythuVaniIslandProps) {
   const waveRefs = useRef<Array<THREE.Mesh | null>>([]);
   const stalkInstRef = useRef<THREE.InstancedMesh>(null);
@@ -159,6 +165,7 @@ export const RythuVaniIsland = memo(function RythuVaniIsland({
   }, [stalks]);
 
   useFrame((state) => {
+    if (simplified) return;
     const t = state.clock.elapsedTime;
 
     // Sound-wave rings expanding smoothly from the farmer's phone
@@ -182,140 +189,159 @@ export const RythuVaniIsland = memo(function RythuVaniIsland({
 
   return (
     <group position={position} name="island-rythuvani-finished">
-      {/* Fake painted contact shadow */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -2.15, 0]} scale={[13.2, 12.2, 1]}>
-        <planeGeometry args={[1, 1]} />
-        <meshBasicMaterial map={shadowTex} transparent opacity={0.62} depthWrite={false} />
-      </mesh>
+      {/* Fake painted contact shadow (skipped when flush inside Project City) */}
+      {!embedded && (
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -2.15, 0]} scale={[13.2, 12.2, 1]}>
+          <planeGeometry args={[1, 1]} />
+          <meshBasicMaterial map={shadowTex} transparent opacity={0.62} depthWrite={false} />
+        </mesh>
+      )}
 
-      {/* ============ ROUND LAYERED BASE ============ */}
-      <mesh geometry={baseGeo.sideGeo} material={mats.islandSide} />
-      <mesh geometry={baseGeo.sideGeo} material={inkMat} scale={[1.018, 1.018, 1.018]} />
-      <mesh geometry={baseGeo.topGeo} material={mats.islandTop} />
+      {/* ============ ROUND LAYERED BASE (skipped when embedded in Project City) ============ */}
+      {!embedded && (
+        <>
+          <mesh geometry={baseGeo.sideGeo} material={mats.islandSide} />
+          <mesh geometry={baseGeo.sideGeo} material={inkMat} scale={[1.018, 1.018, 1.018]} />
+          <mesh geometry={baseGeo.topGeo} material={mats.islandTop} />
+        </>
+      )}
 
       {/* ============ GREEN PADDY FIELDS + INSTANCED RICE STALKS ============ */}
       <group name="paddy-fields">
-        {/* Front paddy plot */}
         <mesh position={[-2.65, 0.08, 1.78]} scale={[3.45, 0.12, 2.85]} geometry={boxGeo} material={mats.paddyLight} />
-        <mesh position={[-2.65, 0.15, 1.78]} scale={[3.55, 0.08, 0.14]} geometry={boxGeo} material={mats.bund} />
-        <mesh position={[-2.65, 0.15, 0.36]} scale={[3.55, 0.08, 0.14]} geometry={boxGeo} material={mats.bund} />
-        {/* Rear paddy plot */}
+        {!simplified && (
+          <>
+            <mesh position={[-2.65, 0.15, 1.78]} scale={[3.55, 0.08, 0.14]} geometry={boxGeo} material={mats.bund} />
+            <mesh position={[-2.65, 0.15, 0.36]} scale={[3.55, 0.08, 0.14]} geometry={boxGeo} material={mats.bund} />
+          </>
+        )}
         <mesh position={[-2.65, 0.08, -1.55]} scale={[3.25, 0.12, 2.45]} geometry={boxGeo} material={mats.paddyWater} />
-        <mesh position={[-2.65, 0.15, -0.32]} scale={[3.35, 0.08, 0.14]} geometry={boxGeo} material={mats.bund} />
-        {/* Irrigation canal */}
-        <mesh position={[-0.78, 0.09, 0.1]} scale={[0.38, 0.11, 5.8]} geometry={boxGeo} material={mats.water} />
+        {!simplified && (
+          <>
+            <mesh position={[-2.65, 0.15, -0.32]} scale={[3.35, 0.08, 0.14]} geometry={boxGeo} material={mats.bund} />
+            <mesh position={[-0.78, 0.09, 0.1]} scale={[0.38, 0.11, 5.8]} geometry={boxGeo} material={mats.water} />
+          </>
+        )}
         <instancedMesh ref={stalkInstRef} args={[stalkGeo, mats.stalk, stalks.length]} />
       </group>
 
       {/* ============ FARMER ON A CHARPAI HOLDING A PHONE + SOUND WAVES ============ */}
       <group position={[0.75, 0.08, 2.15]} rotation={[0, -0.22, 0]} name="farmer-charpai">
-        {/* Soft warm glow beneath charpai */}
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]} scale={[2.4, 1.8, 1]} geometry={planeGeo} material={mats.glow} />
-        {/* Charpai frame & 4 legs */}
+        {!simplified && (
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]} scale={[2.4, 1.8, 1]} geometry={planeGeo} material={mats.glow} />
+        )}
         <mesh position={[0, 0.42, 0]} scale={[1.75, 0.12, 1.02]} geometry={boxGeo} material={mats.rope} />
-        <lineSegments position={[0, 0.42, 0]} scale={[1.75, 0.12, 1.02]} geometry={boxEdges} material={edgeMat} />
-        {[
-          [-0.82, -0.44],
-          [0.82, -0.44],
-          [-0.82, 0.44],
-          [0.82, 0.44],
-        ].map(([lx, lz], i) => (
-          <mesh key={i} position={[lx, 0.22, lz]} scale={[0.1, 0.48, 0.1]} geometry={cylGeo} material={mats.wood} />
-        ))}
-        {/* Farmer seated */}
+        {!simplified && (
+          <>
+            <lineSegments position={[0, 0.42, 0]} scale={[1.75, 0.12, 1.02]} geometry={boxEdges} material={edgeMat} />
+            {[
+              [-0.82, -0.44],
+              [0.82, -0.44],
+              [-0.82, 0.44],
+              [0.82, 0.44],
+            ].map(([lx, lz], i) => (
+              <mesh key={i} position={[lx, 0.22, lz]} scale={[0.1, 0.48, 0.1]} geometry={cylGeo} material={mats.wood} />
+            ))}
+          </>
+        )}
         <group position={[0, 0.48, 0]}>
-          <mesh position={[0, 0.14, 0.08]} scale={[0.56, 0.22, 0.42]} geometry={boxGeo} material={mats.farmerDhoti} />
+          {!simplified && <mesh position={[0, 0.14, 0.08]} scale={[0.56, 0.22, 0.42]} geometry={boxGeo} material={mats.farmerDhoti} />}
           <mesh position={[0, 0.46, -0.02]} scale={[0.44, 0.48, 0.3]} geometry={boxGeo} material={mats.farmerKurta} />
           <mesh position={[0, 0.88, 0]} scale={[0.32, 0.32, 0.32]} geometry={sphereGeo} material={mats.skin} />
-          {/* Warm yellow cloth turban */}
           <mesh position={[0, 0.99, -0.02]} scale={[0.4, 0.22, 0.4]} geometry={sphereGeo} material={mats.turban} />
-          {/* Arm raising glowing phone */}
-          <mesh position={[0.28, 0.56, 0.18]} rotation={[0.9, 0, -0.3]} scale={[0.1, 0.4, 0.1]} geometry={cylGeo} material={mats.farmerKurta} />
-          <group position={[0.36, 0.72, 0.36]}>
-            <mesh scale={[0.12, 0.2, 0.035]} geometry={boxGeo} material={mats.phoneGlow} />
-            <mesh ref={phoneGlowRef} position={[0, 0, 0.04]} geometry={planeGeo} material={mats.glow} />
-            {/* Sound-wave rings radiating from phone */}
-            <group position={[0, 0.12, 0.08]} rotation={[0.4, 0.2, 0]}>
-              {[0, 1, 2].map((wi) => (
-                <mesh
-                  key={wi}
-                  ref={(el) => { waveRefs.current[wi] = el; }}
-                  geometry={ringGeo}
-                >
-                  <meshBasicMaterial
-                    color={wi === 1 ? PALETTE.teal : PALETTE.sun}
-                    transparent
-                    opacity={0.6}
-                    depthWrite={false}
-                  />
-                </mesh>
-              ))}
-            </group>
-          </group>
+          {!simplified && (
+            <>
+              <mesh position={[0.28, 0.56, 0.18]} rotation={[0.9, 0, -0.3]} scale={[0.1, 0.4, 0.1]} geometry={cylGeo} material={mats.farmerKurta} />
+              <group position={[0.36, 0.72, 0.36]}>
+                <mesh scale={[0.12, 0.2, 0.035]} geometry={boxGeo} material={mats.phoneGlow} />
+                <mesh ref={phoneGlowRef} position={[0, 0, 0.04]} geometry={planeGeo} material={mats.glow} />
+                <group position={[0, 0.12, 0.08]} rotation={[0.4, 0.2, 0]}>
+                  {[0, 1, 2].map((wi) => (
+                    <mesh
+                      key={wi}
+                      ref={(el) => { waveRefs.current[wi] = el; }}
+                      geometry={ringGeo}
+                    >
+                      <meshBasicMaterial
+                        color={wi === 1 ? PALETTE.teal : PALETTE.sun}
+                        transparent
+                        opacity={0.6}
+                        depthWrite={false}
+                      />
+                    </mesh>
+                  ))}
+                </group>
+              </group>
+            </>
+          )}
         </group>
       </group>
 
       {/* ============ VILLAGE HUT (THATCH ROOF) ============ */}
       <group position={[0.75, 0.08, -1.55]} name="village-hut">
         <mesh position={[0, 0.65, 0]} scale={[1.85, 1.3, 1.4]} geometry={boxGeo} material={mats.hutWall} />
-        <lineSegments position={[0, 0.65, 0]} scale={[1.85, 1.3, 1.4]} geometry={boxEdges} material={edgeMat} />
+        {!simplified && <lineSegments position={[0, 0.65, 0]} scale={[1.85, 1.3, 1.4]} geometry={boxEdges} material={edgeMat} />}
         <mesh position={[0, 1.3, 0]} rotation={[0, Math.PI / 2, 0]} geometry={roofGeo} material={mats.thatch} />
-        <mesh position={[0, 1.3, 0]} rotation={[0, Math.PI / 2, 0]} scale={[1.04, 1.04, 1.04]} geometry={roofGeo} material={inkMat} />
-        {/* Wooden doorway & warm lit window */}
-        <mesh position={[-0.25, 0.42, 0.72]} scale={[0.44, 0.78, 0.06]} geometry={boxGeo} material={mats.wood} />
-        <mesh position={[0.48, 0.68, 0.72]} scale={[0.38, 0.34, 0.05]} geometry={boxGeo} material={mats.winGlow} />
+        {!simplified && (
+          <>
+            <mesh position={[0, 1.3, 0]} rotation={[0, Math.PI / 2, 0]} scale={[1.04, 1.04, 1.04]} geometry={roofGeo} material={inkMat} />
+            <mesh position={[-0.25, 0.42, 0.72]} scale={[0.44, 0.78, 0.06]} geometry={boxGeo} material={mats.wood} />
+            <mesh position={[0.48, 0.68, 0.72]} scale={[0.38, 0.34, 0.05]} geometry={boxGeo} material={mats.winGlow} />
+          </>
+        )}
       </group>
 
       {/* ============ BOREWELL + HAND-PUMP ============ */}
-      <group position={[-0.35, 0.08, 1.25]} name="borewell">
-        <mesh position={[0, 0.1, 0]} scale={[0.95, 0.2, 0.95]} geometry={cylGeo} material={mats.officeWall} />
-        <mesh position={[0, 0.5, 0]} scale={[0.14, 0.78, 0.14]} geometry={cylGeo} material={mats.metal} />
-        <mesh position={[0.18, 0.62, 0]} rotation={[0, 0, -0.5]} scale={[0.06, 0.48, 0.06]} geometry={cylGeo} material={mats.metal} />
-        <mesh position={[-0.14, 0.18, 0.28]} scale={[0.46, 0.12, 0.34]} geometry={boxGeo} material={mats.water} />
-      </group>
+      {!simplified && (
+        <group position={[-0.35, 0.08, 1.25]} name="borewell">
+          <mesh position={[0, 0.1, 0]} scale={[0.95, 0.2, 0.95]} geometry={cylGeo} material={mats.officeWall} />
+          <mesh position={[0, 0.5, 0]} scale={[0.14, 0.78, 0.14]} geometry={cylGeo} material={mats.metal} />
+          <mesh position={[0.18, 0.62, 0]} rotation={[0, 0, -0.5]} scale={[0.06, 0.48, 0.06]} geometry={cylGeo} material={mats.metal} />
+          <mesh position={[-0.14, 0.18, 0.28]} scale={[0.46, 0.12, 0.34]} geometry={boxGeo} material={mats.water} />
+        </group>
+      )}
 
       {/* ============ BULLOCK CART ============ */}
-      <group position={[2.85, 0.08, 2.05]} rotation={[0, 0.45, 0]} name="bullock-cart">
-        <mesh position={[0, 0.48, 0]} scale={[1.5, 0.14, 0.98]} geometry={boxGeo} material={mats.wood} />
-        <mesh position={[0, 0.64, 0.44]} scale={[1.5, 0.24, 0.08]} geometry={boxGeo} material={mats.wood} />
-        <mesh position={[0, 0.64, -0.44]} scale={[1.5, 0.24, 0.08]} geometry={boxGeo} material={mats.wood} />
-        {/* Stacked grain sacks */}
-        <mesh position={[-0.25, 0.72, 0]} scale={[0.58, 0.36, 0.66]} geometry={sphereGeo} material={mats.sack} />
-        <mesh position={[0.25, 0.68, 0.04]} scale={[0.5, 0.32, 0.6]} geometry={sphereGeo} material={mats.sack} />
-        {/* Yoke beam */}
-        <mesh position={[1.15, 0.48, 0]} scale={[1.05, 0.07, 0.08]} geometry={boxGeo} material={mats.wood} />
-        <mesh position={[1.65, 0.48, 0]} scale={[0.08, 0.08, 0.92]} geometry={boxGeo} material={mats.wood} />
-        {/* Twin spoked wheels */}
-        {[-0.56, 0.56].map((wz, wi) => (
-          <group key={wi} position={[0, 0.44, wz]}>
-            <mesh geometry={wheelGeo} material={mats.wood} />
-            <mesh scale={[0.06, 0.82, 0.06]} geometry={boxGeo} material={mats.wood} />
-            <mesh rotation={[0, 0, Math.PI / 2]} scale={[0.06, 0.82, 0.06]} geometry={boxGeo} material={mats.wood} />
-          </group>
-        ))}
-      </group>
+      {!simplified && (
+        <group position={[2.85, 0.08, 2.05]} rotation={[0, 0.45, 0]} name="bullock-cart">
+          <mesh position={[0, 0.48, 0]} scale={[1.5, 0.14, 0.98]} geometry={boxGeo} material={mats.wood} />
+          <mesh position={[0, 0.64, 0.44]} scale={[1.5, 0.24, 0.08]} geometry={boxGeo} material={mats.wood} />
+          <mesh position={[0, 0.64, -0.44]} scale={[1.5, 0.24, 0.08]} geometry={boxGeo} material={mats.wood} />
+          <mesh position={[-0.25, 0.72, 0]} scale={[0.58, 0.36, 0.66]} geometry={sphereGeo} material={mats.sack} />
+          <mesh position={[0.25, 0.68, 0.04]} scale={[0.5, 0.32, 0.6]} geometry={sphereGeo} material={mats.sack} />
+          <mesh position={[1.15, 0.48, 0]} scale={[1.05, 0.07, 0.08]} geometry={boxGeo} material={mats.wood} />
+          <mesh position={[1.65, 0.48, 0]} scale={[0.08, 0.08, 0.92]} geometry={boxGeo} material={mats.wood} />
+          {[-0.56, 0.56].map((wz, wi) => (
+            <group key={wi} position={[0, 0.44, wz]}>
+              <mesh geometry={wheelGeo} material={mats.wood} />
+              <mesh scale={[0.06, 0.82, 0.06]} geometry={boxGeo} material={mats.wood} />
+              <mesh rotation={[0, 0, Math.PI / 2]} scale={[0.06, 0.82, 0.06]} geometry={boxGeo} material={mats.wood} />
+            </group>
+          ))}
+        </group>
+      )}
 
       {/* ============ PANCHAYAT OFFICE ============ */}
       <group position={[3.15, 0.08, -1.25]} name="panchayat-office">
-        {/* Stepped plinth */}
         <mesh position={[0, 0.14, 0]} scale={[2.65, 0.28, 2.05]} geometry={boxGeo} material={mats.bund} />
-        {/* Main plaster building + teal trim */}
         <mesh position={[0, 1.02, -0.05]} scale={[2.45, 1.5, 1.72]} geometry={boxGeo} material={mats.officeWall} />
-        <lineSegments position={[0, 1.02, -0.05]} scale={[2.45, 1.5, 1.72]} geometry={boxEdges} material={edgeMat} />
+        {!simplified && <lineSegments position={[0, 1.02, -0.05]} scale={[2.45, 1.5, 1.72]} geometry={boxEdges} material={edgeMat} />}
         <mesh position={[0, 0.45, 0.82]} scale={[2.46, 0.34, 0.04]} geometry={boxGeo} material={mats.officeTrim} />
         <mesh position={[0, 1.84, 0.05]} scale={[2.75, 0.18, 2.1]} geometry={boxGeo} material={mats.officeRoof} />
-        <lineSegments position={[0, 1.84, 0.05]} scale={[2.75, 0.18, 2.1]} geometry={boxEdges} material={edgeMat} />
-        {/* Door + 2 warm lit windows */}
-        <mesh position={[0, 0.72, 0.83]} scale={[0.52, 0.9, 0.05]} geometry={boxGeo} material={mats.wood} />
-        <mesh position={[-0.74, 1.05, 0.83]} scale={[0.45, 0.42, 0.05]} geometry={boxGeo} material={mats.winGlow} />
-        <mesh position={[0.74, 1.05, 0.83]} scale={[0.45, 0.42, 0.05]} geometry={boxGeo} material={mats.winGlow} />
-        {/* Neutral saffron pennant flagpole (no copyrighted/official emblems) */}
-        <mesh position={[-1.08, 2.55, 0.75]} scale={[0.06, 1.45, 0.06]} geometry={cylGeo} material={mats.metal} />
-        <mesh ref={flagRef} position={[-0.84, 3.1, 0.75]} scale={[0.46, 0.24, 0.03]} geometry={boxGeo} material={mats.flag} />
+        {!simplified && (
+          <>
+            <lineSegments position={[0, 1.84, 0.05]} scale={[2.75, 0.18, 2.1]} geometry={boxEdges} material={edgeMat} />
+            <mesh position={[0, 0.72, 0.83]} scale={[0.52, 0.9, 0.05]} geometry={boxGeo} material={mats.wood} />
+            <mesh position={[-0.74, 1.05, 0.83]} scale={[0.45, 0.42, 0.05]} geometry={boxGeo} material={mats.winGlow} />
+            <mesh position={[0.74, 1.05, 0.83]} scale={[0.45, 0.42, 0.05]} geometry={boxGeo} material={mats.winGlow} />
+            <mesh position={[-1.08, 2.55, 0.75]} scale={[0.06, 1.45, 0.06]} geometry={cylGeo} material={mats.metal} />
+            <mesh ref={flagRef} position={[-0.84, 3.1, 0.75]} scale={[0.46, 0.24, 0.03]} geometry={boxGeo} material={mats.flag} />
+          </>
+        )}
       </group>
 
       {/* ============ ORGANIC SHADE BUSHES ============ */}
-      {[
+      {!simplified && [
         [-0.35, 0.28, -2.55, 1.15],
         [4.25, 0.24, 0.65, 1.0],
         [-4.15, 0.24, -0.3, 0.9],

@@ -336,6 +336,7 @@ export function App() {
             chapter={DIORAMA_CHAPTERS[activeIndex] ?? DIORAMA_CHAPTERS[0]}
             visible={!inIntro}
             panelWrapRef={panelWrapRef}
+            onJumpToChapter={handleJumpToChapter}
             onOpenReadMore={setReadMoreChapter}
             onOpenNarlActivity={() => setNarlModalOpen(true)}
             onOpenMineGame={() => setMineGameOpen(true)}
