@@ -3,11 +3,10 @@ import { AnimatePresence, motion } from 'framer-motion';
 
 type GamePhase = 'start' | 'playing' | 'end';
 type CaseStep = 1 | 2;
-type SpecialistOption =
-  | 'General Physician'
-  | 'Gastroenterologist'
-  | 'ENT Specialist'
-  | 'Emergency';
+interface Step2Option {
+  label: string;
+  isEmergencyStyle?: boolean;
+}
 
 interface NomadCase {
   id: number;
@@ -17,10 +16,19 @@ interface NomadCase {
   symptomNote: string;
   correctTranslation: string;
   phraseChoices: string[];
-  correctSpecialist: SpecialistOption;
-  specialistReason: string;
-  wrongSpecialistHint: string;
+  step2Prompt: string;
+  step2Options: Step2Option[];
+  correctStep2: string;
+  step2SuccessReason: string;
+  step2WrongHint: (picked: string) => string;
 }
+
+const DEFAULT_SPECIALISTS: Step2Option[] = [
+  { label: 'General Physician' },
+  { label: 'Gastroenterologist' },
+  { label: 'ENT Specialist' },
+  { label: 'Emergency', isEmergencyStyle: true },
+];
 
 /**
  * Cases built strictly from real strings & mappings in github.com/Silpika29/Nomad-Care:
@@ -42,9 +50,11 @@ const NOMAD_CASES: NomadCase[] = [
       'Eu tenho febre',
       'Sou alérgico a penicilina',
     ],
-    correctSpecialist: 'General Physician',
-    specialistReason: 'General Physician is listed for Fever in symptom_search_screen.dart.',
-    wrongSpecialistHint:
+    step2Prompt: 'Step 2 of 2: Route this traveller to the right care (keys 1–4)',
+    step2Options: DEFAULT_SPECIALISTS,
+    correctStep2: 'General Physician',
+    step2SuccessReason: 'General Physician is listed for Fever in symptom_search_screen.dart.',
+    step2WrongHint: () =>
       'In the app, Fever maps to General Physician (primary care; ENT Specialist is also listed).',
   },
   {
@@ -57,11 +67,13 @@ const NOMAD_CASES: NomadCase[] = [
     phraseChoices: [
       'Tengo fiebre',
       'Necesito un médico',
-      'Soy alérgico a la la penicilina',
+      'Soy alérgico a la penicilina',
     ],
-    correctSpecialist: 'General Physician',
-    specialistReason: 'General Physician handles primary care and common illnesses.',
-    wrongSpecialistHint:
+    step2Prompt: 'Step 2 of 2: Route this traveller to the right care (keys 1–4)',
+    step2Options: DEFAULT_SPECIALISTS,
+    correctStep2: 'General Physician',
+    step2SuccessReason: 'General Physician handles primary care and common illnesses.',
+    step2WrongHint: () =>
       'A general "I need a doctor" request starts with General Physician (primary care).',
   },
   {
@@ -69,26 +81,27 @@ const NOMAD_CASES: NomadCase[] = [
     language: 'French',
     cityLabel: 'French clinic',
     englishPhrase: "I'm allergic to penicillin",
-    symptomNote: 'Exact phrase from translate_screen.dart (Demo routing — no allergy specialist in repo)',
+    symptomNote: 'Exact phrase from translate_screen.dart',
     correctTranslation: 'Je suis allergique à la pénicilline',
     phraseChoices: [
       "J'ai de la fièvre",
       "J'ai besoin d'un médecin",
       'Je suis allergique à la pénicilline',
     ],
-    correctSpecialist: 'Emergency',
-    specialistReason:
-      'The repo has no allergy specialist; severe reactions point to the Emergency screen.',
-    wrongSpecialistHint:
-      'No allergy specialist exists in symptom_search_screen.dart — use Emergency for this demo case.',
+    step2Prompt: 'Step 2 of 2: What next? (keys 1–4)',
+    step2Options: [
+      { label: 'Tell the doctor before taking medicine' },
+      { label: 'Call Emergency right away', isEmergencyStyle: true },
+      { label: 'Ignore it and take any pill' },
+      { label: 'Wait until the trip ends' },
+    ],
+    correctStep2: 'Tell the doctor before taking medicine',
+    step2SuccessReason: 'Stating an allergy is not an emergency — tell the doctor before taking medicine.',
+    step2WrongHint: (picked) =>
+      picked === 'Call Emergency right away'
+        ? 'An allergy statement alone is not an emergency. Tell the doctor before taking medicine.'
+        : 'Always tell the doctor before taking any medicine.',
   },
-];
-
-const SPECIALIST_OPTIONS: SpecialistOption[] = [
-  'General Physician',
-  'Gastroenterologist',
-  'ENT Specialist',
-  'Emergency',
 ];
 
 const REPO_URL = 'https://github.com/Silpika29/Nomad-Care';
@@ -150,13 +163,13 @@ export function NomadCareGameModal({ open, onClose }: NomadCareGameModalProps) {
     [current, phase, step, walkToClinic],
   );
 
-  const handleChooseSpecialist = useCallback(
-    (choice: SpecialistOption) => {
+  const handleChooseStep2 = useCallback(
+    (choice: string) => {
       if (phase !== 'playing' || step !== 2 || walkToClinic) return;
-      if (choice === current.correctSpecialist) {
+      if (choice === current.correctStep2) {
         if (!caseMissed) setScore((s) => s + 1);
         setFeedbackTone('ok');
-        setFeedback(current.specialistReason);
+        setFeedback(current.step2SuccessReason);
         setWalkToClinic(true);
         clearAdvanceTimer();
         advanceTimerRef.current = window.setTimeout(() => {
@@ -174,7 +187,7 @@ export function NomadCareGameModal({ open, onClose }: NomadCareGameModalProps) {
       } else {
         setCaseMissed(true);
         setFeedbackTone('bad');
-        setFeedback(current.wrongSpecialistHint);
+        setFeedback(current.step2WrongHint(choice));
         setShakeKey((k) => k + 1);
       }
     },
@@ -183,10 +196,7 @@ export function NomadCareGameModal({ open, onClose }: NomadCareGameModalProps) {
 
   // Move focus into panel when opened & support keys 1-4 while playing
   useEffect(() => {
-    if (!open) {
-      clearAdvanceTimer();
-      return;
-    }
+    if (!open) return;
     const t = window.setTimeout(() => panelRef.current?.focus({ preventScroll: true }), 0);
 
     const onKeyDown = (e: KeyboardEvent) => {
@@ -200,10 +210,10 @@ export function NomadCareGameModal({ open, onClose }: NomadCareGameModalProps) {
         }
       } else if (step === 2 && ['1', '2', '3', '4'].includes(e.key)) {
         const idx = Number(e.key) - 1;
-        const spec = SPECIALIST_OPTIONS[idx];
-        if (spec) {
+        const opt = current.step2Options[idx];
+        if (opt) {
           e.preventDefault();
-          handleChooseSpecialist(spec);
+          handleChooseStep2(opt.label);
         }
       }
     };
@@ -213,7 +223,7 @@ export function NomadCareGameModal({ open, onClose }: NomadCareGameModalProps) {
       window.clearTimeout(t);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [current, handleChoosePhrase, handleChooseSpecialist, open, phase, step, walkToClinic]);
+  }, [current, handleChoosePhrase, handleChooseStep2, open, phase, step, walkToClinic]);
 
   // Reset cleanly on close so next open starts fresh on the Start card
   useEffect(() => {
@@ -316,8 +326,22 @@ export function NomadCareGameModal({ open, onClose }: NomadCareGameModalProps) {
 
             {phase === 'playing' && (
               <div className="flex-1 flex flex-col justify-between gap-3 py-3">
-                {/* Illustrated city scene + traveller walking to clinic */}
-                <div className="relative border border-[#EFE6D2]/20 bg-[#1B1715] overflow-hidden rounded-sm">
+                {/* Illustrated city scene + traveller walking to clinic (bubble stacked above art on phones!) */}
+                <div className="flex flex-col gap-2 sm:block relative">
+                  {/* Mobile speech bubble cleanly above art */}
+                  <div className="sm:hidden bg-[#EFE6D2] text-[#15110F] border-2 border-[#15110F] px-3.5 py-2">
+                    <p className="poster-body text-[13px] font-bold uppercase tracking-wider text-[#3E8C84] m-0">
+                      {current.language}
+                    </p>
+                    <p
+                      data-nomad-bubble-mobile
+                      className="poster-body text-[18px] font-bold m-0 leading-snug"
+                    >
+                      “{current.englishPhrase}”
+                    </p>
+                  </div>
+
+                  <div className="relative border border-[#EFE6D2]/20 bg-[#1B1715] overflow-hidden rounded-sm">
                   <svg
                     viewBox="0 0 880 175"
                     className="w-full h-[140px] sm:h-[168px] block"
@@ -411,17 +435,18 @@ export function NomadCareGameModal({ open, onClose }: NomadCareGameModalProps) {
                     )}
                   </svg>
 
-                  {/* Speech bubble with symptom in English (positioned clearly right of traveller's head!) */}
-                  <div className="absolute top-2.5 right-3 sm:right-auto sm:left-[255px] max-w-[64%] sm:max-w-[330px] bg-[#EFE6D2] text-[#15110F] border-2 border-[#15110F] px-3.5 py-2 shadow-md">
+                  {/* Desktop speech bubble beside traveller's head */}
+                  <div className="hidden sm:block sm:absolute sm:top-2.5 sm:left-[255px] sm:max-w-[330px] bg-[#EFE6D2] text-[#15110F] border-2 border-[#15110F] px-3.5 py-2 shadow-md">
                     <p className="poster-body text-[13px] font-bold uppercase tracking-wider text-[#3E8C84] m-0">
                       {current.language}
                     </p>
                     <p
                       data-nomad-bubble
-                      className="poster-body text-[18px] sm:text-[20px] font-bold m-0 leading-snug"
+                      className="poster-body text-[20px] font-bold m-0 leading-snug"
                     >
                       “{current.englishPhrase}”
                     </p>
+                  </div>
                   </div>
                 </div>
 
@@ -435,7 +460,7 @@ export function NomadCareGameModal({ open, onClose }: NomadCareGameModalProps) {
                   <p className="poster-body text-[18px] text-[#EFE6D2] m-0 font-semibold">
                     {step === 1
                       ? `Step 1 of 2: Pick the correct ${current.language} translation (keys 1–3)`
-                      : 'Step 2 of 2: Route this traveller to the right care (keys 1–4)'}
+                      : current.step2Prompt}
                   </p>
 
                   {step === 1 ? (
@@ -455,20 +480,20 @@ export function NomadCareGameModal({ open, onClose }: NomadCareGameModalProps) {
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      {SPECIALIST_OPTIONS.map((spec, idx) => (
+                      {current.step2Options.map((opt, idx) => (
                         <button
-                          key={spec}
+                          key={opt.label}
                           type="button"
-                          data-nomad-specialist={spec}
-                          onClick={() => handleChooseSpecialist(spec)}
+                          data-nomad-specialist={opt.label}
+                          onClick={() => handleChooseStep2(opt.label)}
                           className={`min-h-[60px] px-4 py-3 text-left border-2 bg-[#1E1815] hover:border-[#F7C843] focus:border-[#F7C843] focus:outline-none text-[#EFE6D2] poster-body text-[18px] font-semibold cursor-pointer transition-colors ${
-                            spec === 'Emergency'
+                            opt.isEmergencyStyle
                               ? 'border-[#E0452F]/65 hover:bg-[#E0452F]/18'
                               : 'border-[#EFE6D2]/32'
                           }`}
                         >
                           <span className="text-[#F7C843] mr-2">{idx + 1}.</span>
-                          {spec}
+                          {opt.label}
                         </button>
                       ))}
                     </div>
