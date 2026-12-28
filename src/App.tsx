@@ -240,14 +240,47 @@ export function App() {
         {SITE_CONTENT.skipToContentLabel}
       </a>
 
-      {/* Quiet unified header mark */}
-      <header className="fixed top-4 left-4 sm:top-5 sm:left-6 z-50 max-w-[calc(100vw-2rem)] pointer-events-none select-none">
-        <div className="inline-flex items-center gap-2.5 text-[#EFE6D2]/95 bg-[#15110F]/92 px-3 py-1 border border-[#EFE6D2]/22">
+      {/* Persistent recruiter top bar: Projects, Resume, Contact always visible */}
+      <header className="fixed top-0 inset-x-0 z-50 bg-[#15110F]/92 border-b border-[#EFE6D2]/18 px-4 sm:px-8 h-14 flex items-center justify-between gap-3">
+        <button
+          type="button"
+          data-cursor="top"
+          onClick={() => handleJumpToChapter('launchpad')}
+          className="inline-flex items-center gap-2 bg-transparent border-0 p-0 text-[#EFE6D2] cursor-pointer min-w-0"
+        >
           <span className="inline-block w-2 h-2 rounded-full bg-[#F7C843] shrink-0" aria-hidden="true" />
-          <span className="poster-body text-[14px] font-semibold tracking-[0.1em] uppercase truncate">
-            {SITE_CONTENT.siteTitle}
+          <span className="poster-display text-lg sm:text-xl leading-none tracking-wide whitespace-nowrap">
+            <span className="sm:hidden">{SITE_CONTENT.profile.name.split(' ')[0]}</span>
+            <span className="hidden sm:inline">{SITE_CONTENT.profile.name}</span>
           </span>
-        </div>
+        </button>
+
+        <nav aria-label="Primary navigation" className="flex items-center gap-3 sm:gap-6 shrink-0">
+          <button
+            type="button"
+            data-cursor="projects"
+            onClick={() => handleJumpToChapter('satellites')}
+            className="bg-transparent border-0 p-0 poster-body text-[14px] sm:text-[15px] font-semibold text-[#EFE6D2] hover:text-[#F7C843] cursor-pointer transition-colors"
+          >
+            Projects
+          </button>
+          <a
+            href={SITE_CONTENT.profile.resumeUrl}
+            download
+            data-cursor="resume"
+            className="poster-body text-[14px] sm:text-[15px] font-semibold text-[#F7C843] hover:text-[#E8862E] no-underline transition-colors"
+          >
+            Resume
+          </a>
+          <button
+            type="button"
+            data-cursor="contact"
+            onClick={() => handleJumpToChapter('ground-station')}
+            className="border border-[#E8862E] bg-[#E8862E]/15 hover:bg-[#E8862E] hover:text-[#15110F] text-[#EFE6D2] px-2.5 sm:px-3.5 py-1 poster-body text-[14px] font-semibold cursor-pointer transition-colors"
+          >
+            Contact
+          </button>
+        </nav>
       </header>
 
       {/* Slim satellite progress line along the bottom edge */}
