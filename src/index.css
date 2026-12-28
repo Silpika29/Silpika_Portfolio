@@ -363,6 +363,19 @@
   color: var(--color-night);
 }
 
+.desk-key-run {
+  border-color: var(--color-sun);
+  background-color: var(--color-sun);
+  color: var(--color-night);
+  box-shadow: 0 2px 0 rgba(224, 69, 47, 0.55);
+}
+
+.desk-key-run:hover {
+  border-color: var(--color-red);
+  background-color: var(--color-red);
+  color: var(--color-parchment);
+}
+
 /* Gentle reveal for phones */
 @keyframes plate-enter {
   0% {

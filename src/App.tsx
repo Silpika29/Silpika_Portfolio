@@ -84,7 +84,15 @@ function SectionFallback({
 export function App() {
   const prefersReducedMotion = usePrefersReducedMotion();
   const [activeIndex, setActiveIndex] = useState(0);
-  const [introComplete, setIntroComplete] = useState(false);
+  const [introComplete, setIntroComplete] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return true;
+    try {
+      return window.sessionStorage.getItem('mission-to-orbit:intro-seen') === '1';
+    } catch {
+      return false;
+    }
+  });
 
   useMobileComicPopIn(prefersReducedMotion);
 
@@ -241,7 +249,7 @@ export function App() {
       </a>
 
       {/* Persistent recruiter top bar: Projects, Resume, Contact always visible */}
-      <header className="fixed top-0 inset-x-0 z-50 bg-[#15110F]/92 border-b border-[#EFE6D2]/18 px-4 sm:px-8 h-14 flex items-center justify-between gap-3">
+      <header className="fixed top-0 inset-x-0 z-50 bg-[#15110F] border-b border-[#EFE6D2]/18 px-4 sm:px-8 h-14 flex items-center justify-between gap-3">
         <button
           type="button"
           data-cursor="top"

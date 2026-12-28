@@ -83,6 +83,15 @@ export interface SignalSticker {
   icon: 'spark' | 'chip' | 'rocket' | 'star' | 'orbit' | 'wave';
 }
 
+export interface StoryNote {
+  id: string;
+  number: string;
+  label: string;
+  title: string;
+  body: string;
+  accent: 'yellow' | 'saffron' | 'teal';
+}
+
 export interface FirstSignalContent {
   heading: string;
   chapterBadge: string;
@@ -100,6 +109,7 @@ export interface FirstSignalContent {
   outputMessage: string;
   emptyRunMessage: string;
   stickers: SignalSticker[];
+  storyNotes: StoryNote[];
 }
 
 export interface OrbitContent {
@@ -261,20 +271,20 @@ export const SITE_CONTENT: SiteContent = {
 
   firstSignal: {
     heading: 'First signal',
-    chapterBadge: '02 — First signal',
-    subtitle: 'Type a line on your keyboard — or tap the keys below — and run it.',
-    introNote: 'a quiet desk, looking out toward the hills',
-    terminalLabel: 'first_signal.py',
+    chapterBadge: '02 · About',
+    subtitle: 'Type a line and press Run to read my story.',
+    introNote: 'a quiet desk looking toward Tirumala',
+    terminalLabel: 'about_silpika.py',
     terminalPrompt: '>',
     autoTypeLine: 'print("Hello from Tirupati")',
-    idleHint: 'try typing a line, or press Run',
-    typingHint: 'press Run (or Enter) to pin the notes',
+    idleHint: 'Type on your keyboard, or watch it play.',
+    typingHint: 'Press Run (or Enter) to open my notes.',
     runLabel: 'Run',
     rerunLabel: 'Run again',
     clearLabel: 'Clear',
     outputPrefix: 'signal',
-    outputMessage: 'transmission logged — notes pinned to the board.',
-    emptyRunMessage: 'type a line first, then run it.',
+    outputMessage: '3 notes unlocked.',
+    emptyRunMessage: 'Type a line first, then press Run.',
     stickers: [
       {
         id: 'signal-1',
@@ -311,6 +321,32 @@ export const SITE_CONTENT: SiteContent = {
         label: 'GLITCH Club',
         caption: 'Co-founder & Vice President · SIH 2026 Participant.',
         icon: 'rocket',
+      },
+    ],
+    storyNotes: [
+      {
+        id: 'story-1',
+        number: '01',
+        label: 'Tirupati · Chennai',
+        title: 'AI & ML Student',
+        body: 'B.Tech AI & ML at Panimalar Engineering College (CGPA 8.86/10). Building backends, ML models, and grounded AI apps with Python, Java, and SQL.',
+        accent: 'yellow',
+      },
+      {
+        id: 'story-2',
+        number: '02',
+        label: 'Jun – Jul 2025',
+        title: 'NARL, ISRO Intern',
+        body: 'Built 18 FastAPI endpoints, a React monitoring prototype with anomaly detection, and 25 pytest tests. Processed 10,000+ radar & lidar records on HPC.',
+        accent: 'saffron',
+      },
+      {
+        id: 'story-3',
+        number: '03',
+        label: 'Leadership & Awards',
+        title: 'GLITCH & Projects',
+        body: 'Co-founder & VP of GLITCH Club, SIH 2026 participant, and Best Project Award winner for the Education Support Platform.',
+        accent: 'teal',
       },
     ],
   },
