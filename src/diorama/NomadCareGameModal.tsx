@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { formatStarRow, starsForNomadCare } from './cityScore';
 
 type GamePhase = 'start' | 'playing' | 'end';
 type CaseStep = 1 | 2;
@@ -109,9 +110,18 @@ const REPO_URL = 'https://github.com/Silpika29/Nomad-Care';
 interface NomadCareGameModalProps {
   open: boolean;
   onClose: () => void;
+  bestStars: number;
+  onRecordStars: (stars: number) => void;
+  onNextProject: () => void;
 }
 
-export function NomadCareGameModal({ open, onClose }: NomadCareGameModalProps) {
+export function NomadCareGameModal({
+  open,
+  onClose,
+  bestStars,
+  onRecordStars,
+  onNextProject,
+}: NomadCareGameModalProps) {
   const [phase, setPhase] = useState<GamePhase>('start');
   const [caseIdx, setCaseIdx] = useState(0);
   const [step, setStep] = useState<CaseStep>(1);
@@ -224,6 +234,19 @@ export function NomadCareGameModal({ open, onClose }: NomadCareGameModalProps) {
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [current, handleChoosePhrase, handleChooseStep2, open, phase, step, walkToClinic]);
+
+  const earnedStars = starsForNomadCare(score, NOMAD_CASES.length);
+  const recordedRef = useRef(false);
+  useEffect(() => {
+    if (phase !== 'end') {
+      recordedRef.current = false;
+      return;
+    }
+    if (!recordedRef.current) {
+      recordedRef.current = true;
+      onRecordStars(earnedStars);
+    }
+  }, [earnedStars, onRecordStars, phase]);
 
   // Reset cleanly on close so next open starts fresh on the Start card
   useEffect(() => {
@@ -526,6 +549,16 @@ export function NomadCareGameModal({ open, onClose }: NomadCareGameModalProps) {
                 data-nomad-end-card
                 className="flex-1 flex flex-col items-center justify-center text-center gap-4 py-4"
               >
+                <p
+                  data-nomad-stars
+                  aria-label={`${earnedStars} of 3 stars`}
+                  className="poster-body text-[26px] tracking-[0.14em] text-[#F7C843] m-0"
+                >
+                  {formatStarRow(earnedStars)}
+                  <span className="ml-2 text-[14px] tracking-normal text-[#EFE6D2]/75">
+                    Best {Math.max(bestStars, earnedStars)}/3
+                  </span>
+                </p>
                 <p className="poster-display text-[36px] sm:text-[44px] leading-none text-[#F7C843] m-0">
                   Score {score}/{NOMAD_CASES.length}
                 </p>
@@ -560,6 +593,14 @@ export function NomadCareGameModal({ open, onClose }: NomadCareGameModalProps) {
                     className="poster-btn-primary min-h-[60px] px-7 text-[18px]"
                   >
                     Play again
+                  </button>
+                  <button
+                    type="button"
+                    data-next-project="nomadcare"
+                    onClick={onNextProject}
+                    className="poster-btn-secondary min-h-[60px] px-7 text-[18px]"
+                  >
+                    Next project
                   </button>
                   <a
                     href={REPO_URL}

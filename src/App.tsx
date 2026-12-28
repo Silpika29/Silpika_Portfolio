@@ -6,6 +6,13 @@ import Lenis from 'lenis';
 import { SITE_CONTENT } from './content';
 import { IntroAudioEngine } from './components/introAudio';
 import { ScrollKatanaIntro } from './components/ScrollKatanaIntro';
+import {
+  type CityScoreState,
+  type ScoredProjectId,
+  clearCityScore,
+  loadCityScore,
+  saveCityScore,
+} from './diorama/cityScore';
 import { ChapterHud, ReadMoreDrawer } from './diorama/ChapterOverlay';
 import { MineMindsCaseStudyModal } from './diorama/MineMindsCaseStudyModal';
 import { MineMindsGameModal } from './diorama/MineMindsGameModal';
@@ -58,6 +65,7 @@ export function App() {
   const [rythuCaseStudyOpen, setRythuCaseStudyOpen] = useState(false);
   const [nomadGameOpen, setNomadGameOpen] = useState(false);
   const [nomadCaseStudyOpen, setNomadCaseStudyOpen] = useState(false);
+  const [cityScore, setCityScore] = useState<CityScoreState>(() => loadCityScore());
 
   const [soundChoice, setSoundChoice] = useState<'pending' | 'sound' | 'silent'>(() =>
     prefersReducedMotion ? 'silent' : 'pending',
@@ -128,6 +136,32 @@ export function App() {
   const handleCloseMineGame = useCallback(() => setMineGameOpen(false), []);
   const handleCloseRythuGame = useCallback(() => setRythuGameOpen(false), []);
   const handleCloseNomadGame = useCallback(() => setNomadGameOpen(false), []);
+
+  const handleRecordCityStars = useCallback((id: ScoredProjectId, stars: number) => {
+    setCityScore((prev) => {
+      if (stars <= prev[id]) return prev;
+      const next: CityScoreState = { ...prev, [id]: stars };
+      saveCityScore(next);
+      return next;
+    });
+  }, []);
+
+  const handleRecordMineStars = useCallback(
+    (stars: number) => handleRecordCityStars('mine-minds', stars),
+    [handleRecordCityStars],
+  );
+  const handleRecordRythuStars = useCallback(
+    (stars: number) => handleRecordCityStars('rythuvani', stars),
+    [handleRecordCityStars],
+  );
+  const handleRecordNomadStars = useCallback(
+    (stars: number) => handleRecordCityStars('nomadcare', stars),
+    [handleRecordCityStars],
+  );
+
+  const handleResetCityScore = useCallback(() => {
+    setCityScore(clearCityScore());
+  }, []);
 
   const handleContextLost = useCallback(() => {
     setWebglAvailable(false);
@@ -289,6 +323,21 @@ export function App() {
     setInIntro(false);
   }, []);
 
+  const handleNextFromMine = useCallback(() => {
+    setMineGameOpen(false);
+    window.setTimeout(() => handleJumpToChapter('rythuvani'), 60);
+  }, [handleJumpToChapter]);
+
+  const handleNextFromRythu = useCallback(() => {
+    setRythuGameOpen(false);
+    window.setTimeout(() => handleJumpToChapter('nomadcare'), 60);
+  }, [handleJumpToChapter]);
+
+  const handleNextFromNomad = useCallback(() => {
+    setNomadGameOpen(false);
+    window.setTimeout(() => handleJumpToChapter('education-support'), 60);
+  }, [handleJumpToChapter]);
+
   const handleToggleQuickView = useCallback(() => {
     setReadMoreChapter(null);
     setQuickViewManual((prev) => !prev);
@@ -380,6 +429,8 @@ export function App() {
             chapter={DIORAMA_CHAPTERS[activeIndex] ?? DIORAMA_CHAPTERS[0]}
             visible={!inIntro}
             panelWrapRef={panelWrapRef}
+            cityScore={cityScore}
+            onResetCityScore={handleResetCityScore}
             onJumpToChapter={handleJumpToChapter}
             onOpenReadMore={setReadMoreChapter}
             onOpenNarlActivity={() => setNarlModalOpen(true)}
@@ -432,6 +483,9 @@ export function App() {
           <MineMindsGameModal
             open={mineGameOpen}
             onClose={handleCloseMineGame}
+            bestStars={cityScore['mine-minds']}
+            onRecordStars={handleRecordMineStars}
+            onNextProject={handleNextFromMine}
           />
 
           {/* Mine Minds full-screen case study panel */}
@@ -444,6 +498,9 @@ export function App() {
           <RythuVaniGameModal
             open={rythuGameOpen}
             onClose={handleCloseRythuGame}
+            bestStars={cityScore.rythuvani}
+            onRecordStars={handleRecordRythuStars}
+            onNextProject={handleNextFromRythu}
           />
 
           {/* RythuVani full-screen case study panel */}
@@ -456,6 +513,9 @@ export function App() {
           <NomadCareGameModal
             open={nomadGameOpen}
             onClose={handleCloseNomadGame}
+            bestStars={cityScore.nomadcare}
+            onRecordStars={handleRecordNomadStars}
+            onNextProject={handleNextFromNomad}
           />
 
           {/* NomadCare full-screen case study panel */}

@@ -1,5 +1,12 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  type CityScoreState,
+  MAX_STARS_PER_GAME,
+  type ScoredProjectId,
+  TOTAL_MAX_CITY_STARS,
+  getTotalCityStars,
+} from './cityScore';
+import {
   type DioramaChapter,
   type DioramaChapterId,
   PROJECT_AREA_IDS,
@@ -10,6 +17,8 @@ interface ChapterHudProps {
   chapter: DioramaChapter;
   visible: boolean;
   panelWrapRef: React.RefObject<HTMLDivElement | null>;
+  cityScore: CityScoreState;
+  onResetCityScore: () => void;
   onJumpToChapter: (id: DioramaChapterId) => void;
   onOpenReadMore: (chapter: DioramaChapter) => void;
   onOpenNarlActivity: () => void;
@@ -38,6 +47,8 @@ export function ChapterHud({
   chapter,
   visible,
   panelWrapRef,
+  cityScore,
+  onResetCityScore,
   onJumpToChapter,
   onOpenReadMore,
   onOpenNarlActivity,
@@ -222,37 +233,68 @@ export function ChapterHud({
           </>
         )}
 
-        {/* 5-dot Project City selector */}
+        {/* 5-dot Project City selector + City Score total badge & Reset */}
         {inProjectCity && (
-          <div
-            data-project-selector
-            aria-label="Project City areas"
-            className="flex flex-wrap items-center gap-2 pt-2 pointer-events-auto"
-          >
-            {AREA_DOTS.map((dot) => {
-              const active = chapter.id === dot.id;
-              return (
-                <button
-                  key={dot.id}
-                  type="button"
-                  data-project-dot={dot.id}
-                  aria-label={`Jump to ${dot.label}`}
-                  aria-current={active ? 'step' : undefined}
-                  onClick={() => onJumpToChapter(dot.id)}
-                  className={`inline-flex items-center gap-1.5 border px-2 py-1 poster-body text-[12px] font-semibold cursor-pointer transition-colors ${
-                    active
-                      ? 'border-[#F7C843] bg-[#F7C843] text-[#15110F]'
-                      : 'border-[#EFE6D2]/30 bg-[#15110F]/86 text-[#EFE6D2] hover:border-[#F7C843]'
-                  }`}
-                >
-                  <span
-                    className={`w-2 h-2 rounded-full ${active ? 'bg-[#15110F]' : 'bg-[#F7C843]'}`}
-                    aria-hidden="true"
-                  />
-                  <span className="hidden sm:inline">{dot.label}</span>
-                </button>
-              );
-            })}
+          <div className="flex flex-col gap-2 pt-2 pointer-events-auto">
+            <div
+              data-project-selector
+              aria-label="Project City areas"
+              className="flex flex-wrap items-center gap-2"
+            >
+              {AREA_DOTS.map((dot) => {
+                const active = chapter.id === dot.id;
+                const isScored =
+                  dot.id === 'mine-minds' || dot.id === 'rythuvani' || dot.id === 'nomadcare';
+                const stars = isScored ? cityScore[dot.id as ScoredProjectId] : 0;
+                return (
+                  <button
+                    key={dot.id}
+                    type="button"
+                    data-project-dot={dot.id}
+                    aria-label={`Jump to ${dot.label}${isScored ? ` (${stars}/${MAX_STARS_PER_GAME} stars)` : ''}`}
+                    aria-current={active ? 'step' : undefined}
+                    onClick={() => onJumpToChapter(dot.id)}
+                    className={`inline-flex items-center gap-1.5 border px-2 py-1 poster-body text-[12px] font-semibold cursor-pointer transition-colors ${
+                      active
+                        ? 'border-[#F7C843] bg-[#F7C843] text-[#15110F]'
+                        : 'border-[#EFE6D2]/30 bg-[#15110F]/86 text-[#EFE6D2] hover:border-[#F7C843]'
+                    }`}
+                  >
+                    <span
+                      className={`w-2 h-2 rounded-full ${active ? 'bg-[#15110F]' : 'bg-[#F7C843]'}`}
+                      aria-hidden="true"
+                    />
+                    <span className="hidden sm:inline">{dot.label}</span>
+                    {isScored && stars > 0 && (
+                      <span
+                        data-dot-stars={dot.id}
+                        className={`hidden sm:inline text-[11px] font-bold ${active ? 'text-[#15110F]' : 'text-[#F7C843]'}`}
+                      >
+                        ★{stars}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                data-city-score-badge
+                className="inline-flex items-center gap-1.5 border border-[#F7C843]/70 bg-[#15110F]/92 px-2.5 py-1 poster-body text-[13px] font-bold text-[#F7C843]"
+              >
+                <span aria-hidden="true">★</span>
+                City Score {getTotalCityStars(cityScore)}/{TOTAL_MAX_CITY_STARS}
+              </span>
+              <button
+                type="button"
+                data-city-score-reset
+                onClick={onResetCityScore}
+                className="border border-[#EFE6D2]/30 bg-[#15110F]/90 hover:border-[#E0452F] hover:text-[#FF8573] text-[#EFE6D2]/85 px-2.5 py-1 poster-body text-[12px] font-semibold cursor-pointer transition-colors"
+              >
+                Reset
+              </button>
+            </div>
           </div>
         )}
       </div>

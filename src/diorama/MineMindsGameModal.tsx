@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { formatStarRow, starsForMineMinds } from './cityScore';
 
 type GamePhase = 'start' | 'playing' | 'win' | 'lose';
 
@@ -44,9 +45,18 @@ function initialGas(): GasCloud[] {
 interface MineMindsGameModalProps {
   open: boolean;
   onClose: () => void;
+  bestStars: number;
+  onRecordStars: (stars: number) => void;
+  onNextProject: () => void;
 }
 
-export function MineMindsGameModal({ open, onClose }: MineMindsGameModalProps) {
+export function MineMindsGameModal({
+  open,
+  onClose,
+  bestStars,
+  onRecordStars,
+  onNextProject,
+}: MineMindsGameModalProps) {
   const [phase, setPhase] = useState<GamePhase>('start');
   const [roverX, setRoverX] = useState(SHAFT_X);
   const [roverLevel, setRoverLevel] = useState<0 | 1 | 2>(1);
@@ -289,8 +299,22 @@ export function MineMindsGameModal({ open, onClose }: MineMindsGameModalProps) {
     return () => cancelAnimationFrame(rafId);
   }, [open, phase]);
 
+  // Save best star score whenever a run ends in win or lose
+  const recordedRunRef = useRef(false);
+  useEffect(() => {
+    if (phase === 'playing' || phase === 'start') {
+      recordedRunRef.current = false;
+      return;
+    }
+    if (!recordedRunRef.current) {
+      recordedRunRef.current = true;
+      onRecordStars(starsForMineMinds(phase === 'win', lives));
+    }
+  }, [lives, onRecordStars, phase]);
+
   const rescuedCount = miners.filter((m) => m.status === 'rescued').length;
   const carriedCount = miners.filter((m) => m.status === 'carried').length;
+  const earnedStars = phase === 'win' ? starsForMineMinds(true, lives) : 0;
   const roverY = LEVEL_Y[roverLevel];
 
   return (
@@ -579,13 +603,23 @@ export function MineMindsGameModal({ open, onClose }: MineMindsGameModalProps) {
                   >
                     {phase === 'win' ? '3/3 Rescued' : '0 Lives Left'}
                   </span>
+                  <p
+                    data-mine-stars
+                    aria-label={`${earnedStars} of 3 stars`}
+                    className="poster-body text-[24px] tracking-[0.14em] text-[#F7C843] m-0"
+                  >
+                    {formatStarRow(earnedStars)}
+                    <span className="ml-2 text-[14px] tracking-normal text-[#EFE6D2]/75">
+                      Best {Math.max(bestStars, earnedStars)}/3
+                    </span>
+                  </p>
                   <h4 className="poster-display text-[36px] sm:text-[48px] leading-none m-0">
                     {phase === 'win' ? 'All miners safe' : 'Rover lost in gas'}
                   </h4>
                   <p className="poster-body text-[15px] sm:text-[16px] text-[#EFE6D2]/88 m-0 max-w-lg">
                     Mine Minds streams 6 ESP32/Arduino rover sensor channels via WebSocket to a 45-endpoint FastAPI backend with dual-layer safety rules and an explainable Random Forest classifier (98% accuracy on 6,000 synthetic samples).
                   </p>
-                  <div className="flex flex-wrap gap-3 pt-1">
+                  <div className="flex flex-wrap justify-center gap-3 pt-1">
                     <button
                       type="button"
                       data-mine-play-again
@@ -593,6 +627,14 @@ export function MineMindsGameModal({ open, onClose }: MineMindsGameModalProps) {
                       className="poster-btn-primary min-h-[56px] px-7 text-[16px]"
                     >
                       Play again
+                    </button>
+                    <button
+                      type="button"
+                      data-next-project="mine-minds"
+                      onClick={onNextProject}
+                      className="poster-btn-secondary min-h-[56px] px-6 text-[16px]"
+                    >
+                      Next project
                     </button>
                     <button
                       type="button"

@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { formatStarRow, starsForRythuVani } from './cityScore';
 
 export interface SlipFolder {
   id: 'pm-kisan' | 'pmfby' | 'pm-jay' | 'pmay-g' | 'nsp-obc' | 'no-evidence';
@@ -89,9 +90,18 @@ export const RYTHUVANI_SLIPS: QuestionSlip[] = [
 interface RythuVaniGameModalProps {
   open: boolean;
   onClose: () => void;
+  bestStars: number;
+  onRecordStars: (stars: number) => void;
+  onNextProject: () => void;
 }
 
-export function RythuVaniGameModal({ open, onClose }: RythuVaniGameModalProps) {
+export function RythuVaniGameModal({
+  open,
+  onClose,
+  bestStars,
+  onRecordStars,
+  onNextProject,
+}: RythuVaniGameModalProps) {
   const [index, setIndex] = useState(0);
   const [score, setScore] = useState(0);
   const [feedback, setFeedback] = useState('Drag the slip or tap a folder button below.');
@@ -100,6 +110,19 @@ export function RythuVaniGameModal({ open, onClose }: RythuVaniGameModalProps) {
 
   const done = index >= RYTHUVANI_SLIPS.length;
   const current = RYTHUVANI_SLIPS[index];
+  const earnedStars = starsForRythuVani(score, RYTHUVANI_SLIPS.length);
+  const recordedRef = useRef(false);
+
+  useEffect(() => {
+    if (!done) {
+      recordedRef.current = false;
+      return;
+    }
+    if (!recordedRef.current) {
+      recordedRef.current = true;
+      onRecordStars(earnedStars);
+    }
+  }, [done, earnedStars, onRecordStars]);
 
   useEffect(() => {
     if (!open) return;
@@ -204,6 +227,16 @@ export function RythuVaniGameModal({ open, onClose }: RythuVaniGameModalProps) {
                 <span className="border border-[#3E8C84] bg-[#3E8C84]/16 px-3 py-1 poster-body text-[14px] font-bold uppercase tracking-[0.14em] text-[#F7C843]">
                   All 8 Slips Routed
                 </span>
+                <p
+                  data-rythu-stars
+                  aria-label={`${earnedStars} of 3 stars`}
+                  className="poster-body text-[26px] tracking-[0.14em] text-[#F7C843] m-0"
+                >
+                  {formatStarRow(earnedStars)}
+                  <span className="ml-2 text-[14px] tracking-normal text-[#EFE6D2]/75">
+                    Best {Math.max(bestStars, earnedStars)}/3
+                  </span>
+                </p>
                 <h4 className="poster-display text-[36px] sm:text-[46px] leading-none m-0">
                   {score}/{RYTHUVANI_SLIPS.length} routed cleanly
                 </h4>
@@ -211,7 +244,7 @@ export function RythuVaniGameModal({ open, onClose }: RythuVaniGameModalProps) {
                   RythuVani scored 19/20 top-3 retrieval and 4/5 out-of-scope refusals on a
                   25-question test set across 5 central government schemes.
                 </p>
-                <div className="flex flex-wrap gap-3 pt-2">
+                <div className="flex flex-wrap justify-center gap-3 pt-2">
                   <button
                     type="button"
                     data-rythu-replay
@@ -219,6 +252,14 @@ export function RythuVaniGameModal({ open, onClose }: RythuVaniGameModalProps) {
                     className="poster-btn-primary min-h-[56px] px-7 text-[16px]"
                   >
                     Replay
+                  </button>
+                  <button
+                    type="button"
+                    data-next-project="rythuvani"
+                    onClick={onNextProject}
+                    className="poster-btn-secondary min-h-[56px] px-6 text-[16px]"
+                  >
+                    Next project
                   </button>
                   <button
                     type="button"
