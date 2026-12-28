@@ -73,8 +73,8 @@ export const PROJECT_CITY_AREAS: CityAreaPlacement[] = [
     localPos: [-13.6, 0.12, -6.2],
     groundColor: '#6E4752',
     accentColor: PALETTE.sun,
-    signOffset: [0.2, 0.05, 3.8],
-    parkOffset: [3.2, 0.06, 3.9],
+    signOffset: [-1.45, 0.05, 2.25],
+    parkOffset: [2.25, 0.06, 2.40],
   },
 ];
 
@@ -287,14 +287,19 @@ export const ProjectCityIsland = memo(function ProjectCityIsland({
         const sx = area.localPos[0] + area.signOffset[0];
         const sy = area.localPos[1] + area.signOffset[1];
         const sz = area.localPos[2] + area.signOffset[2];
-        dummy.position.set(sx, sy + 0.72, sz);
+        const isLowSign = area.id === 'saree-try-on';
+        const postH = isLowSign ? 0.44 : 1.44;
+        const boardY = isLowSign ? 0.34 : 1.42;
+        const boardW = isLowSign ? 1.55 : 2.35;
+        const boardH = isLowSign ? 0.40 : 0.62;
+        dummy.position.set(sx, sy + postH * 0.5, sz);
         dummy.rotation.set(0, 0, 0);
-        dummy.scale.set(0.09, 1.44, 0.09);
+        dummy.scale.set(0.08, postH, 0.08);
         dummy.updateMatrix();
         signPostInstRef.current!.setMatrixAt(i, dummy.matrix);
 
-        dummy.position.set(sx, sy + 1.42, sz);
-        dummy.scale.set(2.35, 0.62, 0.08);
+        dummy.position.set(sx, sy + boardY, sz);
+        dummy.scale.set(boardW, boardH, 0.08);
         dummy.updateMatrix();
         signBoardInstRef.current!.setMatrixAt(i, dummy.matrix);
 
@@ -424,8 +429,12 @@ export const ProjectCityIsland = memo(function ProjectCityIsland({
           <group key={area.id} position={area.localPos} name={`city-area-${area.id}`}>
             {/* Signboard label face with auto-fitted name */}
             <mesh
-              position={[area.signOffset[0], area.signOffset[1] + 1.42, area.signOffset[2] + 0.048]}
-              scale={[2.22, 0.52, 1]}
+              position={[
+                area.signOffset[0],
+                area.signOffset[1] + (area.id === 'saree-try-on' ? 0.34 : 1.42),
+                area.signOffset[2] + 0.048,
+              ]}
+              scale={area.id === 'saree-try-on' ? [1.45, 0.33, 1] : [2.22, 0.52, 1]}
               geometry={planeGeo}
             >
               <meshBasicMaterial map={areaSignTextures[idx]} color={isCurrent ? '#FFFFFF' : '#8A8078'} />

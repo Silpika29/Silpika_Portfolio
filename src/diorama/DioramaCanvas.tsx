@@ -225,6 +225,34 @@ function SceneRig({
     camera.position.copy(targetPos);
     camera.lookAt(targetLook);
 
+    // On portrait phones at Saree Try-On, widen vertical FOV & shift frustum downward
+    // so the entire boutique + bike fits in the top 55% at true ~6° eye-level pitch
+    // without backing behind Mine Minds mountain. Smoothly blends back to 0 on neighbours.
+    if (camera instanceof THREE.PerspectiveCamera) {
+      const sareeStation = ISLAND_STATIONS.find((s) => s.id === 'saree-try-on');
+      let sareeBlend = 0;
+      if (isPortrait && sareeStation) {
+        const d = Math.abs(u - sareeStation.roadU);
+        const span = 0.042;
+        if (d < span) {
+          const k = 1 - d / span;
+          sareeBlend = k * k * (3 - 2 * k);
+        }
+      }
+      const targetFov = isPortrait ? 52 + 28 * sareeBlend : 44;
+      if (Math.abs(camera.fov - targetFov) > 0.05) {
+        camera.fov = targetFov;
+        camera.updateProjectionMatrix();
+      }
+      if (isPortrait && sareeBlend > 0.002) {
+        const w = size.width;
+        const h = size.height;
+        camera.setViewOffset(w, h, 0, Math.round(h * 0.21 * sareeBlend), w, h);
+      } else if (camera.view && camera.view.enabled) {
+        camera.clearViewOffset();
+      }
+    }
+
     // Continuous progress-tied panel fade (zero React re-renders per frame!)
     const panelEl = panelWrapRef.current;
     if (panelEl) {

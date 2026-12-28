@@ -113,15 +113,15 @@ const RAW_LAYOUT: Array<{
     mobileCamOffset: [0, 7.6, 22.0],
     mobileLookOffset: [0, -2.6, -0.2],
   },
-  // Area 5: Saree Try-On (elevated angle clears Mine Minds mountain AND keeps bike/sign out of left panel)
+  // Area 5: Saree Try-On (eye-level straight-on front view: yaw 0°, pitch 6.56°, road & bike front-right)
   {
     id: 'saree-try-on',
     center: [CITY_X - 13.6, CITY_Y + 0.12, CITY_Z - 6.2],
-    roadOffset: [-4.6, 0.04, -1.8],
-    camOffset: [-2.8, 9.6, 10.6],
-    lookOffset: [-4.6, 0.9, -0.2],
-    mobileCamOffset: [-5.0, 12.0, 13.0],
-    mobileLookOffset: [0, -2.5, -0.2],
+    roadOffset: [2.25, 0.04, 2.40],
+    camOffset: [-0.95, 2.32, 7.65],
+    lookOffset: [-0.95, 1.44, 0.0],
+    mobileCamOffset: [-0.20, 2.42, 8.45],
+    mobileLookOffset: [-0.20, 1.44, 0.0],
   },
   {
     id: 'about',
@@ -212,12 +212,16 @@ function buildUnifiedCurves() {
         if (r.id === 'rythuvani' || r.id === 'nomadcare') {
           mid.x += (dx / len) * 2.2;
           mid.z += (dz / len) * 1.4;
+        } else if (r.id === 'education-support') {
+          // Approach Saree Try-On cleanly from its east/front side without crossing behind the boutique
+          mid.set(CITY_X - 4.2, CITY_Y + 0.16, CITY_Z - 8.2);
         }
         roadPts.push(mid);
       } else if (isCityExit) {
-        // Exit smoothly around the outer NORTH rim of Project City before bridging east to About
+        // Exit smoothly eastward from Saree Try-On's front-right, then around north rim to About
         roadPts.push(
-          new THREE.Vector3(CITY_X - 11.5, CITY_Y + 0.16, CITY_Z - 14.0),
+          new THREE.Vector3(CITY_X - 7.5, CITY_Y + 0.16, CITY_Z - 4.0),
+          new THREE.Vector3(CITY_X - 5.6, CITY_Y + 0.16, CITY_Z - 12.6),
           new THREE.Vector3(CITY_X + 6.0, CITY_Y + 0.16, CITY_Z - 14.5),
           new THREE.Vector3(CITY_X + 22.8, CITY_Y + 0.18, CITY_Z - 8.5),
           new THREE.Vector3(CITY_X + 38.0, CITY_Y + 1.3, CITY_Z + 1.5),
