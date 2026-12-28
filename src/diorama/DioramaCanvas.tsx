@@ -10,15 +10,18 @@ import { NarlIsland } from './islands/NarlIsland';
 import { RythuVaniIsland } from './islands/RythuVaniIsland';
 import {
   CAMERA_LOOK_CURVE,
-  CAMERA_POS_CURVE,
   ISLAND_STATIONS,
-  sampleScrollTimeline,
+  evaluateCameraAtRoadU,
+  rideCurve,
+  sampleRideStateFromRoadU,
 } from './worldLayout';
 
 export interface ScrollStateRef {
   /** Normalized scroll progress along the diorama track (0..1) */
   rawProgress: number;
-  /** Active chapter index (0..8) */
+  /** Single shared damped road position (0..1) used by BOTH bike AND camera */
+  smoothedRoadU: number;
+  /** Active chapter index (0..9) */
   activeIndex: number;
   /** Active chapter id */
   activeId: DioramaChapterId;
@@ -33,7 +36,9 @@ interface DioramaDebugInfo {
   activeIndex: number;
   mountedChapters: DioramaChapterId[];
   scrollProgress: number;
+  roadU: number;
   splineU: number;
+  panelAlpha: number;
   cameraPos: [number, number, number];
   cameraLook: [number, number, number];
 }
@@ -116,6 +121,7 @@ function SplinePathGuide() {
 interface SceneRigProps {
   scrollStateRef: React.MutableRefObject<ScrollStateRef>;
   bikeTagRef: React.RefObject<HTMLDivElement | null>;
+  panelWrapRef: React.RefObject<HTMLDivElement | null>;
   activeIndex: number;
   onActiveChapterChange: (index: number, id: DioramaChapterId) => void;
   isMobile: boolean;
@@ -125,15 +131,13 @@ interface SceneRigProps {
 function SceneRig({
   scrollStateRef,
   bikeTagRef,
+  panelWrapRef,
   activeIndex,
   onActiveChapterChange,
   isMobile,
   isModalOpen,
 }: SceneRigProps) {
   const { camera, gl, size } = useThree();
-  const smoothedURef = useRef(0);
-  const currentPosRef = useRef(new THREE.Vector3(...ISLAND_STATIONS[0].camPos));
-  const currentLookRef = useRef(new THREE.Vector3(...ISLAND_STATIONS[0].lookAt));
   const targetPos = useMemo(() => new THREE.Vector3(), []);
   const targetLook = useMemo(() => new THREE.Vector3(), []);
   const parallaxOffset = useMemo(() => new THREE.Vector3(), []);
@@ -164,84 +168,64 @@ function SceneRig({
 
   // Sync camera immediately to start station on first mount
   useEffect(() => {
-    camera.position.copy(currentPosRef.current);
-    camera.lookAt(currentLookRef.current);
-  }, [camera]);
+    const isPortrait = size.width / Math.max(1, size.height) < 0.9;
+    evaluateCameraAtRoadU(scrollStateRef.current.smoothedRoadU, isPortrait, targetPos, targetLook);
+    camera.up.set(0, 1, 0);
+    camera.position.copy(targetPos);
+    camera.lookAt(targetLook);
+  }, [camera, scrollStateRef, size.height, size.width, targetLook, targetPos]);
 
   useFrame((_, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
-    const sample = sampleScrollTimeline(scrollStateRef.current.rawProgress);
 
-    // Damped spline parameter — smooth forward and identical reverse on scroll up
-    smoothedURef.current = THREE.MathUtils.damp(smoothedURef.current, sample.u, 8.5, dt);
-    const u = Math.max(0, Math.min(1, smoothedURef.current));
+    // ONE SINGLE SHARED DAMPING (τ = 62.5ms, ~86% settled in 125ms < 150ms, frame-rate independent).
+    // Both the bike AND the camera read scrollStateRef.current.smoothedRoadU directly — zero drift!
+    const targetRoadU = rideCurve(scrollStateRef.current.rawProgress);
+    if (!isModalOpen) {
+      scrollStateRef.current.smoothedRoadU = THREE.MathUtils.damp(
+        scrollStateRef.current.smoothedRoadU,
+        targetRoadU,
+        16.0,
+        dt,
+      );
+    }
+    const u = Math.max(0, Math.min(1, scrollStateRef.current.smoothedRoadU));
+    const rideState = sampleRideStateFromRoadU(u);
 
-    CAMERA_POS_CURVE.getPointAt(u, targetPos);
-    CAMERA_LOOK_CURVE.getPointAt(u, targetLook);
+    const isPortrait = size.width / Math.max(1, size.height) < 0.9;
+    evaluateCameraAtRoadU(u, isPortrait, targetPos, targetLook);
 
-    // Portrait phone framing: center horizontally, pull back, and lift island into top 55%
-    const aspect = size.width / Math.max(1, size.height);
-    const station = ISLAND_STATIONS[sample.activeIndex];
-    if (aspect < 0.9) {
-      if (station && station.id === 'home') {
-        targetLook.x = station.center[0];
-        targetLook.y = station.center[1] + 0.1;
-        targetPos.x = station.center[0];
-      } else if (station && station.id === 'narl') {
-        targetLook.x = station.center[0];
-        targetLook.y = station.center[1] + 2.15;
-        targetPos.x = station.center[0];
-        targetPos.z = station.center[2] + 18.8;
-      } else if (station && station.id === 'projects') {
-        targetLook.x = station.center[0] - 12.0;
-        targetLook.y = station.center[1] + 2.1;
-        targetPos.x = station.center[0] - 12.0;
-        targetPos.z = station.center[2] + 15.8;
-      } else if (station && station.id === 'rythuvani') {
-        targetLook.x = station.center[0];
-        targetLook.y = station.center[1] + 0.85;
-        targetPos.x = station.center[0];
-        targetPos.z = station.center[2] + 15.8;
-      }
-      const pull = Math.min(2.0, 0.96 / Math.max(0.42, aspect));
-      const offset = targetPos.clone().sub(targetLook).multiplyScalar(pull * 0.92);
-      targetPos.copy(targetLook).add(offset);
-      targetPos.y += 1.4;
-      // Lowering look target shifts the island higher into the top 55% above bottom text
-      targetLook.y -= 2.25;
-    } else {
-      // Eliminate CatmullRom overshoot while resting on Mine Minds or RythuVani (right 65%)
-      if (station && station.id === 'projects' && sample.chapterLocalProgress >= 0 && sample.chapterLocalProgress <= 1) {
-        const mineX = station.center[0] - 12.0; // world x = 66
-        targetPos.set(mineX - 3.6, station.center[1] + 4.4, station.center[2] + 16.5);
-        targetLook.set(mineX - 3.2, station.center[1] + 2.35, station.center[2]);
-      } else if (station && station.id === 'rythuvani' && sample.chapterLocalProgress >= 0 && sample.chapterLocalProgress <= 1) {
-        targetPos.set(station.center[0] - 3.4, station.center[1] + 4.9, station.center[2] + 16.0);
-        targetLook.set(station.center[0] - 2.9, station.center[1] + 1.35, station.center[2]);
-      }
-
-      // Max 3-degree gentle mouse parallax (~tan(3 deg) = 0.0524 * distance)
+    if (!isPortrait) {
+      // Gentle mouse parallax (max 3 degrees) on desktop
       const dist = targetPos.distanceTo(targetLook);
       const maxShift = Math.tan((3 * Math.PI) / 180) * dist * 0.85;
       parallaxOffset.set(mouseRef.current.x * maxShift, -mouseRef.current.y * maxShift * 0.65, 0);
       targetPos.add(parallaxOffset);
     }
 
-    currentPosRef.current.lerp(targetPos, 1 - Math.exp(-11.0 * dt));
-    currentLookRef.current.lerp(targetLook, 1 - Math.exp(-11.0 * dt));
+    // Direct locked follow — NO second camera position lerp/damp, NO roll!
+    camera.up.set(0, 1, 0);
+    camera.position.copy(targetPos);
+    camera.lookAt(targetLook);
 
-    camera.position.copy(currentPosRef.current);
-    camera.lookAt(currentLookRef.current);
-
-    // Notify React ONLY when discrete chapter id changes (zero per-frame React state updates!)
-    scrollStateRef.current.activeIndex = sample.activeIndex;
-    scrollStateRef.current.activeId = sample.activeId;
-    if (sample.activeId !== prevChapterRef.current) {
-      prevChapterRef.current = sample.activeId;
-      onActiveChapterChange(sample.activeIndex, sample.activeId);
+    // Continuous progress-tied panel fade (zero React re-renders per frame!)
+    const panelEl = panelWrapRef.current;
+    if (panelEl) {
+      const alpha = rideState.panelAlpha;
+      panelEl.style.opacity = alpha.toFixed(3);
+      panelEl.style.transform = `translate3d(0, ${((1 - alpha) * 14).toFixed(1)}px, 0)`;
+      panelEl.dataset.clickable = alpha > 0.25 ? 'true' : 'false';
     }
 
-    // Read-only telemetry for Phase A verification
+    // Notify React ONLY when discrete chapter id changes (zero per-frame React state updates!)
+    scrollStateRef.current.activeIndex = rideState.activeIndex;
+    scrollStateRef.current.activeId = rideState.activeId;
+    if (rideState.activeId !== prevChapterRef.current) {
+      prevChapterRef.current = rideState.activeId;
+      onActiveChapterChange(rideState.activeIndex, rideState.activeId);
+    }
+
+    // Read-only telemetry for verification
     fpsAccum.current.frames += 1;
     fpsAccum.current.time += rawDelta;
     if (fpsAccum.current.time >= 0.4) {
@@ -255,20 +239,22 @@ function SceneRig({
       drawCalls: gl.info.render.calls,
       triangles: gl.info.render.triangles,
       geometries: gl.info.memory.geometries,
-      activeChapter: sample.activeId,
-      activeIndex: sample.activeIndex,
+      activeChapter: rideState.activeId,
+      activeIndex: rideState.activeIndex,
       mountedChapters: mountedIds,
       scrollProgress: Number(scrollStateRef.current.rawProgress.toFixed(4)),
-      splineU: Number(u.toFixed(4)),
+      roadU: Number(u.toFixed(5)),
+      splineU: Number(u.toFixed(5)),
+      panelAlpha: Number(rideState.panelAlpha.toFixed(3)),
       cameraPos: [
         Number(camera.position.x.toFixed(2)),
         Number(camera.position.y.toFixed(2)),
         Number(camera.position.z.toFixed(2)),
       ],
       cameraLook: [
-        Number(currentLookRef.current.x.toFixed(2)),
-        Number(currentLookRef.current.y.toFixed(2)),
-        Number(currentLookRef.current.z.toFixed(2)),
+        Number(targetLook.x.toFixed(2)),
+        Number(targetLook.y.toFixed(2)),
+        Number(targetLook.z.toFixed(2)),
       ],
     };
   });
@@ -353,6 +339,7 @@ function SceneRig({
 interface DioramaCanvasProps {
   scrollStateRef: React.MutableRefObject<ScrollStateRef>;
   bikeTagRef: React.RefObject<HTMLDivElement | null>;
+  panelWrapRef: React.RefObject<HTMLDivElement | null>;
   activeIndex: number;
   onActiveChapterChange: (index: number, id: DioramaChapterId) => void;
   isHidden: boolean;
@@ -364,6 +351,7 @@ interface DioramaCanvasProps {
 export function DioramaCanvas({
   scrollStateRef,
   bikeTagRef,
+  panelWrapRef,
   activeIndex,
   onActiveChapterChange,
   isHidden,
@@ -410,6 +398,7 @@ export function DioramaCanvas({
         <SceneRig
           scrollStateRef={scrollStateRef}
           bikeTagRef={bikeTagRef}
+          panelWrapRef={panelWrapRef}
           activeIndex={activeIndex}
           onActiveChapterChange={onActiveChapterChange}
           isMobile={isMobile}

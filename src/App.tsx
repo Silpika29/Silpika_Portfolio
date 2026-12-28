@@ -35,6 +35,8 @@ const DioramaCanvas = lazy(() =>
 );
 
 gsap.registerPlugin(ScrollTrigger);
+// Prevent phone address-bar show/hide from stuttering or recalculating scroll trigger positions
+ScrollTrigger.config({ ignoreMobileResize: true });
 
 export function App() {
   const prefersReducedMotion = usePrefersReducedMotion();
@@ -64,14 +66,19 @@ export function App() {
   const introWrapRef = useRef<HTMLDivElement | null>(null);
   const progressFillRef = useRef<HTMLDivElement | null>(null);
   const bikeTagRef = useRef<HTMLDivElement | null>(null);
+  const panelWrapRef = useRef<HTMLDivElement | null>(null);
   const lenisRef = useRef<Lenis | null>(null);
   const skipIntroRef = useRef<(() => void) | null>(null);
   const audioRef = useRef<IntroAudioEngine | null>(null);
   const scrollStateRef = useRef<ScrollStateRef>({
     rawProgress: 0,
+    smoothedRoadU: 0,
     activeIndex: 0,
     activeId: 'home',
   });
+
+  const anyModalOpen =
+    narlModalOpen || mineGameOpen || mineCaseStudyOpen || rythuGameOpen || rythuCaseStudyOpen || Boolean(readMoreChapter);
 
   // Procedural intro audio engine (preserved from redesign)
   useEffect(() => {
@@ -155,9 +162,10 @@ export function App() {
     }, trackRef);
 
     const lenis = new Lenis({
-      duration: 1.0,
+      lerp: 0.1,
       smoothWheel: true,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      syncTouch: false,
+      touchMultiplier: 1.0,
     });
     lenisRef.current = lenis;
 
@@ -173,7 +181,7 @@ export function App() {
     // Pause Lenis loop nicely when tab hidden
     const onVis = () => {
       if (document.hidden) lenis.stop();
-      else lenis.start();
+      else if (document.body.style.overflow !== 'hidden') lenis.start();
     };
     document.addEventListener('visibilitychange', onVis);
 
@@ -188,6 +196,21 @@ export function App() {
       ctx.revert();
     };
   }, [showQuickView]);
+
+  // Lock scroll cleanly while any game/modal/drawer is open; closing causes zero jump
+  useEffect(() => {
+    const lenis = lenisRef.current;
+    if (anyModalOpen) {
+      document.body.style.overflow = 'hidden';
+      lenis?.stop();
+    } else {
+      document.body.style.overflow = '';
+      if (!document.hidden) lenis?.start();
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [anyModalOpen]);
 
   const handleSkipIntro = useCallback(() => {
     audioRef.current?.stopAndFade(0.35);
@@ -215,7 +238,7 @@ export function App() {
     const targetY = trackTop + station.jumpProgress * scrollable;
 
     if (lenisRef.current) {
-      lenisRef.current.scrollTo(targetY, { duration: 0.78 });
+      lenisRef.current.scrollTo(targetY, { duration: 0.95 });
     } else {
       window.scrollTo({ top: targetY, behavior: 'smooth' });
     }
@@ -264,10 +287,11 @@ export function App() {
             <DioramaCanvas
               scrollStateRef={scrollStateRef}
               bikeTagRef={bikeTagRef}
+              panelWrapRef={panelWrapRef}
               activeIndex={activeIndex}
               onActiveChapterChange={handleActiveChapterChange}
-              isHidden={isHidden || narlModalOpen || mineGameOpen || mineCaseStudyOpen || rythuGameOpen || rythuCaseStudyOpen}
-              isModalOpen={narlModalOpen || mineGameOpen || mineCaseStudyOpen || rythuGameOpen || rythuCaseStudyOpen}
+              isHidden={isHidden || anyModalOpen}
+              isModalOpen={anyModalOpen}
               isMobile={isMobile}
               onContextLost={handleContextLost}
             />
@@ -307,10 +331,11 @@ export function App() {
             </ScrollKatanaIntro>
           </div>
 
-          {/* Fixed real-HTML chapter HUD (desktop left 35%, phone bottom 45%) */}
+          {/* Fixed real-HTML chapter HUD (continuous progress fade, buttons always clickable in slow zone) */}
           <ChapterHud
             chapter={DIORAMA_CHAPTERS[activeIndex] ?? DIORAMA_CHAPTERS[0]}
             visible={!inIntro}
+            panelWrapRef={panelWrapRef}
             onOpenReadMore={setReadMoreChapter}
             onOpenNarlActivity={() => setNarlModalOpen(true)}
             onOpenMineGame={() => setMineGameOpen(true)}

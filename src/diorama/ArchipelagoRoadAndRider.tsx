@@ -8,60 +8,30 @@ import {
   getSoftGlowTexture,
   getToonRamp,
 } from './dioramaArt';
-import { ISLAND_STATIONS, sampleScrollTimeline } from './worldLayout';
+import {
+  ROAD_CURVE,
+  ROAD_TOTAL_LENGTH,
+  STATION_ROAD_U,
+} from './worldLayout';
 import type { ScrollStateRef } from './DioramaCanvas';
 
+const WHEEL_RADIUS = 0.24;
+const MAX_LEAN_RAD = Math.PI / 12; // max 15 degrees
+const TURN_DURATION_SEC = 0.3;     // smooth 0.3s turnaround when scrolling up
+
 /**
- * Builds one continuous winding road connecting all islands along their
- * front-apron edges so the bike never passes through any hill, building, or wall.
+ * Builds visual road ribbon, lane dashes, and bridge beams directly from the
+ * shared ROAD_CURVE so visuals, bike, and camera stay 100% locked together.
  */
-function buildRoadCurveAndBridges() {
-  const pts: THREE.Vector3[] = [];
-  // Station-to-road anchor offset (sits cleanly on front apron / road edge!)
-  const stationOffset = (id: string, c: [number, number, number]): THREE.Vector3 => {
-    if (id === 'home') return new THREE.Vector3(c[0] + 0.0, c[1] + 0.14, c[2] + 6.4);
-    if (id === 'narl') return new THREE.Vector3(c[0] + 0.2, c[1] + 0.14, c[2] + 5.2);
-    if (id === 'ba') return new THREE.Vector3(c[0] + 0.0, c[1] + 0.14, c[2] + 4.3);
-    if (id === 'projects') return new THREE.Vector3(c[0] - 12.0, c[1] + 0.14, c[2] + 4.8); // Mine Minds
-    if (id === 'rythuvani') return new THREE.Vector3(c[0] + 0.0, c[1] + 0.14, c[2] + 5.2);
-    return new THREE.Vector3(c[0] + 0.0, c[1] + 0.14, c[2] + 4.6);
-  };
+function buildRoadVisuals() {
+  const curve = ROAD_CURVE;
+  const stationRoadU = STATION_ROAD_U;
 
-  const stationIndices: number[] = [];
-
-  for (let i = 0; i < ISLAND_STATIONS.length; i++) {
-    const s = ISLAND_STATIONS[i];
-    stationIndices.push(pts.length);
-    pts.push(stationOffset(s.id, s.center));
-
-    if (i < ISLAND_STATIONS.length - 1) {
-      const next = ISLAND_STATIONS[i + 1];
-      const a = stationOffset(s.id, s.center);
-      const b = stationOffset(next.id, next.center);
-      // Graceful winding bridge arc between islands
-      const mid1 = new THREE.Vector3().lerpVectors(a, b, 0.34);
-      const mid2 = new THREE.Vector3().lerpVectors(a, b, 0.66);
-      const archLift = 0.72;
-      const sway = (i % 2 === 0 ? 1 : -1) * 1.45;
-      mid1.y += archLift;
-      mid2.y += archLift;
-      mid1.z += sway;
-      mid2.z += sway * 0.55;
-      pts.push(mid1, mid2);
-    }
-  }
-
-  const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal', 0.4);
-  const maxIdx = pts.length - 1;
-  const stationRoadU = stationIndices.map((idx) => idx / maxIdx);
-
-  // Build continuous road ribbon + bridge side rails
+  // Build continuous road ribbon
   const segments = 240;
   const halfW = 0.52;
   const roadPos: number[] = [];
   const roadIdx: number[] = [];
-  const railPos: number[] = [];
-  const railIdx: number[] = [];
   const up = new THREE.Vector3(0, 1, 0);
 
   for (let i = 0; i <= segments; i++) {
@@ -77,15 +47,6 @@ function buildRoadCurveAndBridges() {
     if (i < segments) {
       const a = i * 2;
       roadIdx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
-    }
-
-    // Raised curb/rail strips along bridge edges
-    const lb = l.clone(); lb.y += 0.14;
-    const rb = r.clone(); rb.y += 0.14;
-    railPos.push(lb.x, lb.y, lb.z, rb.x, rb.y, rb.z);
-    if (i < segments) {
-      const a = i * 2;
-      railIdx.push(a, a + 2, a + 1);
     }
   }
 
@@ -124,14 +85,12 @@ function buildRoadCurveAndBridges() {
       const right = new THREE.Vector3().crossVectors(tan, up).normalize();
       const yaw = Math.atan2(tan.x, tan.z);
 
-      // Underside timber/stone bridge beam
       dummy.position.set(p.x, p.y - 0.12, p.z);
       dummy.rotation.set(0, yaw, 0);
       dummy.scale.set(1.26, 0.18, 0.55);
       dummy.updateMatrix();
       deckMatrices.push(dummy.matrix.clone());
 
-      // Left & right low bridge posts
       for (const side of [-1, 1]) {
         const pp = p.clone().addScaledVector(right, side * 0.58);
         dummy.position.set(pp.x, pp.y + 0.16, pp.z);
@@ -143,7 +102,7 @@ function buildRoadCurveAndBridges() {
     }
   }
 
-  return { curve, stationRoadU, roadGeo, dashMatrices, postMatrices, deckMatrices };
+  return { curve, roadGeo, dashMatrices, postMatrices, deckMatrices };
 }
 
 interface DustPuff {
@@ -179,10 +138,10 @@ export const ArchipelagoRoadAndRider = memo(function ArchipelagoRoadAndRider({
   const deckInstRef = useRef<THREE.InstancedMesh>(null);
   const dustInstRef = useRef<THREE.InstancedMesh>(null);
 
-  const bikeURef = useRef(0);
+  const prevURef = useRef(0);
   const wheelAngleRef = useRef(0);
-  const facingSignRef = useRef<1 | -1>(1);
-  const currentYawRef = useRef(0);
+  const targetTurnRef = useRef(0); // 0 = forward, 1 = reversed (scrolling up)
+  const turnProgressRef = useRef(0);
   const leanRef = useRef(0);
   const dustSpawnTimerRef = useRef(0);
   const dustIdxRef = useRef(0);
@@ -201,7 +160,7 @@ export const ArchipelagoRoadAndRider = memo(function ArchipelagoRoadAndRider({
   const inkMat = useMemo(() => getInkOutlineMaterial(), []);
   const edgeMat = useMemo(() => getInkEdgeMaterial(), []);
 
-  const roadData = useMemo(() => buildRoadCurveAndBridges(), []);
+  const roadData = useMemo(() => buildRoadVisuals(), []);
   const boxGeo = useMemo(() => new THREE.BoxGeometry(1, 1, 1), []);
   const boxEdges = useMemo(() => new THREE.EdgesGeometry(boxGeo), [boxGeo]);
   const cylGeo = useMemo(() => new THREE.CylinderGeometry(0.5, 0.5, 1, 10), []);
@@ -279,82 +238,77 @@ export const ArchipelagoRoadAndRider = memo(function ArchipelagoRoadAndRider({
   const tmpProj = useMemo(() => new THREE.Vector3(), []);
   const tmpDummy = useMemo(() => new THREE.Object3D(), []);
 
-  useFrame((state, rawDelta) => {
+  useFrame((_, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
-    const t = state.clock.elapsedTime;
     const g = bikeGroupRef.current;
     if (!g) return;
 
-    // When a game or modal is open, the bike waits cleanly!
-    const sample = sampleScrollTimeline(scrollStateRef.current.rawProgress);
-    let targetU = roadData.stationRoadU[sample.activeIndex] ?? 0;
-    // Map inter-island scroll cleanly onto the connecting road span
-    const st = ISLAND_STATIONS[sample.activeIndex];
-    if (st && sample.activeIndex < ISLAND_STATIONS.length - 1 && scrollStateRef.current.rawProgress > st.restEnd) {
-      const next = ISLAND_STATIONS[sample.activeIndex + 1];
-      const frac = Math.max(0, Math.min(1, (scrollStateRef.current.rawProgress - st.restEnd) / Math.max(0.0001, next.restStart - st.restEnd)));
-      targetU = THREE.MathUtils.lerp(roadData.stationRoadU[sample.activeIndex], roadData.stationRoadU[sample.activeIndex + 1], frac);
-    }
-
-    const prevU = bikeURef.current;
-    if (!isModalOpen) {
-      bikeURef.current = THREE.MathUtils.damp(bikeURef.current, targetU, 4.6, dt);
-    }
-    const u = Math.max(0.001, Math.min(0.999, bikeURef.current));
-    const du = (u - prevU) / Math.max(0.0001, dt);
-    const speed = Math.abs(du);
+    // Reads the EXACT SAME single-damped smoothedRoadU as the camera — ZERO separate damp/lerp!
+    const u = Math.max(0.0001, Math.min(0.9999, scrollStateRef.current.smoothedRoadU));
+    const du = u - prevURef.current;
+    const deltaDist = du * ROAD_TOTAL_LENGTH;
+    const linearSpeed = Math.abs(deltaDist) / Math.max(0.0001, dt);
+    prevURef.current = u;
 
     roadData.curve.getPointAt(u, tmpPos);
     roadData.curve.getTangentAt(u, tmpTan).normalize();
-    roadData.curve.getTangentAt(Math.min(0.999, u + 0.015), tmpTanAhead).normalize();
+    const uAhead = Math.min(0.9999, u + 0.01);
+    roadData.curve.getTangentAt(uAhead, tmpTanAhead).normalize();
 
     g.position.set(tmpPos.x, tmpPos.y + 0.04, tmpPos.z);
 
-    // Flip direction cleanly when scrolling UP!
-    if (speed > 0.008) {
-      facingSignRef.current = du >= 0 ? 1 : -1;
+    // Track driving direction & smoothly turn around over 0.3s when reversing on scroll up
+    if (Math.abs(deltaDist) > 0.0025) {
+      targetTurnRef.current = deltaDist >= 0 ? 0 : 1;
     }
+    if (turnProgressRef.current !== targetTurnRef.current) {
+      const step = dt / TURN_DURATION_SEC;
+      if (turnProgressRef.current < targetTurnRef.current) {
+        turnProgressRef.current = Math.min(targetTurnRef.current, turnProgressRef.current + step);
+      } else {
+        turnProgressRef.current = Math.max(targetTurnRef.current, turnProgressRef.current - step);
+      }
+    }
+    // Smooth cosine-eased 0 -> π turnaround along the road tangent (never flips!)
+    const easedTurn = 0.5 - 0.5 * Math.cos(Math.PI * turnProgressRef.current);
+    const tangentYaw = Math.atan2(tmpTan.x, tmpTan.z);
+    g.rotation.y = tangentYaw + Math.PI * easedTurn;
 
-    const forwardYaw = Math.atan2(tmpTan.x * facingSignRef.current, tmpTan.z * facingSignRef.current);
-    // Smooth shortest-angle yaw turn
-    let deltaYaw = forwardYaw - currentYawRef.current;
-    while (deltaYaw > Math.PI) deltaYaw -= Math.PI * 2;
-    while (deltaYaw < -Math.PI) deltaYaw += Math.PI * 2;
-    currentYawRef.current += deltaYaw * Math.min(1, dt * 10);
-    g.rotation.y = currentYawRef.current;
-
-    // Wheel spin proportional to speed
-    wheelAngleRef.current += du * 95 * dt;
+    // Wheels rotate strictly by REAL distance travelled (angle = s / r)
+    wheelAngleRef.current += deltaDist / WHEEL_RADIUS;
     if (frontWheelRef.current) frontWheelRef.current.rotation.z = -wheelAngleRef.current;
     if (rearWheelRef.current) rearWheelRef.current.rotation.z = -wheelAngleRef.current;
 
-    // Lean into curves when moving; gentle idle bob when parked at an island
-    const curveCross = tmpTan.x * tmpTanAhead.z - tmpTan.z * tmpTanAhead.x;
-    const targetLean = speed > 0.012
-      ? THREE.MathUtils.clamp(curveCross * 4.5 * Math.min(1.2, speed * 12) * facingSignRef.current, -0.32, 0.32)
-      : 0;
-    leanRef.current = THREE.MathUtils.damp(leanRef.current, targetLean, 7.0, dt);
-
+    // Lean strictly from signed horizontal road curvature, clamped to max 15°, ZERO shake when stopped
+    const ds = Math.max(0.01, (uAhead - u) * ROAD_TOTAL_LENGTH);
+    const crossY = tmpTan.x * tmpTanAhead.z - tmpTan.z * tmpTanAhead.x;
+    const curvature = crossY / ds;
+    const dirSign = easedTurn < 0.5 ? 1 : -1;
+    const targetLean =
+      linearSpeed > 0.25
+        ? THREE.MathUtils.clamp(curvature * 1.45 * Math.min(1, linearSpeed / 12) * dirSign, -MAX_LEAN_RAD, MAX_LEAN_RAD)
+        : 0;
+    // Direct curvature response (no lagging extra spring when stopped)
+    leanRef.current = linearSpeed > 0.25 ? targetLean : 0;
     if (bikeTiltRef.current) {
       bikeTiltRef.current.rotation.z = leanRef.current;
-      const idleBob = speed < 0.008 ? Math.sin(t * 7.5) * 0.01 : 0;
-      bikeTiltRef.current.position.y = idleBob;
+      bikeTiltRef.current.position.y = 0; // Zero shaking when stopped!
     }
 
     // Small dust trail behind rear wheel when fast (DESKTOP ONLY — disabled on phones!)
     if (!isMobile && dustInstRef.current) {
       dustSpawnTimerRef.current += dt;
-      if (speed > 0.035 && dustSpawnTimerRef.current >= 0.055 && !isModalOpen) {
+      if (linearSpeed > 5.0 && dustSpawnTimerRef.current >= 0.055 && !isModalOpen) {
         dustSpawnTimerRef.current = 0;
         const puff = dustPoolRef.current[dustIdxRef.current % DUST_COUNT];
         dustIdxRef.current++;
         puff.active = true;
         puff.age = 0;
-        puff.life = 0.55;
+        puff.life = 0.5;
         puff.pos.set(
-          tmpPos.x - tmpTan.x * facingSignRef.current * 0.72,
+          tmpPos.x - tmpTan.x * dirSign * 0.72,
           tmpPos.y + 0.14,
-          tmpPos.z - tmpTan.z * facingSignRef.current * 0.72,
+          tmpPos.z - tmpTan.z * dirSign * 0.72,
         );
         puff.scale = 0.14;
       }
@@ -391,11 +345,16 @@ export const ArchipelagoRoadAndRider = memo(function ArchipelagoRoadAndRider({
       } else {
         tmpProj.set(tmpPos.x, tmpPos.y + (isMobile ? 1.55 : 1.95), tmpPos.z);
         tmpProj.project(camera);
-        const onScreen = tmpProj.z >= -1 && tmpProj.z <= 1 && tmpProj.x >= -1.05 && tmpProj.x <= 1.05 && tmpProj.y >= -1.05 && tmpProj.y <= 1.05;
+        const onScreen =
+          tmpProj.z >= -1 &&
+          tmpProj.z <= 1 &&
+          tmpProj.x >= -1.05 &&
+          tmpProj.x <= 1.05 &&
+          tmpProj.y >= -1.05 &&
+          tmpProj.y <= 1.05;
         if (onScreen) {
           const sx = (tmpProj.x * 0.5 + 0.5) * size.width;
           const sy = (-tmpProj.y * 0.5 + 0.5) * size.height;
-          // Keep strictly clear of left-side desktop heading/button column & bottom rail
           const safeLeft = !isMobile && sx < 430;
           const safeTopBottom = sy < 72 || sy > size.height - 64;
           tagEl.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%)`;

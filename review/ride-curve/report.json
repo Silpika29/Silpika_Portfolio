@@ -1,0 +1,238 @@
+{
+  "curveStats": {
+    "samples": 1001,
+    "strictlyIncreasing": true,
+    "nonIncreasingSteps": 0,
+    "cameraStrictlyIncreasing": true,
+    "minStep": 0.00035,
+    "meanStep": 0.001,
+    "maxStep": 0.001652,
+    "maxStepRatioToMean": 1.65,
+    "minIslandRatio": 0.35,
+    "maxIslandRatio": 0.351,
+    "maxSecondDiff": 0.000065,
+    "islandSpeeds": [
+      {
+        "id": "home",
+        "bestProgress": 0,
+        "roadU": 0,
+        "ratioToSegMean": 0.351
+      },
+      {
+        "id": "narl",
+        "bestProgress": 0.1096,
+        "roadU": 0.1096,
+        "ratioToSegMean": 0.35
+      },
+      {
+        "id": "ba",
+        "bestProgress": 0.2196,
+        "roadU": 0.2196,
+        "ratioToSegMean": 0.35
+      },
+      {
+        "id": "projects",
+        "bestProgress": 0.305,
+        "roadU": 0.305,
+        "ratioToSegMean": 0.351
+      },
+      {
+        "id": "rythuvani",
+        "bestProgress": 0.3675,
+        "roadU": 0.3675,
+        "ratioToSegMean": 0.351
+      },
+      {
+        "id": "about",
+        "bestProgress": 0.5442,
+        "roadU": 0.5442,
+        "ratioToSegMean": 0.35
+      },
+      {
+        "id": "journey",
+        "bestProgress": 0.6546,
+        "roadU": 0.6546,
+        "ratioToSegMean": 0.35
+      },
+      {
+        "id": "skills",
+        "bestProgress": 0.7646,
+        "roadU": 0.7646,
+        "ratioToSegMean": 0.35
+      },
+      {
+        "id": "off-duty",
+        "bestProgress": 0.8754,
+        "roadU": 0.8754,
+        "ratioToSegMean": 0.35
+      },
+      {
+        "id": "contact",
+        "bestProgress": 1,
+        "roadU": 1,
+        "ratioToSegMean": 0.35
+      }
+    ]
+  },
+  "browserReport": {
+    "desktop": {
+      "consoleErrors": [],
+      "pageErrors": [],
+      "overflow": false,
+      "notchTests": [
+        {
+          "island": "home",
+          "beforeU": 0,
+          "afterU": 0.00393,
+          "deltaU": 0.00393,
+          "panelAlpha": 1,
+          "moved": true
+        },
+        {
+          "island": "narl",
+          "beforeU": 0.05933,
+          "afterU": 0.11303,
+          "deltaU": 0.0537,
+          "panelAlpha": 0,
+          "moved": true
+        },
+        {
+          "island": "ba",
+          "beforeU": 0.21399,
+          "afterU": 0.22378,
+          "deltaU": 0.00979,
+          "panelAlpha": 1,
+          "moved": true
+        },
+        {
+          "island": "projects",
+          "beforeU": 0.3039,
+          "afterU": 0.30969,
+          "deltaU": 0.00579,
+          "panelAlpha": 1,
+          "moved": true
+        },
+        {
+          "island": "rythuvani",
+          "beforeU": 0.36737,
+          "afterU": 0.37126,
+          "deltaU": 0.00389,
+          "panelAlpha": 1,
+          "moved": true
+        },
+        {
+          "island": "about",
+          "beforeU": 0.54405,
+          "afterU": 0.54828,
+          "deltaU": 0.00423,
+          "panelAlpha": 1,
+          "moved": true
+        },
+        {
+          "island": "journey",
+          "beforeU": 0.6545,
+          "afterU": 0.65863,
+          "deltaU": 0.00413,
+          "panelAlpha": 1,
+          "moved": true
+        },
+        {
+          "island": "skills",
+          "beforeU": 0.76451,
+          "afterU": 0.76865,
+          "deltaU": 0.00414,
+          "panelAlpha": 1,
+          "moved": true
+        },
+        {
+          "island": "off-duty",
+          "beforeU": 0.87528,
+          "afterU": 0.87934,
+          "deltaU": 0.00406,
+          "panelAlpha": 1,
+          "moved": true
+        }
+      ],
+      "slowScroll": [
+        {
+          "target": 0.25,
+          "roadU": 0.22108,
+          "activeChapter": "ba",
+          "fps": 5,
+          "drawCalls": 47
+        },
+        {
+          "target": 0.5,
+          "roadU": 0.5168,
+          "activeChapter": "about",
+          "fps": 12,
+          "drawCalls": 48
+        },
+        {
+          "target": 0.75,
+          "roadU": 0.75404,
+          "activeChapter": "skills",
+          "fps": 6,
+          "drawCalls": 46
+        },
+        {
+          "target": 1,
+          "roadU": 0.9955,
+          "activeChapter": "contact",
+          "fps": 6,
+          "drawCalls": 39
+        },
+        {
+          "target": 0.65,
+          "roadU": 0.65924,
+          "activeChapter": "journey",
+          "fps": 6,
+          "drawCalls": 55
+        },
+        {
+          "target": 0.3,
+          "roadU": 0.37507,
+          "activeChapter": "rythuvani",
+          "fps": 6,
+          "drawCalls": 22
+        },
+        {
+          "target": 0,
+          "roadU": 0.10648,
+          "activeChapter": "narl",
+          "fps": 2,
+          "drawCalls": 20
+        }
+      ],
+      "fastScroll": [
+        {
+          "target": 1,
+          "roadU": 0.99648,
+          "activeChapter": "contact",
+          "fps": 6,
+          "drawCalls": 39
+        },
+        {
+          "target": 0,
+          "roadU": 0.0733,
+          "activeChapter": "narl",
+          "fps": 4,
+          "drawCalls": 7
+        }
+      ],
+      "midBridgeAlpha": 1
+    },
+    "mobile": {
+      "consoleErrors": [],
+      "pageErrors": [],
+      "overflow": false
+    },
+    "modalLock": {
+      "yBeforeLock": 6960,
+      "yDuringLock": 6960,
+      "yAfterClose": 6960,
+      "locked": true,
+      "zeroJumpOnClose": true
+    }
+  }
+}

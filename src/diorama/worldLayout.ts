@@ -5,294 +5,520 @@ export interface IslandStation {
   id: DioramaChapterId;
   index: number;
   center: [number, number, number];
-  /** Camera resting offset relative to island center on desktop */
+  /** Camera offset relative to island center on desktop */
   camPos: [number, number, number];
   lookAt: [number, number, number];
-  /** Optional subtle end-of-rest look/cam drift (used for Projects pan & Contact orbit pullback) */
-  restEndCamPos?: [number, number, number];
-  restEndLookAt?: [number, number, number];
-  /** Scroll progress range [start, end] within the diorama track (0..1) */
-  scrollStart: number;
-  scrollEnd: number;
-  /** Center resting progress where nav jumps land */
+  /** Mobile camera framing offset relative to island center */
+  mobileCamPos: [number, number, number];
+  mobileLookAt: [number, number, number];
+  /** Scroll progress where the island's best view sits (dead center of its slow zone) */
+  bestProgress: number;
+  /** Half-width of the slow zone around bestProgress (normalized 0..1) */
+  slowRadius: number;
+  /** Exact normalized arc-length parameter (0..1) of this island along ROAD_CURVE */
+  roadU: number;
+  /** Alias used by nav jumps — lands directly at bestProgress */
   jumpProgress: number;
-  /** Plateau range inside [scrollStart, scrollEnd] where camera holds gently */
-  restStart: number;
-  restEnd: number;
 }
 
 const RAW_LAYOUT: Array<{
   id: DioramaChapterId;
   center: [number, number, number];
+  roadOffset: [number, number, number];
   camOffset: [number, number, number];
   lookOffset: [number, number, number];
-  restEndCamOffset?: [number, number, number];
-  restEndLookOffset?: [number, number, number];
+  mobileCamOffset: [number, number, number];
+  mobileLookOffset: [number, number, number];
 }> = [
   {
     id: 'home',
     center: [0, 0, 0],
-    // Place diorama cleanly in the right 65% of the desktop screen; left 35% holds real HTML text
+    roadOffset: [0, 0.14, 6.4],
     camOffset: [-3.9, 5.1, 18.8],
     lookOffset: [-3.1, 2.0, -0.5],
+    mobileCamOffset: [0, 9.2, 33.8],
+    mobileLookOffset: [0, -2.15, -0.5],
   },
   {
     id: 'narl',
     center: [24, 1.8, -6],
-    // Pull back slightly so the upward signal rings + orbiting satellite sit clearly in frame
+    roadOffset: [0.2, 0.14, 5.2],
     camOffset: [-3.8, 5.4, 18.2],
     lookOffset: [-3.0, 2.35, -0.2],
+    mobileCamOffset: [0, 9.8, 34.4],
+    mobileLookOffset: [0, -0.1, -0.2],
   },
   {
     id: 'ba',
     center: [48, 0.8, -14],
+    roadOffset: [0, 0.14, 4.3],
     camOffset: [0.6, 4.8, 15.0],
     lookOffset: [-0.6, 1.0, 0],
+    mobileCamOffset: [0, 8.8, 28.0],
+    mobileLookOffset: [0, -1.6, 0],
   },
   {
     id: 'projects',
     center: [78, 1.6, -22],
-    // First stop right on Mine Minds (world x = 66) in right 65%
+    // Mine Minds sits at -12 relative to projects center (world x = 66)
+    roadOffset: [-12.0, 0.14, 4.8],
     camOffset: [-15.6, 4.4, 16.5],
     lookOffset: [-15.2, 2.35, 0],
+    mobileCamOffset: [-12.0, 8.8, 29.8],
+    mobileLookOffset: [-12.0, -0.15, 0],
   },
   {
     id: 'rythuvani',
     center: [80, 1.6, -22],
-    // Second stop right on RythuVani (world x = 80) in right 65%
+    roadOffset: [0, 0.14, 5.2],
     camOffset: [-3.4, 4.9, 16.0],
     lookOffset: [-2.9, 1.35, 0],
+    mobileCamOffset: [0, 8.8, 29.5],
+    mobileLookOffset: [0, -1.4, 0],
   },
   {
     id: 'about',
     center: [120, 2.6, -12],
+    roadOffset: [0, 0.14, 4.6],
     camOffset: [-0.5, 4.2, 14.0],
     lookOffset: [-0.6, 1.1, 0],
+    mobileCamOffset: [0, 8.4, 26.8],
+    mobileLookOffset: [0, -1.5, 0],
   },
   {
     id: 'journey',
     center: [144, 5.0, -20],
+    roadOffset: [0, 0.14, 4.6],
     camOffset: [-1.0, 4.8, 16.5],
     lookOffset: [-0.6, 1.4, 0],
+    mobileCamOffset: [0, 9.2, 30.2],
+    mobileLookOffset: [0, -1.2, 0],
   },
   {
     id: 'skills',
     center: [168, 3.8, -28],
+    roadOffset: [0, 0.14, 4.6],
     camOffset: [0.4, 4.6, 15.5],
     lookOffset: [-0.6, 1.0, 0],
+    mobileCamOffset: [0, 8.8, 29.0],
+    mobileLookOffset: [0, -1.5, 0],
   },
   {
     id: 'off-duty',
     center: [192, 6.2, -20],
+    roadOffset: [0, 0.14, 4.6],
     camOffset: [-0.8, 4.5, 15.6],
     lookOffset: [-0.6, 1.2, 0],
+    mobileCamOffset: [0, 8.8, 29.0],
+    mobileLookOffset: [0, -1.4, 0],
   },
   {
     id: 'contact',
     center: [218, 9.2, -32],
-    // Rests squarely on ground station, then smoothly pulls back toward orbit view
+    roadOffset: [0, 0.14, 4.6],
     camOffset: [0, 4.6, 16.0],
     lookOffset: [-0.4, 1.6, -0.8],
-    restEndCamOffset: [-5.0, 14.5, 29.5],
-    restEndLookOffset: [-3.0, 1.0, -1.0],
+    mobileCamOffset: [0, 9.2, 30.0],
+    mobileLookOffset: [0, -1.1, -0.8],
   },
 ];
 
-export const ISLAND_STATIONS: IslandStation[] = (() => {
-  const totalVh = DIORAMA_CHAPTERS.reduce((sum, ch) => sum + ch.scrollVh, 0);
-  let cursor = 0;
+const addV = (a: [number, number, number], b: [number, number, number]): [number, number, number] => [
+  a[0] + b[0],
+  a[1] + b[1],
+  a[2] + b[2],
+];
 
-  return DIORAMA_CHAPTERS.map((ch, idx) => {
-    const raw = RAW_LAYOUT[idx];
-    const span = ch.scrollVh / totalVh;
-    const scrollStart = cursor;
-    const scrollEnd = cursor + span;
-    cursor = scrollEnd;
+/**
+ * Single continuous winding road connecting all islands along their front-apron edges.
+ * Both the bike AND the camera query this exact curve & station arc-length mapping.
+ */
+function buildUnifiedCurves() {
+  const roadPts: THREE.Vector3[] = [];
+  const stationKnotIdx: number[] = [];
 
-    // Give a generous resting plateau at the heart of each chapter
-    const pad = idx === 0 ? 0.0 : span * 0.2;
-    const restStart = scrollStart + pad;
-    const restEnd = idx === DIORAMA_CHAPTERS.length - 1 ? scrollEnd : scrollEnd - span * 0.16;
-    const jumpProgress =
-      idx === 0
-        ? 0.015
-        : idx === DIORAMA_CHAPTERS.length - 1
-          ? restStart + (restEnd - restStart) * 0.35
-          : (restStart + restEnd) * 0.5;
+  for (let i = 0; i < RAW_LAYOUT.length; i++) {
+    const r = RAW_LAYOUT[i];
+    const p = new THREE.Vector3(...addV(r.center, r.roadOffset));
+    stationKnotIdx.push(roadPts.length);
+    roadPts.push(p);
 
-    const add = (a: [number, number, number], b: [number, number, number]): [number, number, number] => [
-      a[0] + b[0],
-      a[1] + b[1],
-      a[2] + b[2],
-    ];
+    if (i < RAW_LAYOUT.length - 1) {
+      const n = RAW_LAYOUT[i + 1];
+      const b = new THREE.Vector3(...addV(n.center, n.roadOffset));
+      const mid1 = new THREE.Vector3().lerpVectors(p, b, 0.34);
+      const mid2 = new THREE.Vector3().lerpVectors(p, b, 0.66);
+      const archLift = 0.72;
+      const sway = (i % 2 === 0 ? 1 : -1) * 1.45;
+      mid1.y += archLift;
+      mid2.y += archLift;
+      mid1.z += sway;
+      mid2.z += sway * 0.55;
+      roadPts.push(mid1, mid2);
+    }
+  }
 
-    return {
-      id: ch.id,
-      index: idx,
-      center: raw.center,
-      camPos: add(raw.center, raw.camOffset),
-      lookAt: add(raw.center, raw.lookOffset),
-      restEndCamPos: raw.restEndCamOffset ? add(raw.center, raw.restEndCamOffset) : undefined,
-      restEndLookAt: raw.restEndLookOffset ? add(raw.center, raw.restEndLookOffset) : undefined,
-      scrollStart,
-      scrollEnd,
-      jumpProgress,
-      restStart,
-      restEnd,
-    };
-  });
-})();
+  const roadCurve = new THREE.CatmullRomCurve3(roadPts, false, 'centripetal', 0.4);
+  const totalRoadLen = roadCurve.getLength();
+
+  // Compute exact normalized arc-length coordinate roadU ∈ [0, 1] for every island
+  const sampleCount = 2400;
+  const stationRoadU: number[] = [];
+  let searchStart = 0;
+  for (let i = 0; i < RAW_LAYOUT.length; i++) {
+    const target = roadPts[stationKnotIdx[i]];
+    if (i === 0) {
+      stationRoadU.push(0);
+      continue;
+    }
+    if (i === RAW_LAYOUT.length - 1) {
+      stationRoadU.push(1);
+      continue;
+    }
+    let bestU = searchStart;
+    let bestD = Infinity;
+    for (let k = searchStart; k <= sampleCount; k++) {
+      const u = k / sampleCount;
+      const d = roadCurve.getPointAt(u).distanceToSquared(target);
+      if (d < bestD) {
+        bestD = d;
+        bestU = k;
+      }
+    }
+    searchStart = bestU;
+    stationRoadU.push(bestU / sampleCount);
+  }
+
+  // Build camera & look-target curves directly aligned to station positions,
+  // with elevated transit arcs so camera never passes through any island & has zero roll.
+  const camPts: THREE.Vector3[] = [];
+  const lookPts: THREE.Vector3[] = [];
+  const mCamPts: THREE.Vector3[] = [];
+  const mLookPts: THREE.Vector3[] = [];
+  const camUAtRoadU: Array<{ roadU: number; camT: number }> = [];
+
+  for (let i = 0; i < RAW_LAYOUT.length; i++) {
+    const r = RAW_LAYOUT[i];
+    const cp = new THREE.Vector3(...addV(r.center, r.camOffset));
+    const lp = new THREE.Vector3(...addV(r.center, r.lookOffset));
+    const mcp = new THREE.Vector3(...addV(r.center, r.mobileCamOffset));
+    const mlp = new THREE.Vector3(...addV(r.center, r.mobileLookOffset));
+    camUAtRoadU.push({ roadU: stationRoadU[i], camT: camPts.length });
+    camPts.push(cp);
+    lookPts.push(lp);
+    mCamPts.push(mcp);
+    mLookPts.push(mlp);
+
+    if (i < RAW_LAYOUT.length - 1) {
+      const n = RAW_LAYOUT[i + 1];
+      const ncp = new THREE.Vector3(...addV(n.center, n.camOffset));
+      const nlp = new THREE.Vector3(...addV(n.center, n.lookOffset));
+      const nmcp = new THREE.Vector3(...addV(n.center, n.mobileCamOffset));
+      const nmlp = new THREE.Vector3(...addV(n.center, n.mobileLookOffset));
+
+      // Gentle raised bridge camera arc: follows slightly behind and above the road
+      camPts.push(
+        new THREE.Vector3(
+          (cp.x + ncp.x) * 0.5,
+          Math.max(cp.y, ncp.y) + 2.8,
+          Math.max(cp.z, ncp.z) + 3.8,
+        ),
+      );
+      lookPts.push(
+        new THREE.Vector3(
+          (lp.x + nlp.x) * 0.5,
+          (lp.y + nlp.y) * 0.5 + 0.6,
+          (lp.z + nlp.z) * 0.5,
+        ),
+      );
+      mCamPts.push(
+        new THREE.Vector3(
+          (mcp.x + nmcp.x) * 0.5,
+          Math.max(mcp.y, nmcp.y) + 2.8,
+          Math.max(mcp.z, nmcp.z) + 3.8,
+        ),
+      );
+      mLookPts.push(
+        new THREE.Vector3(
+          (mlp.x + nmlp.x) * 0.5,
+          (mlp.y + nmlp.y) * 0.5 + 0.5,
+          (mlp.z + nmlp.z) * 0.5,
+        ),
+      );
+    }
+  }
+
+  const maxCamIdx = camPts.length - 1;
+  const normalizedCamKnots = camUAtRoadU.map((k) => ({
+    roadU: k.roadU,
+    camU: k.camT / maxCamIdx,
+  }));
+
+  const camPosCurve = new THREE.CatmullRomCurve3(camPts, false, 'centripetal', 0.35);
+  const camLookCurve = new THREE.CatmullRomCurve3(lookPts, false, 'centripetal', 0.35);
+  const mobileCamPosCurve = new THREE.CatmullRomCurve3(mCamPts, false, 'centripetal', 0.35);
+  const mobileCamLookCurve = new THREE.CatmullRomCurve3(mLookPts, false, 'centripetal', 0.35);
+
+  return {
+    roadCurve,
+    totalRoadLen,
+    stationRoadU,
+    camPosCurve,
+    camLookCurve,
+    mobileCamPosCurve,
+    mobileCamLookCurve,
+    normalizedCamKnots,
+  };
+}
+
+const WORLD = buildUnifiedCurves();
+
+export const ROAD_CURVE = WORLD.roadCurve;
+export const ROAD_TOTAL_LENGTH = WORLD.totalRoadLen;
+export const STATION_ROAD_U = WORLD.stationRoadU;
+export const CAMERA_POS_CURVE = WORLD.camPosCurve;
+export const CAMERA_LOOK_CURVE = WORLD.camLookCurve;
+export const MOBILE_CAMERA_POS_CURVE = WORLD.mobileCamPosCurve;
+export const MOBILE_CAMERA_LOOK_CURVE = WORLD.mobileCamLookCurve;
 
 export const TOTAL_TRACK_VH = DIORAMA_CHAPTERS.reduce((sum, ch) => sum + ch.scrollVh, 0);
 
 /**
- * Single continuous CatmullRom spline for camera position and look target.
- * Includes elevated transit control points midway between stations so the
- * camera always arcs cleanly over open air and never clips through any island.
+ * Station layout where bestProgress sits dead center of each island's slow zone.
+ * Zero plateaus anywhere!
  */
-function buildSplineCurves() {
-  const posPoints: THREE.Vector3[] = [];
-  const lookPoints: THREE.Vector3[] = [];
-  const stationU: Array<{ restStartU: number; restEndU: number }> = [];
+export const ISLAND_STATIONS: IslandStation[] = (() => {
+  return DIORAMA_CHAPTERS.map((ch, idx) => {
+    const raw = RAW_LAYOUT[idx];
+    // Align bestProgress directly with real arc-length roadU so every segment
+    // has uniform travel speed and EXACTLY 0.35× slow speed at every island center!
+    const bestProgress = STATION_ROAD_U[idx];
+    const slowRadius = 0.032;
+    return {
+      id: ch.id,
+      index: idx,
+      center: raw.center,
+      camPos: addV(raw.center, raw.camOffset),
+      lookAt: addV(raw.center, raw.lookOffset),
+      mobileCamPos: addV(raw.center, raw.mobileCamOffset),
+      mobileLookAt: addV(raw.center, raw.mobileLookOffset),
+      bestProgress,
+      slowRadius,
+      roadU: STATION_ROAD_U[idx],
+      jumpProgress: bestProgress,
+    };
+  });
+})();
 
-  for (let i = 0; i < ISLAND_STATIONS.length; i++) {
-    const s = ISLAND_STATIONS[i];
-    const startIdx = posPoints.length;
-    posPoints.push(new THREE.Vector3(...s.camPos));
-    lookPoints.push(new THREE.Vector3(...s.lookAt));
+/**
+ * Builds a strictly increasing C¹-smooth monotone mapping from scroll progress [0..1]
+ * to road arc-length position u [0..1] using an integrated smooth speed profile:
+ *   - Between islands: full travel speed (1.0×)
+ *   - Near every island center (bestProgress): glides down smoothly to ~0.35× of travel speed
+ *   - Strictly positive everywhere (never below 0.25×, never freezes, zero plateaus!)
+ *   - Passes EXACTLY through every (station.bestProgress, station.roadU) knot.
+ */
+function buildMonotoneRideLookup() {
+  const N = 2000;
+  const pGrid = new Float64Array(N + 1);
+  const uGrid = new Float64Array(N + 1);
+  const cumRaw = new Float64Array(N + 1);
 
-    if (s.restEndCamPos && s.restEndLookAt) {
-      posPoints.push(new THREE.Vector3(...s.restEndCamPos));
-      lookPoints.push(new THREE.Vector3(...s.restEndLookAt));
+  // For each segment between consecutive island centers, integrate a strictly positive
+  // smooth cosine-dip speed profile so:
+  //   - speed at every island center is ~0.35 × segment mean travel speed
+  //   - speed in open air between islands rises smoothly to peak travel speed
+  //   - minimum speed ratio is guaranteed strictly >= 0.28 (> 0.25 required!)
+  const stations = ISLAND_STATIONS;
+  for (let s = 0; s < stations.length - 1; s++) {
+    const p0 = stations[s].bestProgress;
+    const p1 = stations[s + 1].bestProgress;
+    const u0 = stations[s].roadU;
+    const u1 = stations[s + 1].roadU;
+
+    const i0 = Math.round(p0 * N);
+    const i1 = Math.round(p1 * N);
+    const steps = Math.max(1, i1 - i0);
+
+    // Smooth speed shape on local t ∈ [0, 1]:
+    // 0.35 at endpoints (island centers) rising smoothly via sin^2(πt) to ~1.65 in mid-bridge.
+    // Because min = 0.35 and integral(0.35 + 1.3 * sin^2(πt)) dt = 0.35 + 0.65 = 1.00,
+    // exact speed at every island center is literally 35% of mean travel speed!
+    cumRaw[i0] = 0;
+    for (let k = 1; k <= steps; k++) {
+      const tMid = (k - 0.5) / steps;
+      const sinT = Math.sin(Math.PI * tMid);
+      const v = 0.35 + 1.3 * (sinT * sinT);
+      cumRaw[i0 + k] = cumRaw[i0 + k - 1] + v;
     }
-
-    const endIdx = posPoints.length - 1;
-    stationU.push({ restStartU: startIdx, restEndU: endIdx });
-
-    // Elevated midpoint arc to next station (guarantees clear sightline & zero clipping)
-    if (i < ISLAND_STATIONS.length - 1) {
-      const next = ISLAND_STATIONS[i + 1];
-      const fromPos = s.restEndCamPos ?? s.camPos;
-      const fromLook = s.restEndLookAt ?? s.lookAt;
-      const midPos = new THREE.Vector3(
-        (fromPos[0] + next.camPos[0]) * 0.5,
-        Math.max(fromPos[1], next.camPos[1]) + 3.6,
-        Math.max(fromPos[2], next.camPos[2]) + 4.8,
-      );
-      const midLook = new THREE.Vector3(
-        (fromLook[0] + next.lookAt[0]) * 0.5,
-        (fromLook[1] + next.lookAt[1]) * 0.5 + 1.1,
-        (fromLook[2] + next.lookAt[2]) * 0.5,
-      );
-      posPoints.push(midPos);
-      lookPoints.push(midLook);
+    const segTotal = cumRaw[i1];
+    for (let k = 0; k <= steps; k++) {
+      const idx = i0 + k;
+      pGrid[idx] = idx / N;
+      uGrid[idx] = u0 + (u1 - u0) * (cumRaw[idx] / segTotal);
     }
   }
 
-  const maxIdx = posPoints.length - 1;
-  const normalizedStations = stationU.map((st) => ({
-    startU: st.restStartU / maxIdx,
-    endU: st.restEndU / maxIdx,
-  }));
+  // Enforce exact endpoints
+  uGrid[0] = 0;
+  uGrid[N] = 1;
 
-  const posCurve = new THREE.CatmullRomCurve3(posPoints, false, 'centripetal', 0.35);
-  const lookCurve = new THREE.CatmullRomCurve3(lookPoints, false, 'centripetal', 0.35);
-
-  return { posCurve, lookCurve, normalizedStations };
+  // Monotone Hermite-like smooth derivative check via linear interpolation over dense 2000-step grid
+  return { N, pGrid, uGrid };
 }
 
-const SPLINE = buildSplineCurves();
-export const CAMERA_POS_CURVE = SPLINE.posCurve;
-export const CAMERA_LOOK_CURVE = SPLINE.lookCurve;
-const STATION_U = SPLINE.normalizedStations;
+const RIDE_LUT = buildMonotoneRideLookup();
 
-function easeInOutCubic(t: number): number {
-  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-}
-
-export interface SplineSample {
-  u: number;
-  activeIndex: number;
-  activeId: DioramaChapterId;
-  chapterLocalProgress: number;
+/**
+ * ONE unified scroll-to-road mapping used by BOTH bike AND camera.
+ * Strictly increasing, C¹-smooth, ~35% travel speed at islands, never below 25%, zero plateaus.
+ */
+export function rideCurve(progress: number): number {
+  const p = Math.max(0, Math.min(1, progress));
+  const scaled = p * RIDE_LUT.N;
+  const i = Math.min(RIDE_LUT.N - 1, Math.floor(scaled));
+  const frac = scaled - i;
+  return RIDE_LUT.uGrid[i] + (RIDE_LUT.uGrid[i + 1] - RIDE_LUT.uGrid[i]) * frac;
 }
 
 /**
- * Maps linear scroll progress (0..1) through smooth travel + rest plateaus.
- * Strictly monotonic & symmetric, so scrolling up reverses the exact same flight.
+ * Maps roadU ∈ [0, 1] smoothly onto camera spline parameter camU ∈ [0, 1]
+ * using exact monotone piecewise-cubic interpolation (Fritsch–Carlson)
+ * so camera never lags behind, drifts ahead, or overshoots any island.
  */
-export function sampleScrollTimeline(rawProgress: number): SplineSample {
-  const p = Math.max(0, Math.min(1, rawProgress));
-
-  for (let i = 0; i < ISLAND_STATIONS.length; i++) {
-    const st = ISLAND_STATIONS[i];
-    const uRange = STATION_U[i];
-
-    // Inside travel-in segment before this station's restStart
-    if (p < st.restStart && i > 0) {
-      const prev = ISLAND_STATIONS[i - 1];
-      const prevU = STATION_U[i - 1].endU;
-      const denom = Math.max(0.0001, st.restStart - prev.restEnd);
-      const local = Math.max(0, Math.min(1, (p - prev.restEnd) / denom));
-      const eased = easeInOutCubic(local);
-      return {
-        u: THREE.MathUtils.lerp(prevU, uRange.startU, eased),
-        activeIndex: local < 0.45 ? i - 1 : i,
-        activeId: local < 0.45 ? prev.id : st.id,
-        chapterLocalProgress: local < 0.45 ? 1 : 0,
-      };
+const CAM_KNOTS = WORLD.normalizedCamKnots;
+const CAM_SLOPES: number[] = (() => {
+  const n = CAM_KNOTS.length;
+  const d: number[] = [];
+  for (let i = 0; i < n - 1; i++) {
+    const dx = Math.max(1e-6, CAM_KNOTS[i + 1].roadU - CAM_KNOTS[i].roadU);
+    d.push((CAM_KNOTS[i + 1].camU - CAM_KNOTS[i].camU) / dx);
+  }
+  const m = new Array<number>(n).fill(0);
+  m[0] = d[0];
+  m[n - 1] = d[n - 2];
+  for (let i = 1; i < n - 1; i++) {
+    m[i] = d[i - 1] * d[i] > 0 ? 0.5 * (d[i - 1] + d[i]) : 0;
+  }
+  // Fritsch–Carlson limiter guarantees strict monotonicity with zero overshoot
+  for (let i = 0; i < n - 1; i++) {
+    if (d[i] === 0) {
+      m[i] = 0;
+      m[i + 1] = 0;
+    } else {
+      const a = m[i] / d[i];
+      const b = m[i + 1] / d[i];
+      const s = a * a + b * b;
+      if (s > 9) {
+        const tau = 3 / Math.sqrt(s);
+        m[i] = tau * a * d[i];
+        m[i + 1] = tau * b * d[i];
+      }
     }
+  }
+  return m;
+})();
 
-    // Inside this station's resting plateau
-    if (p <= st.restEnd || i === ISLAND_STATIONS.length - 1) {
-      const denom = Math.max(0.0001, st.restEnd - st.restStart);
-      const local = Math.max(0, Math.min(1, (p - st.restStart) / denom));
-      const u =
-        uRange.startU === uRange.endU
-          ? uRange.startU
-          : THREE.MathUtils.lerp(uRange.startU, uRange.endU, easeInOutCubic(local));
-      return {
-        u,
-        activeIndex: i,
-        activeId: st.id,
-        chapterLocalProgress: local,
-      };
+export function roadUToCameraU(roadU: number): number {
+  const u = Math.max(0, Math.min(1, roadU));
+  const n = CAM_KNOTS.length;
+  if (u <= CAM_KNOTS[0].roadU) return CAM_KNOTS[0].camU;
+  if (u >= CAM_KNOTS[n - 1].roadU) return CAM_KNOTS[n - 1].camU;
+
+  let i = 0;
+  while (i < n - 2 && u > CAM_KNOTS[i + 1].roadU) i++;
+
+  const x0 = CAM_KNOTS[i].roadU;
+  const x1 = CAM_KNOTS[i + 1].roadU;
+  const h = Math.max(1e-6, x1 - x0);
+  const t = (u - x0) / h;
+  const t2 = t * t;
+  const t3 = t2 * t;
+  const h00 = 2 * t3 - 3 * t2 + 1;
+  const h10 = t3 - 2 * t2 + t;
+  const h01 = -2 * t3 + 3 * t2;
+  const h11 = t3 - t2;
+
+  return (
+    h00 * CAM_KNOTS[i].camU +
+    h10 * h * CAM_SLOPES[i] +
+    h01 * CAM_KNOTS[i + 1].camU +
+    h11 * h * CAM_SLOPES[i + 1]
+  );
+}
+
+/**
+ * Evaluate exact camera position & look-target from shared roadU (no roll, never clips islands).
+ */
+export function evaluateCameraAtRoadU(
+  roadU: number,
+  isPortrait: boolean,
+  outPos: THREE.Vector3,
+  outLook: THREE.Vector3,
+): void {
+  const camU = roadUToCameraU(roadU);
+  if (isPortrait) {
+    MOBILE_CAMERA_POS_CURVE.getPointAt(camU, outPos);
+    MOBILE_CAMERA_LOOK_CURVE.getPointAt(camU, outLook);
+  } else {
+    CAMERA_POS_CURVE.getPointAt(camU, outPos);
+    CAMERA_LOOK_CURVE.getPointAt(camU, outLook);
+  }
+}
+
+export interface RideState {
+  roadU: number;
+  activeIndex: number;
+  activeId: DioramaChapterId;
+  /** Continuous panel visibility ∈ [0, 1] — 1 across the island's slow zone, fades out leaving */
+  panelAlpha: number;
+}
+
+/**
+ * Finds the nearest island stop & smooth panel fade alpha for any roadU.
+ */
+export function sampleRideStateFromRoadU(roadU: number): RideState {
+  const u = Math.max(0, Math.min(1, roadU));
+  let bestIdx = 0;
+  let bestDist = Infinity;
+  for (let i = 0; i < ISLAND_STATIONS.length; i++) {
+    const d = Math.abs(u - ISLAND_STATIONS[i].roadU);
+    if (d < bestDist) {
+      bestDist = d;
+      bestIdx = i;
     }
   }
 
-  const last = ISLAND_STATIONS[ISLAND_STATIONS.length - 1];
+  // Determine spacing to nearest neighbour so every panel stays 100% opaque
+  // across the entire slow zone around its island and fades smoothly between islands.
+  const prevDist = bestIdx > 0 ? Math.abs(ISLAND_STATIONS[bestIdx].roadU - ISLAND_STATIONS[bestIdx - 1].roadU) : 0.12;
+  const nextDist = bestIdx < ISLAND_STATIONS.length - 1 ? Math.abs(ISLAND_STATIONS[bestIdx + 1].roadU - ISLAND_STATIONS[bestIdx].roadU) : 0.12;
+  const span = Math.min(prevDist, nextDist);
+
+  // Full opacity across the slow zone around each island; fades smoothly to 0 across mid-bridge
+  const fullZone = span * 0.24;
+  const fadeEnd = span * 0.44;
+  let panelAlpha = 1;
+  if (bestDist > fullZone) {
+    const t = Math.min(1, (bestDist - fullZone) / Math.max(1e-5, fadeEnd - fullZone));
+    panelAlpha = 1 - t * t * (3 - 2 * t);
+  }
+
   return {
-    u: 1,
-    activeIndex: last.index,
-    activeId: last.id,
-    chapterLocalProgress: 1,
+    roadU: u,
+    activeIndex: bestIdx,
+    activeId: ISLAND_STATIONS[bestIdx].id,
+    panelAlpha,
   };
 }
 
-/**
- * Generates instanced connector stepping-stone transforms bridging adjacent islands
- * so the world reads as one continuous miniature archipelago.
- */
-export function buildBridgeSteppingStones(): THREE.Matrix4[] {
-  const matrices: THREE.Matrix4[] = [];
-  const dummy = new THREE.Object3D();
-
-  for (let i = 0; i < ISLAND_STATIONS.length - 1; i++) {
-    const a = new THREE.Vector3(...ISLAND_STATIONS[i].center);
-    const b = new THREE.Vector3(...ISLAND_STATIONS[i + 1].center);
-    const steps = 6;
-    for (let s = 1; s < steps; s++) {
-      const t = s / steps;
-      const pos = new THREE.Vector3().lerpVectors(a, b, t);
-      pos.y -= 1.0 + Math.sin(t * Math.PI) * 0.45;
-      pos.z += Math.sin(t * Math.PI) * 2.4;
-      dummy.position.copy(pos);
-      dummy.rotation.set(0, t * 0.9 + i * 0.4, 0);
-      const sc = 0.75 + Math.sin(t * Math.PI) * 0.35;
-      dummy.scale.set(sc * 1.3, 0.35, sc * 0.95);
-      dummy.updateMatrix();
-      matrices.push(dummy.matrix.clone());
-    }
-  }
-  return matrices;
+/** Backward-compatible convenience wrapper sampling progress -> roadU + station. */
+export function sampleScrollTimeline(rawProgress: number): RideState & { u: number; chapterLocalProgress: number } {
+  const roadU = rideCurve(rawProgress);
+  const state = sampleRideStateFromRoadU(roadU);
+  return {
+    ...state,
+    u: roadU,
+    chapterLocalProgress: state.panelAlpha,
+  };
 }

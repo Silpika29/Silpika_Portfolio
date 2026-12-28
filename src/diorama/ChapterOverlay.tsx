@@ -4,6 +4,7 @@ import { type DioramaChapter, VERIFIED_PROJECTS } from './chapters';
 interface ChapterHudProps {
   chapter: DioramaChapter;
   visible: boolean;
+  panelWrapRef: React.RefObject<HTMLDivElement | null>;
   onOpenReadMore: (chapter: DioramaChapter) => void;
   onOpenNarlActivity: () => void;
   onOpenMineGame: () => void;
@@ -14,12 +15,13 @@ interface ChapterHudProps {
 
 /**
  * Fixed real-HTML chapter HUD.
- * Desktop (1280px): left 35% column leaving the right 65% unobstructed for the diorama.
- * Phone (375px): diorama on top 55%, text sits cleanly below above the bottom rail.
+ * Continuous opacity/transform fade is tied directly to road progress via panelWrapRef
+ * (zero React re-renders per frame); buttons stay clickable throughout the slow zone.
  */
 export function ChapterHud({
   chapter,
   visible,
+  panelWrapRef,
   onOpenReadMore,
   onOpenNarlActivity,
   onOpenMineGame,
@@ -35,19 +37,17 @@ export function ChapterHud({
   return (
     <div
       aria-live="polite"
-      className={`fixed top-14 inset-x-0 bottom-16 z-[30] pointer-events-none flex flex-col justify-end md:justify-center px-5 sm:px-9 lg:px-12 pb-3 md:pb-4 transition-opacity duration-300 ${
+      className={`fixed top-14 inset-x-0 bottom-16 z-[30] pointer-events-none flex flex-col justify-end md:justify-center px-5 sm:px-9 lg:px-12 pb-3 md:pb-4 transition-opacity duration-200 ${
         visible ? 'opacity-100' : 'opacity-0'
       }`}
     >
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={chapter.id}
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -10 }}
-          transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
-          className="w-full md:max-w-[35%] lg:max-w-[440px] flex flex-col gap-2.5 sm:gap-3.5"
-        >
+      <div
+        ref={panelWrapRef}
+        data-chapter-hud-panel
+        data-clickable="true"
+        style={{ opacity: 1, willChange: 'opacity, transform' }}
+        className="w-full md:max-w-[35%] lg:max-w-[440px] flex flex-col gap-2.5 sm:gap-3.5 [&[data-clickable=false]_button]:pointer-events-none [&[data-clickable=false]_a]:pointer-events-none"
+      >
           {isProjects ? (
             <>
               <div>
@@ -211,8 +211,7 @@ export function ChapterHud({
               </div>
             </>
           )}
-        </motion.div>
-      </AnimatePresence>
+      </div>
     </div>
   );
 }
