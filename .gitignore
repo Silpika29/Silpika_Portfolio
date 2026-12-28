@@ -6,7 +6,13 @@ dist-ssr
 .env
 .env.*
 !.env.example
-*[Rr]esume*.pdf
-public/resume.pdf
+# Keep local planning notes, review screenshots, and non-public PDFs out of GitHub
+DIORAMA.md
+PLAN*.md
+*-spec.md
+*-prompt*.md
+remaining-work.md
+review/
 *.pdf
+!public/resume.pdf
 
