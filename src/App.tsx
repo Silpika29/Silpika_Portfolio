@@ -6,6 +6,7 @@ import Lenis from 'lenis';
 import { SITE_CONTENT, type ChapterMeta } from './content';
 import { ChapterShell } from './components/ChapterShell';
 import { CustomCursor } from './components/CustomCursor';
+import { IntroAudioEngine } from './components/introAudio';
 import { LaunchpadHero } from './components/LaunchpadHero';
 import { SatelliteProgress } from './components/SatelliteProgress';
 import { ScrollKatanaIntro } from './components/ScrollKatanaIntro';
@@ -84,6 +85,10 @@ function SectionFallback({
 export function App() {
   const prefersReducedMotion = usePrefersReducedMotion();
   const [activeIndex, setActiveIndex] = useState(0);
+  const [soundChoice, setSoundChoice] = useState<'pending' | 'sound' | 'silent'>(() =>
+    prefersReducedMotion ? 'silent' : 'pending',
+  );
+  const [isMuted, setIsMuted] = useState(true);
 
   useMobileComicPopIn(prefersReducedMotion);
 
@@ -92,6 +97,41 @@ export function App() {
   const markerRef = useRef<HTMLDivElement | null>(null);
   const fillRef = useRef<HTMLDivElement | null>(null);
   const skipIntroRef = useRef<(() => void) | null>(null);
+  const audioRef = useRef<IntroAudioEngine | null>(null);
+
+  useEffect(() => {
+    if (prefersReducedMotion) return;
+    const engine = new IntroAudioEngine();
+    audioRef.current = engine;
+
+    const onVisibility = () => engine.handleVisibilityChange(document.hidden);
+    document.addEventListener('visibilitychange', onVisibility);
+
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      engine.destroy();
+      audioRef.current = null;
+    };
+  }, [prefersReducedMotion]);
+
+  const handleChooseSound = useCallback((withSound: boolean) => {
+    setSoundChoice(withSound ? 'sound' : 'silent');
+    setIsMuted(!withSound);
+    if (withSound) {
+      audioRef.current?.start();
+    } else {
+      audioRef.current?.setMuted(true);
+    }
+  }, []);
+
+  const handleToggleMute = useCallback(() => {
+    setSoundChoice((prev) => (prev === 'pending' ? (isMuted ? 'sound' : 'silent') : prev));
+    setIsMuted((prev) => {
+      const next = !prev;
+      audioRef.current?.setMuted(next);
+      return next;
+    });
+  }, [isMuted]);
 
   const handleRegisterSkip = useCallback((fn: () => void) => {
     skipIntroRef.current = fn;
@@ -203,6 +243,9 @@ export function App() {
 
   const handleJumpToChapter = useCallback(
     (chapterId: string) => {
+      // Stop intro sound cleanly whenever jumping past the intro
+      audioRef.current?.stopAndFade(0.35);
+
       // Jumping to the Hero jumps PAST the scroll-controlled intro straight to p=1.0
       if (chapterId === 'launchpad' && !prefersReducedMotion && skipIntroRef.current) {
         if (lenisRef.current) lenisRef.current.stop();
@@ -257,7 +300,7 @@ export function App() {
           </span>
         </button>
 
-        <nav aria-label="Primary navigation" className="flex items-center gap-3 sm:gap-6 shrink-0">
+        <nav aria-label="Primary navigation" className="flex items-center gap-2.5 sm:gap-5 shrink-0">
           <button
             type="button"
             data-cursor="projects"
@@ -282,6 +325,29 @@ export function App() {
           >
             Contact
           </button>
+          {!prefersReducedMotion && (
+            <button
+              type="button"
+              data-sound-toggle
+              aria-label={isMuted ? 'Unmute intro sound' : 'Mute intro sound'}
+              aria-pressed={!isMuted}
+              title={isMuted ? 'Sound off' : 'Sound on'}
+              onClick={handleToggleMute}
+              className="inline-flex items-center justify-center w-8 h-8 border border-[#EFE6D2]/32 hover:border-[#F7C843] bg-[#15110F] text-[#EFE6D2] hover:text-[#F7C843] cursor-pointer transition-colors shrink-0"
+            >
+              {isMuted ? (
+                <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4" aria-hidden="true">
+                  <path d="M11 5L6 9H3v6h3l5 4V5z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+                  <path d="M22 9l-6 6M16 9l6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                </svg>
+              ) : (
+                <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4 text-[#F7C843]" aria-hidden="true">
+                  <path d="M11 5L6 9H3v6h3l5 4V5z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+                  <path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9.5 9.5 0 0 1 0 14" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                </svg>
+              )}
+            </button>
+          )}
         </nav>
       </header>
 
@@ -303,6 +369,9 @@ export function App() {
               <ScrollKatanaIntro
                 key={chapter.id}
                 prefersReducedMotion={prefersReducedMotion}
+                audioRef={audioRef}
+                soundChoice={soundChoice}
+                onChooseSound={handleChooseSound}
                 onRegisterSkip={handleRegisterSkip}
               >
                 {(flyProgress, nameOpacity) => (

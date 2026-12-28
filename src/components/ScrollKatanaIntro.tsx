@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import type { IntroAudioEngine } from './introAudio';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -24,6 +25,9 @@ const COLORS = {
 
 interface ScrollKatanaIntroProps {
   prefersReducedMotion: boolean;
+  audioRef: React.MutableRefObject<IntroAudioEngine | null>;
+  soundChoice: 'pending' | 'sound' | 'silent';
+  onChooseSound: (withSound: boolean) => void;
   children: (flyProgress: number, nameOpacity: number) => React.ReactNode;
   onRegisterSkip?: (fn: () => void) => void;
 }
@@ -501,6 +505,9 @@ function CinematicKatanaSvg({
  */
 export function ScrollKatanaIntro({
   prefersReducedMotion,
+  audioRef,
+  soundChoice,
+  onChooseSound,
   children,
   onRegisterSkip,
 }: ScrollKatanaIntroProps) {
@@ -524,12 +531,13 @@ export function ScrollKatanaIntro({
   const [useFallback, setUseFallback] = useState(false);
 
   const skipIntro = useCallback(() => {
+    audioRef.current?.stopAndFade(0.35);
     const st = scrollTriggerRef.current;
     if (st) {
       window.scrollTo({ top: st.end, behavior: 'auto' });
       ScrollTrigger.update();
     }
-  }, []);
+  }, [audioRef]);
 
   useEffect(() => {
     onRegisterSkip?.(skipIntro);
@@ -559,6 +567,7 @@ export function ScrollKatanaIntro({
       onUpdate: (self) => {
         progressRef.current = self.progress;
         setP(self.progress);
+        audioRef.current?.update(self.progress);
       },
     });
     scrollTriggerRef.current = st;
@@ -718,9 +727,12 @@ export function ScrollKatanaIntro({
         fpsStart = now;
       }
 
+      // Pause rendering when stage is off screen
       if (!inViewRef.current) return;
 
       const prog = progressRef.current;
+      // Keep audio velocity decay updated even when scrolling stops
+      audioRef.current?.update(prog);
       const w = window.innerWidth;
       const h = window.innerHeight;
       const phone = w < 640;
@@ -1012,8 +1024,8 @@ export function ScrollKatanaIntro({
           aria-hidden="true"
         />
 
-        {/* Scene 1 minimal "scroll" hint (no sword, no name) */}
-        {scrollHintOpacity > 0.02 && (
+        {/* Scene 1 minimal "scroll" hint (only after user chooses sound/silent) */}
+        {soundChoice !== 'pending' && scrollHintOpacity > 0.02 && (
           <div
             className="pointer-events-none absolute bottom-20 left-1/2 -translate-x-1/2 z-[28] flex flex-col items-center gap-1.5"
             style={{ opacity: scrollHintOpacity }}
@@ -1025,6 +1037,30 @@ export function ScrollKatanaIntro({
             <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4 text-[#F7C843]">
               <path d="M12 4v14M7 13l5 5 5-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
+          </div>
+        )}
+
+        {/* Start screen sound choice (only before entering, never changes the underlying art) */}
+        {soundChoice === 'pending' && p < 0.85 && (
+          <div
+            data-sound-choice
+            className="absolute inset-x-0 bottom-28 sm:bottom-32 z-[40] flex flex-wrap items-center justify-center gap-3 px-5"
+          >
+            <button
+              type="button"
+              onClick={() => onChooseSound(true)}
+              className="poster-btn-primary text-[14px] px-5 py-3"
+            >
+              Enter with sound
+            </button>
+            <button
+              type="button"
+              onClick={() => onChooseSound(false)}
+              className="poster-btn-secondary text-[14px] px-5 py-3"
+              style={{ backgroundColor: 'rgba(8, 7, 6, 0.86)' }}
+            >
+              Enter silently
+            </button>
           </div>
         )}
 
