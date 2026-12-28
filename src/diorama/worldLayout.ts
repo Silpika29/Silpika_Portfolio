@@ -39,9 +39,9 @@ const RAW_LAYOUT: Array<{
   {
     id: 'narl',
     center: [24, 1.8, -6],
-    // Place radar station diorama cleanly in the right 65% of the desktop screen
-    camOffset: [-3.4, 4.7, 15.6],
-    lookOffset: [-2.7, 1.35, -0.2],
+    // Pull back slightly so the upward signal rings + orbiting satellite sit clearly in frame
+    camOffset: [-3.8, 5.4, 18.2],
+    lookOffset: [-3.0, 2.35, -0.2],
   },
   {
     id: 'ba',

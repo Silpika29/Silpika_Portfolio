@@ -63,6 +63,7 @@ export function App() {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const introWrapRef = useRef<HTMLDivElement | null>(null);
   const progressFillRef = useRef<HTMLDivElement | null>(null);
+  const bikeTagRef = useRef<HTMLDivElement | null>(null);
   const lenisRef = useRef<Lenis | null>(null);
   const skipIntroRef = useRef<(() => void) | null>(null);
   const audioRef = useRef<IntroAudioEngine | null>(null);
@@ -262,13 +263,28 @@ export function App() {
           <Suspense fallback={null}>
             <DioramaCanvas
               scrollStateRef={scrollStateRef}
+              bikeTagRef={bikeTagRef}
               activeIndex={activeIndex}
               onActiveChapterChange={handleActiveChapterChange}
               isHidden={isHidden || narlModalOpen || mineGameOpen || mineCaseStudyOpen || rythuGameOpen || rythuCaseStudyOpen}
+              isModalOpen={narlModalOpen || mineGameOpen || mineCaseStudyOpen || rythuGameOpen || rythuCaseStudyOpen}
               isMobile={isMobile}
               onContextLost={handleContextLost}
             />
           </Suspense>
+
+          {/* Small real-HTML name tag following the green sports bike (strictly below headings/buttons/panels) */}
+          {!inIntro && (
+            <div
+              ref={bikeTagRef}
+              data-bike-tag
+              aria-hidden="true"
+              style={{ opacity: 0, transition: 'opacity 140ms ease' }}
+              className="fixed top-0 left-0 z-[18] pointer-events-none select-none px-2 py-0.5 bg-[#15110F]/90 border border-[#46C93A]/90 text-[#EFE6D2] poster-body text-[12px] leading-tight font-bold tracking-wide whitespace-nowrap"
+            >
+              Silpika
+            </div>
+          )}
 
           {/* Subtle archival grain above canvas, below HTML text */}
           <div className="paper-grain" aria-hidden="true" />

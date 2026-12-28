@@ -1,0 +1,248 @@
+{
+  "desktop": {
+    "consoleErrors": [],
+    "pageErrors": [],
+    "overflow": false,
+    "points": {
+      "between-home-narl": {
+        "fps": 3,
+        "drawCalls": 140,
+        "triangles": 47408,
+        "geometries": 46,
+        "activeChapter": "home",
+        "activeIndex": 0,
+        "mountedChapters": [
+          "home",
+          "narl"
+        ],
+        "scrollProgress": 0.088,
+        "splineU": 0.0036,
+        "cameraPos": [
+          -2.73,
+          5.85,
+          19.08
+        ],
+        "cameraLook": [
+          -2.54,
+          2.1,
+          -0.63
+        ]
+      },
+      "between-narl-ba": {
+        "fps": 2,
+        "drawCalls": 185,
+        "triangles": 52654,
+        "geometries": 59,
+        "activeChapter": "narl",
+        "activeIndex": 1,
+        "mountedChapters": [
+          "home",
+          "narl",
+          "ba"
+        ],
+        "scrollProgress": 0.195,
+        "splineU": 0.1128,
+        "cameraPos": [
+          18.21,
+          8.32,
+          14.69
+        ],
+        "cameraLook": [
+          17.12,
+          3.96,
+          -5.3
+        ]
+      },
+      "between-ba-mine": {
+        "fps": 2,
+        "drawCalls": 116,
+        "triangles": 14434,
+        "geometries": 26,
+        "activeChapter": "projects",
+        "activeIndex": 3,
+        "mountedChapters": [
+          "ba",
+          "projects",
+          "rythuvani"
+        ],
+        "scrollProgress": 0.295,
+        "splineU": 0.2568,
+        "cameraPos": [
+          60.94,
+          6.68,
+          -4.23
+        ],
+        "cameraLook": [
+          60.67,
+          3.97,
+          -21.16
+        ]
+      },
+      "narl": {
+        "fps": 12,
+        "drawCalls": 128,
+        "triangles": 18762,
+        "geometries": 32,
+        "activeChapter": "narl",
+        "activeIndex": 1,
+        "mountedChapters": [
+          "home",
+          "narl",
+          "ba"
+        ],
+        "scrollProgress": 0.1477,
+        "splineU": 0.1068,
+        "cameraPos": [
+          22.22,
+          7.05,
+          12.38
+        ],
+        "cameraLook": [
+          22.14,
+          4.15,
+          -6.53
+        ]
+      }
+    }
+  },
+  "mobile": {
+    "consoleErrors": [],
+    "pageErrors": [],
+    "overflow": false,
+    "points": {
+      "between-home-narl": {
+        "fps": 10,
+        "drawCalls": 134,
+        "triangles": 25102,
+        "geometries": 42,
+        "activeChapter": "home",
+        "activeIndex": 0,
+        "mountedChapters": [
+          "home",
+          "narl"
+        ],
+        "scrollProgress": 0.088,
+        "splineU": 0.005,
+        "cameraPos": [
+          0,
+          11.91,
+          36.32
+        ],
+        "cameraLook": [
+          0,
+          -2.15,
+          -0.77
+        ]
+      },
+      "between-narl-ba": {
+        "fps": 9,
+        "drawCalls": 120,
+        "triangles": 14308,
+        "geometries": 59,
+        "activeChapter": "narl",
+        "activeIndex": 1,
+        "mountedChapters": [
+          "home",
+          "narl",
+          "ba"
+        ],
+        "scrollProgress": 0.195,
+        "splineU": 0.1364,
+        "cameraPos": [
+          23.97,
+          16.19,
+          30.43
+        ],
+        "cameraLook": [
+          23.97,
+          1.69,
+          -8.17
+        ]
+      },
+      "between-ba-mine": {
+        "fps": 11,
+        "drawCalls": 104,
+        "triangles": 10452,
+        "geometries": 25,
+        "activeChapter": "projects",
+        "activeIndex": 3,
+        "mountedChapters": [
+          "ba",
+          "projects",
+          "rythuvani"
+        ],
+        "scrollProgress": 0.295,
+        "splineU": 0.2716,
+        "cameraPos": [
+          65.97,
+          13.56,
+          4.85
+        ],
+        "cameraLook": [
+          65.97,
+          1.45,
+          -19.32
+        ]
+      },
+      "narl": {
+        "fps": 9,
+        "drawCalls": 120,
+        "triangles": 14308,
+        "geometries": 30,
+        "activeChapter": "narl",
+        "activeIndex": 1,
+        "mountedChapters": [
+          "home",
+          "narl",
+          "ba"
+        ],
+        "scrollProgress": 0.1477,
+        "splineU": 0.1053,
+        "cameraPos": [
+          24,
+          11.55,
+          28.78
+        ],
+        "cameraLook": [
+          24,
+          1.7,
+          -6.23
+        ]
+      }
+    }
+  },
+  "doubleScrollCheck": [
+    {
+      "lap": 1,
+      "targetFrac": 0.95,
+      "activeChapter": "contact",
+      "scrollProgress": 0.95,
+      "fps": 6,
+      "drawCalls": 43
+    },
+    {
+      "lap": 1,
+      "targetFrac": 0.01,
+      "activeChapter": "home",
+      "scrollProgress": 0.01,
+      "fps": 6,
+      "drawCalls": 31
+    },
+    {
+      "lap": 2,
+      "targetFrac": 0.95,
+      "activeChapter": "contact",
+      "scrollProgress": 0.95,
+      "fps": 6,
+      "drawCalls": 31
+    },
+    {
+      "lap": 2,
+      "targetFrac": 0.01,
+      "activeChapter": "home",
+      "scrollProgress": 0.01,
+      "fps": 6,
+      "drawCalls": 31
+    }
+  ]
+}

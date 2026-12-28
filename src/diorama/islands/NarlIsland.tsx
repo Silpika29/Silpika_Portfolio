@@ -165,6 +165,8 @@ interface NarlIslandProps {
 export const NarlIsland = memo(function NarlIsland({ position, isMobile }: NarlIslandProps) {
   const dishYawRef = useRef<THREE.Group>(null);
   const ringsRef = useRef<THREE.Group>(null);
+  const satelliteOrbitRef = useRef<THREE.Group>(null);
+  const satBlinkRef = useRef<THREE.Mesh>(null);
   const tipInstRef = useRef<THREE.InstancedMesh>(null);
   const antPoleInstRef = useRef<THREE.InstancedMesh>(null);
   const antCrossInstRef = useRef<THREE.InstancedMesh>(null);
@@ -286,6 +288,9 @@ export const NarlIsland = memo(function NarlIsland({ position, isMobile }: NarlI
       metalDark: new THREE.MeshToonMaterial({ color: PALETTE.metalDark, gradientMap: ramp }),
       dishInner: new THREE.MeshToonMaterial({ color: PALETTE.cream, gradientMap: ramp, side: THREE.FrontSide }),
       dishOuter: new THREE.MeshToonMaterial({ color: '#6E746F', gradientMap: ramp, side: THREE.BackSide }),
+      satBody: new THREE.MeshToonMaterial({ color: PALETTE.gold, gradientMap: ramp }),
+      satPanel: new THREE.MeshToonMaterial({ color: PALETTE.teal, gradientMap: ramp }),
+      satBlink: new THREE.MeshBasicMaterial({ color: '#FFFFFF' }),
       beaconOn: new THREE.MeshBasicMaterial({ color: '#FFFFFF' }),
       ring: new THREE.MeshBasicMaterial({ color: PALETTE.teal, transparent: true, opacity: 0.55 }),
       bush: new THREE.MeshToonMaterial({ color: PALETTE.foliageMid, gradientMap: ramp }),
@@ -405,22 +410,44 @@ export const NarlIsland = memo(function NarlIsland({ position, isMobile }: NarlI
     const dt = Math.min(rawDelta, 0.05);
     const t = state.clock.elapsedTime;
 
-    // 1. Slow rotating parabolic dish
+    // 1. Slow rotating parabolic dish tilted toward sky
     if (dishYawRef.current) {
-      dishYawRef.current.rotation.y = Math.sin(t * 0.28) * 0.85 + t * 0.16;
+      dishYawRef.current.rotation.y = Math.sin(t * 0.25) * 0.45;
     }
 
-    // 2. Soft signal rings leaving the dish along its pointing axis
+    // 2. Orbiting satellite directly above the radar station
+    const satX = Math.cos(t * 0.45) * 1.45;
+    const satZ = Math.sin(t * 0.45) * 0.9;
+    const satY = 6.95 + Math.sin(t * 0.9) * 0.14;
+    if (satelliteOrbitRef.current) {
+      satelliteOrbitRef.current.position.set(2.35 + satX, satY, -0.35 + satZ);
+      satelliteOrbitRef.current.rotation.y = -t * 0.45;
+    }
+
+    // 3. Signal rings start at dish feed tip (y ≈ 3.7) and travel STRICTLY UPWARD to the satellite!
+    // Growing and fading; triggers a small blink on the satellite when each arrives!
+    let arrivalPulse = 0;
     if (ringsRef.current) {
       ringsRef.current.children.forEach((child, i) => {
         const mesh = child as THREE.Mesh;
-        const cycle = (t * 0.42 + i / 3) % 1;
-        mesh.position.set(0, 0.65 + cycle * 3.1, 0);
-        const sc = 0.52 + cycle * 1.45;
+        const cycle = (t * 0.48 + i / 3) % 1;
+        const rx = THREE.MathUtils.lerp(2.35, 2.35 + satX, cycle);
+        const ry = THREE.MathUtils.lerp(3.85, satY - 0.18, cycle);
+        const rz = THREE.MathUtils.lerp(-0.35, -0.35 + satZ, cycle);
+        mesh.position.set(rx, ry, rz);
+        const sc = 0.28 + cycle * 1.05;
         mesh.scale.set(sc, sc, sc);
         const mat = mesh.material as THREE.MeshBasicMaterial;
-        mat.opacity = (1 - cycle) * 0.62;
+        mat.opacity = Math.sin(cycle * Math.PI) * 0.78;
+        if (cycle > 0.88) {
+          arrivalPulse = Math.max(arrivalPulse, (cycle - 0.88) / 0.12);
+        }
       });
+    }
+    if (satBlinkRef.current) {
+      const bm = satBlinkRef.current.material as THREE.MeshBasicMaterial;
+      bm.color.set(arrivalPulse > 0.18 ? '#FFF4B8' : '#3E8C84');
+      satBlinkRef.current.scale.setScalar(0.14 + arrivalPulse * 0.12);
     }
 
     // 3. Asynchronous blinking antenna beacon tips
@@ -483,10 +510,9 @@ export const NarlIsland = memo(function NarlIsland({ position, isMobile }: NarlI
         <mesh position={[0, 1.05, 0]} scale={[1.18, 0.1, 1.18]} geometry={boxGeo} material={mats.metalDark} />
         <mesh position={[0, 1.88, 0]} scale={[0.92, 0.22, 0.92]} geometry={cylGeo} material={mats.metal} />
 
-        {/* Rotating dish gimbal assembly */}
+        {/* Rotating dish gimbal assembly — tilted UPWARD to face the sky! */}
         <group ref={dishYawRef} position={[0, 2.02, 0]}>
-          {/* Tilt dish skyward toward upper-left/front */}
-          <group rotation={[0.58, 0, -0.18]}>
+          <group rotation={[0.14, 0, -0.05]}>
             <mesh geometry={dishGeo} material={mats.dishInner} />
             <mesh geometry={dishGeo} material={mats.dishOuter} />
             <mesh geometry={dishGeo} material={inkMat} scale={[1.025, 1.025, 1.025]} />
@@ -506,17 +532,32 @@ export const NarlIsland = memo(function NarlIsland({ position, isMobile }: NarlI
             })}
             <mesh position={[0, 1.72, 0]} scale={[0.26, 0.26, 0.26]} geometry={sphereGeo} material={mats.wallTrim} />
             <mesh position={[0, 1.86, 0]} scale={[0.16, 0.16, 0.16]} geometry={sphereGeo} material={mats.beaconOn} />
-
-            {/* Soft expanding signal rings leaving the dish */}
-            <group ref={ringsRef} rotation={[Math.PI / 2, 0, 0]} position={[0, 1.65, 0]}>
-              {[0, 1, 2].map((rIdx) => (
-                <mesh key={rIdx} geometry={ringGeo} rotation={[Math.PI / 2, 0, 0]}>
-                  <meshBasicMaterial color={rIdx === 1 ? PALETTE.sun : PALETTE.teal} transparent opacity={0.5} depthWrite={false} />
-                </mesh>
-              ))}
-            </group>
           </group>
         </group>
+      </group>
+
+      {/* ============ UPWARD SIGNAL RINGS (DISH FEED -> ORBITING SATELLITE ONLY) ============ */}
+      <group ref={ringsRef} name="narl-upward-signals">
+        {[0, 1, 2].map((rIdx) => (
+          <mesh key={rIdx} geometry={ringGeo} rotation={[Math.PI / 2, 0, 0]}>
+            <meshBasicMaterial color={rIdx === 1 ? PALETTE.sun : PALETTE.teal} transparent opacity={0.62} depthWrite={false} />
+          </mesh>
+        ))}
+      </group>
+
+      {/* ============ SATELLITE WITH SOLAR PANELS ORBITING ABOVE STATION ============ */}
+      <group ref={satelliteOrbitRef} position={[2.35, 6.95, -0.35]} name="narl-satellite">
+        {/* Main octagonal gold bus */}
+        <mesh scale={[0.56, 0.42, 0.52]} geometry={boxGeo} material={mats.satBody} />
+        <lineSegments scale={[0.56, 0.42, 0.52]} geometry={boxEdges} material={edgeMat} />
+        {/* Left & Right solar panel wings */}
+        <mesh position={[-0.95, 0, 0]} scale={[1.18, 0.04, 0.44]} geometry={boxGeo} material={mats.satPanel} />
+        <lineSegments position={[-0.95, 0, 0]} scale={[1.18, 0.04, 0.44]} geometry={boxEdges} material={edgeMat} />
+        <mesh position={[0.95, 0, 0]} scale={[1.18, 0.04, 0.44]} geometry={boxGeo} material={mats.satPanel} />
+        <lineSegments position={[0.95, 0, 0]} scale={[1.18, 0.04, 0.44]} geometry={boxEdges} material={edgeMat} />
+        {/* Downward antenna & arrival blink beacon */}
+        <mesh position={[0, -0.3, 0]} scale={[0.05, 0.28, 0.05]} geometry={cylGeo} material={mats.metal} />
+        <mesh ref={satBlinkRef} position={[0, -0.46, 0]} scale={[0.16, 0.16, 0.16]} geometry={sphereGeo} material={mats.satBlink} />
       </group>
 
       {/* ============ CONTROL ROOM (OPEN FRONT CUTAWAY) ============ */}

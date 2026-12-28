@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import type { DioramaChapterId } from './chapters';
+import { ArchipelagoRoadAndRider } from './ArchipelagoRoadAndRider';
 import { GreyBlockIsland } from './GreyBlockIsland';
 import { HomeIsland } from './islands/HomeIsland';
 import { MineMindsIsland } from './islands/MineMindsIsland';
@@ -11,7 +12,6 @@ import {
   CAMERA_LOOK_CURVE,
   CAMERA_POS_CURVE,
   ISLAND_STATIONS,
-  buildBridgeSteppingStones,
   sampleScrollTimeline,
 } from './worldLayout';
 
@@ -89,32 +89,6 @@ function InstancedStarfield({ isMobile }: { isMobile: boolean }) {
   return <instancedMesh ref={meshRef} args={[geo, mat, count]} frustumCulled={false} />;
 }
 
-function InstancedBridges() {
-  const meshRef = useRef<THREE.InstancedMesh>(null);
-  const matrices = useMemo(() => buildBridgeSteppingStones(), []);
-  const geo = useMemo(() => new THREE.BoxGeometry(1, 1, 1), []);
-  const mat = useMemo(
-    () =>
-      new THREE.MeshBasicMaterial({
-        color: '#3A322C',
-      }),
-    [],
-  );
-
-  useEffect(() => {
-    const mesh = meshRef.current;
-    if (!mesh) return;
-    matrices.forEach((m, i) => mesh.setMatrixAt(i, m));
-    mesh.instanceMatrix.needsUpdate = true;
-    return () => {
-      geo.dispose();
-      mat.dispose();
-    };
-  }, [matrices, geo, mat]);
-
-  return <instancedMesh ref={meshRef} args={[geo, mat, matrices.length]} frustumCulled={false} />;
-}
-
 function SplinePathGuide() {
   const line = useMemo(() => {
     const pts = CAMERA_LOOK_CURVE.getPoints(160).map(
@@ -141,16 +115,20 @@ function SplinePathGuide() {
 
 interface SceneRigProps {
   scrollStateRef: React.MutableRefObject<ScrollStateRef>;
+  bikeTagRef: React.RefObject<HTMLDivElement | null>;
   activeIndex: number;
   onActiveChapterChange: (index: number, id: DioramaChapterId) => void;
   isMobile: boolean;
+  isModalOpen: boolean;
 }
 
 function SceneRig({
   scrollStateRef,
+  bikeTagRef,
   activeIndex,
   onActiveChapterChange,
   isMobile,
+  isModalOpen,
 }: SceneRigProps) {
   const { camera, gl, size } = useThree();
   const smoothedURef = useRef(0);
@@ -205,10 +183,15 @@ function SceneRig({
     const aspect = size.width / Math.max(1, size.height);
     const station = ISLAND_STATIONS[sample.activeIndex];
     if (aspect < 0.9) {
-      if (station && (station.id === 'home' || station.id === 'narl')) {
+      if (station && station.id === 'home') {
         targetLook.x = station.center[0];
         targetLook.y = station.center[1] + 0.1;
         targetPos.x = station.center[0];
+      } else if (station && station.id === 'narl') {
+        targetLook.x = station.center[0];
+        targetLook.y = station.center[1] + 2.15;
+        targetPos.x = station.center[0];
+        targetPos.z = station.center[2] + 18.8;
       } else if (station && station.id === 'projects') {
         targetLook.x = station.center[0] - 12.0;
         targetLook.y = station.center[1] + 2.1;
@@ -301,7 +284,12 @@ function SceneRig({
       <directionalLight position={[-14, 14, -18]} intensity={0.95} color="#5BB0A6" />
 
       <InstancedStarfield isMobile={isMobile} />
-      <InstancedBridges />
+      <ArchipelagoRoadAndRider
+        scrollStateRef={scrollStateRef}
+        bikeTagRef={bikeTagRef}
+        isMobile={isMobile}
+        isModalOpen={isModalOpen}
+      />
       <SplinePathGuide />
 
       {/* Only mount active chapter + immediate neighbours */}
@@ -364,18 +352,22 @@ function SceneRig({
 
 interface DioramaCanvasProps {
   scrollStateRef: React.MutableRefObject<ScrollStateRef>;
+  bikeTagRef: React.RefObject<HTMLDivElement | null>;
   activeIndex: number;
   onActiveChapterChange: (index: number, id: DioramaChapterId) => void;
   isHidden: boolean;
+  isModalOpen: boolean;
   isMobile: boolean;
   onContextLost: () => void;
 }
 
 export function DioramaCanvas({
   scrollStateRef,
+  bikeTagRef,
   activeIndex,
   onActiveChapterChange,
   isHidden,
+  isModalOpen,
   isMobile,
   onContextLost,
 }: DioramaCanvasProps) {
@@ -417,9 +409,11 @@ export function DioramaCanvas({
       >
         <SceneRig
           scrollStateRef={scrollStateRef}
+          bikeTagRef={bikeTagRef}
           activeIndex={activeIndex}
           onActiveChapterChange={onActiveChapterChange}
           isMobile={isMobile}
+          isModalOpen={isModalOpen}
         />
       </Canvas>
     </div>
