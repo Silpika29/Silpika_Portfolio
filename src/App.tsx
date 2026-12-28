@@ -3,105 +3,68 @@ import { MotionConfig } from 'framer-motion';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
-import { SITE_CONTENT, type ChapterMeta } from './content';
-import { ChapterShell } from './components/ChapterShell';
-import { CustomCursor } from './components/CustomCursor';
+import { SITE_CONTENT } from './content';
 import { IntroAudioEngine } from './components/introAudio';
-import { InternshipsSection } from './components/InternshipsSection';
-import { LaunchpadHero } from './components/LaunchpadHero';
-import { SatelliteProgress } from './components/SatelliteProgress';
 import { ScrollKatanaIntro } from './components/ScrollKatanaIntro';
-import { useMobileComicPopIn } from './components/useMobileComicPopIn';
+import { ChapterHud, ReadMoreDrawer } from './diorama/ChapterOverlay';
+import {
+  DIORAMA_CHAPTERS,
+  type DioramaChapter,
+  type DioramaChapterId,
+} from './diorama/chapters';
+import { ChapterRail, NavBar } from './diorama/NavBar';
+import { QuickView } from './diorama/QuickView';
+import {
+  detectWebGLSupport,
+  useIsMobileViewport,
+  useIsTabHidden,
+  usePrefersReducedMotion,
+} from './diorama/useWebGLSupport';
+import { ISLAND_STATIONS } from './diorama/worldLayout';
+import type { ScrollStateRef } from './diorama/DioramaCanvas';
 
-const FirstSignalSection = lazy(() =>
-  import('./components/FirstSignalSection').then((m) => ({
-    default: m.FirstSignalSection,
-  })),
-);
-const ProjectsSection = lazy(() =>
-  import('./components/ProjectsSection').then((m) => ({
-    default: m.ProjectsSection,
-  })),
-);
-const OrbitSection = lazy(() =>
-  import('./components/OrbitSection').then((m) => ({ default: m.OrbitSection })),
-);
-const PayloadSection = lazy(() =>
-  import('./components/PayloadSection').then((m) => ({
-    default: m.PayloadSection,
-  })),
-);
-const OffDutySection = lazy(() =>
-  import('./components/OffDutySection').then((m) => ({
-    default: m.OffDutySection,
-  })),
-);
-const GroundStationSection = lazy(() =>
-  import('./components/GroundStationSection').then((m) => ({
-    default: m.GroundStationSection,
+const DioramaCanvas = lazy(() =>
+  import('./diorama/DioramaCanvas').then((m) => ({
+    default: m.DioramaCanvas,
   })),
 );
 
 gsap.registerPlugin(ScrollTrigger);
 
-function usePrefersReducedMotion() {
-  const [reduced, setReduced] = useState(() =>
-    typeof window !== 'undefined'
-      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      : false,
-  );
-
-  useEffect(() => {
-    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const handleChange = (event: MediaQueryListEvent) => setReduced(event.matches);
-    mediaQuery.addEventListener('change', handleChange);
-    return () => mediaQuery.removeEventListener('change', handleChange);
-  }, []);
-
-  return reduced;
-}
-
-function SectionFallback({
-  chapter,
-  index,
-}: {
-  chapter: ChapterMeta;
-  index: number;
-}) {
-  return (
-    <section
-      id={`chapter-${chapter.id}`}
-      data-chapter-id={chapter.id}
-      data-chapter-index={index}
-      aria-label={`Loading ${chapter.title}`}
-      className={`band-${chapter.id} min-h-[70vh] w-full flex items-center justify-center px-6 py-20`}
-    >
-      <p className="poster-eyebrow text-[#EFE6D2]/60 m-0">
-        Loading {chapter.title}…
-      </p>
-    </section>
-  );
-}
-
 export function App() {
   const prefersReducedMotion = usePrefersReducedMotion();
+  const isHidden = useIsTabHidden();
+  const isMobile = useIsMobileViewport();
+
+  const [webglAvailable, setWebglAvailable] = useState<boolean>(() => detectWebGLSupport());
+  const [quickViewManual, setQuickViewManual] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [activeId, setActiveId] = useState<DioramaChapterId>('home');
+  const [inIntro, setInIntro] = useState(true);
+  const [readMoreChapter, setReadMoreChapter] = useState<DioramaChapter | null>(null);
+
   const [soundChoice, setSoundChoice] = useState<'pending' | 'sound' | 'silent'>(() =>
     prefersReducedMotion ? 'silent' : 'pending',
   );
-  const [isMuted, setIsMuted] = useState(true);
 
-  useMobileComicPopIn(prefersReducedMotion);
+  const canUseDiorama = webglAvailable && !prefersReducedMotion;
+  const showQuickView = !canUseDiorama || quickViewManual;
 
-  const mainRef = useRef<HTMLElement | null>(null);
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const introWrapRef = useRef<HTMLDivElement | null>(null);
+  const progressFillRef = useRef<HTMLDivElement | null>(null);
   const lenisRef = useRef<Lenis | null>(null);
-  const markerRef = useRef<HTMLDivElement | null>(null);
-  const fillRef = useRef<HTMLDivElement | null>(null);
   const skipIntroRef = useRef<(() => void) | null>(null);
   const audioRef = useRef<IntroAudioEngine | null>(null);
+  const scrollStateRef = useRef<ScrollStateRef>({
+    rawProgress: 0,
+    activeIndex: 0,
+    activeId: 'home',
+  });
 
+  // Procedural intro audio engine (preserved from redesign)
   useEffect(() => {
-    if (prefersReducedMotion) return;
+    if (showQuickView) return;
     const engine = new IntroAudioEngine();
     audioRef.current = engine;
 
@@ -113,11 +76,10 @@ export function App() {
       engine.destroy();
       audioRef.current = null;
     };
-  }, [prefersReducedMotion]);
+  }, [showQuickView]);
 
   const handleChooseSound = useCallback((withSound: boolean) => {
     setSoundChoice(withSound ? 'sound' : 'silent');
-    setIsMuted(!withSound);
     if (withSound) {
       audioRef.current?.start();
     } else {
@@ -125,343 +87,239 @@ export function App() {
     }
   }, []);
 
-  const handleToggleMute = useCallback(() => {
-    setSoundChoice((prev) => (prev === 'pending' ? (isMuted ? 'sound' : 'silent') : prev));
-    setIsMuted((prev) => {
-      const next = !prev;
-      audioRef.current?.setMuted(next);
-      return next;
-    });
-  }, [isMuted]);
-
   const handleRegisterSkip = useCallback((fn: () => void) => {
     skipIntroRef.current = fn;
   }, []);
 
-  const visibleChapters = SITE_CONTENT.chapters.filter((ch) => {
-    if (ch.id === 'off-duty') {
-      return SITE_CONTENT.hobbies.some(
-        (h) => !h.title.trim().toUpperCase().startsWith('TODO') && h.title.trim().length > 0,
-      );
-    }
-    return true;
-  });
+  const handleActiveChapterChange = useCallback((idx: number, id: DioramaChapterId) => {
+    setActiveIndex(idx);
+    setActiveId(id);
+  }, []);
 
+  const handleContextLost = useCallback(() => {
+    setWebglAvailable(false);
+  }, []);
+
+  // Wire Lenis + GSAP ScrollTrigger scrub driving the single 3D camera spline
   useEffect(() => {
-    const markerEl = markerRef.current;
-    const fillEl = fillRef.current;
+    if (showQuickView) {
+      setInIntro(false);
+      return;
+    }
 
-    const updateProgress = (progress: number) => {
-      const clamped = Math.max(0, Math.min(1, progress));
-      if (markerEl) markerEl.style.left = `${clamped * 100}%`;
-      if (fillEl) fillEl.style.transform = `scaleX(${clamped})`;
-    };
+    const track = trackRef.current;
+    const introWrap = introWrapRef.current;
+    if (!track) return;
 
-    const updateActiveChapterFromViewport = () => {
-      const centerY = window.innerHeight * 0.45;
-      const sections = Array.from(
-        document.querySelectorAll<HTMLElement>('section[data-chapter-id]'),
-      );
-      if (sections.length === 0) return;
-
-      let chosenId = sections[0].dataset.chapterId ?? 'launchpad';
-      for (const sec of sections) {
-        const rect = sec.getBoundingClientRect();
-        if (rect.top <= centerY && rect.bottom >= centerY) {
-          chosenId = sec.dataset.chapterId ?? chosenId;
-          break;
-        }
-        if (rect.top <= centerY) {
-          chosenId = sec.dataset.chapterId ?? chosenId;
-        }
+    // Reset raw progress cleanly when returning from Quick View
+    const syncProgress = (p: number) => {
+      const clamped = Math.max(0, Math.min(1, p));
+      scrollStateRef.current.rawProgress = clamped;
+      if (progressFillRef.current) {
+        progressFillRef.current.style.transform = `scaleX(${clamped})`;
       }
-      const mappedIndex = visibleChapters.findIndex((c) => c.id === chosenId);
-      setActiveIndex(mappedIndex >= 0 ? mappedIndex : 0);
     };
 
     const ctx = gsap.context(() => {
       ScrollTrigger.create({
-        trigger: document.documentElement,
+        trigger: track,
         start: 'top top',
         end: 'bottom bottom',
-        onUpdate: (self) => updateProgress(self.progress),
-        onRefresh: (self) => updateProgress(self.progress),
+        scrub: true,
+        invalidateOnRefresh: true,
+        onUpdate: (self) => syncProgress(self.progress),
+        onRefresh: (self) => syncProgress(self.progress),
       });
-    }, mainRef);
 
-    updateActiveChapterFromViewport();
-    window.addEventListener('scroll', updateActiveChapterFromViewport, { passive: true });
-    window.addEventListener('resize', updateActiveChapterFromViewport);
+      if (introWrap) {
+        ScrollTrigger.create({
+          trigger: introWrap,
+          start: 'top top',
+          end: 'bottom top+=120',
+          onLeave: () => setInIntro(false),
+          onEnterBack: () => setInIntro(true),
+          onRefresh: (self) => setInIntro(self.progress < 0.99),
+        });
+      }
+    }, trackRef);
 
-    let refreshTimer: number | null = null;
-    const resizeObserver = new ResizeObserver(() => {
-      if (refreshTimer) window.clearTimeout(refreshTimer);
-      refreshTimer = window.setTimeout(() => ScrollTrigger.refresh(), 120);
+    const lenis = new Lenis({
+      duration: 1.0,
+      smoothWheel: true,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
     });
-    if (mainRef.current) resizeObserver.observe(mainRef.current);
+    lenisRef.current = lenis;
 
-    if (!prefersReducedMotion) {
-      const lenis = new Lenis({
-        duration: 1.05,
-        smoothWheel: true,
-        easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      });
-      lenisRef.current = lenis;
+    const handleLenisScroll = () => ScrollTrigger.update();
+    lenis.on('scroll', handleLenisScroll);
 
-      const handleLenisScroll = () => ScrollTrigger.update();
-      lenis.on('scroll', handleLenisScroll);
+    const onTick = (time: number) => {
+      lenis.raf(time * 1000);
+    };
+    gsap.ticker.add(onTick);
+    gsap.ticker.lagSmoothing(0);
 
-      const onTick = (time: number) => {
-        lenis.raf(time * 1000);
-      };
-      gsap.ticker.add(onTick);
-      gsap.ticker.lagSmoothing(0);
+    // Pause Lenis loop nicely when tab hidden
+    const onVis = () => {
+      if (document.hidden) lenis.stop();
+      else lenis.start();
+    };
+    document.addEventListener('visibilitychange', onVis);
 
-      return () => {
-        window.removeEventListener('scroll', updateActiveChapterFromViewport);
-        window.removeEventListener('resize', updateActiveChapterFromViewport);
-        resizeObserver.disconnect();
-        if (refreshTimer) window.clearTimeout(refreshTimer);
-        gsap.ticker.remove(onTick);
-        lenis.off('scroll', handleLenisScroll);
-        lenis.destroy();
-        lenisRef.current = null;
-        ctx.revert();
-      };
-    }
-
-    lenisRef.current = null;
     ScrollTrigger.refresh();
 
     return () => {
-      window.removeEventListener('scroll', updateActiveChapterFromViewport);
-      window.removeEventListener('resize', updateActiveChapterFromViewport);
-      resizeObserver.disconnect();
-      if (refreshTimer) window.clearTimeout(refreshTimer);
+      document.removeEventListener('visibilitychange', onVis);
+      gsap.ticker.remove(onTick);
+      lenis.off('scroll', handleLenisScroll);
+      lenis.destroy();
+      lenisRef.current = null;
       ctx.revert();
     };
-  }, [prefersReducedMotion]);
+  }, [showQuickView]);
 
-  const handleJumpToChapter = useCallback(
-    (chapterId: string) => {
-      // Stop intro sound cleanly whenever jumping past the intro
-      audioRef.current?.stopAndFade(0.35);
+  const handleSkipIntro = useCallback(() => {
+    audioRef.current?.stopAndFade(0.35);
+    const homeEl = document.getElementById('chapter-home');
+    if (homeEl && lenisRef.current) {
+      lenisRef.current.scrollTo(homeEl, { offset: 0, immediate: true });
+    } else if (skipIntroRef.current) {
+      skipIntroRef.current();
+    } else if (homeEl) {
+      homeEl.scrollIntoView({ behavior: 'auto', block: 'start' });
+    }
+    ScrollTrigger.update();
+    setInIntro(false);
+  }, []);
 
-      // Jumping to the Hero jumps PAST the scroll-controlled intro straight to p=1.0
-      if (chapterId === 'launchpad' && !prefersReducedMotion && skipIntroRef.current) {
-        if (lenisRef.current) lenisRef.current.stop();
-        skipIntroRef.current();
-        if (lenisRef.current) lenisRef.current.start();
-        return;
-      }
+  // Fast < 1.2s camera flight to any chapter station on the spline
+  const handleJumpToChapter = useCallback((chapterId: DioramaChapterId) => {
+    audioRef.current?.stopAndFade(0.3);
+    const station = ISLAND_STATIONS.find((s) => s.id === chapterId);
+    const track = trackRef.current;
+    if (!station || !track) return;
 
-      const target = document.getElementById(`chapter-${chapterId}`);
-      if (!target) return;
+    const trackTop = track.getBoundingClientRect().top + window.scrollY;
+    const scrollable = Math.max(0, track.offsetHeight - window.innerHeight);
+    const targetY = trackTop + station.jumpProgress * scrollable;
 
-      if (lenisRef.current && !prefersReducedMotion) {
-        lenisRef.current.scrollTo(target, { offset: 0, duration: 0.9 });
-      } else {
-        target.scrollIntoView({ behavior: 'auto', block: 'start' });
-      }
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(targetY, { duration: 0.78 });
+    } else {
+      window.scrollTo({ top: targetY, behavior: 'smooth' });
+    }
+    setInIntro(false);
+  }, []);
 
-      const heading = target.querySelector('h1, h2');
-      if (heading instanceof HTMLElement) {
-        heading.setAttribute('tabindex', '-1');
-        heading.focus({ preventScroll: true });
-      }
-    },
-    [prefersReducedMotion],
-  );
+  const handleToggleQuickView = useCallback(() => {
+    setReadMoreChapter(null);
+    setQuickViewManual((prev) => !prev);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
+
+  const quickViewReason = !webglAvailable
+    ? 'WebGL is unavailable in this browser, so Quick View is shown for fast access.'
+    : prefersReducedMotion
+      ? 'Reduced motion is enabled on your device, so Quick View is shown automatically.'
+      : null;
 
   return (
     <MotionConfig reducedMotion="user">
-      {/* Desktop-only custom cursor showing an action word over clickable elements */}
-      <CustomCursor prefersReducedMotion={prefersReducedMotion} />
-
-      {/* Archival cotton-paper grain across the entire continuous night world */}
-      <div className="paper-grain" aria-hidden="true" />
-
-      {/* Keyboard skip link */}
-      <a href="#chapter-launchpad" className="skip-link">
+      <a href={showQuickView ? '#quick-view' : '#chapter-home'} className="skip-link">
         {SITE_CONTENT.skipToContentLabel}
       </a>
 
-      {/* Persistent recruiter top bar: Projects, Resume, Contact always visible & clickable above intro */}
-      <header className="fixed top-0 inset-x-0 z-[70] bg-[#15110F] border-b border-[#EFE6D2]/18 px-4 sm:px-8 h-14 flex items-center justify-between gap-3">
-        <button
-          type="button"
-          data-cursor="top"
-          onClick={() => handleJumpToChapter('launchpad')}
-          className="inline-flex items-center gap-2 bg-transparent border-0 p-0 text-[#EFE6D2] cursor-pointer min-w-0"
-        >
-          <span className="inline-block w-2 h-2 rounded-full bg-[#F7C843] shrink-0" aria-hidden="true" />
-          <span className="poster-display text-lg sm:text-xl leading-none tracking-wide whitespace-nowrap">
-            <span className="sm:hidden">{SITE_CONTENT.profile.name.split(' ')[0]}</span>
-            <span className="hidden sm:inline">{SITE_CONTENT.profile.name}</span>
-          </span>
-        </button>
-
-        <nav aria-label="Primary navigation" className="flex items-center gap-2.5 sm:gap-5 shrink-0">
-          <button
-            type="button"
-            data-cursor="projects"
-            onClick={() => handleJumpToChapter('satellites')}
-            className="bg-transparent border-0 p-0 poster-body text-[14px] sm:text-[15px] font-semibold text-[#EFE6D2] hover:text-[#F7C843] cursor-pointer transition-colors"
-          >
-            Projects
-          </button>
-          <a
-            href={SITE_CONTENT.profile.resumeUrl}
-            download
-            data-cursor="resume"
-            className="poster-body text-[14px] sm:text-[15px] font-semibold text-[#F7C843] hover:text-[#E8862E] no-underline transition-colors"
-          >
-            Resume
-          </a>
-          <button
-            type="button"
-            data-cursor="contact"
-            onClick={() => handleJumpToChapter('ground-station')}
-            className="border border-[#E8862E] bg-[#E8862E]/15 hover:bg-[#E8862E] hover:text-[#15110F] text-[#EFE6D2] px-2.5 sm:px-3.5 py-1 poster-body text-[14px] font-semibold cursor-pointer transition-colors"
-          >
-            Contact
-          </button>
-          {!prefersReducedMotion && (
-            <button
-              type="button"
-              data-sound-toggle
-              aria-label={isMuted ? 'Unmute intro sound' : 'Mute intro sound'}
-              aria-pressed={!isMuted}
-              title={isMuted ? 'Sound off' : 'Sound on'}
-              onClick={handleToggleMute}
-              className="inline-flex items-center justify-center w-8 h-8 border border-[#EFE6D2]/32 hover:border-[#F7C843] bg-[#15110F] text-[#EFE6D2] hover:text-[#F7C843] cursor-pointer transition-colors shrink-0"
-            >
-              {isMuted ? (
-                <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4" aria-hidden="true">
-                  <path d="M11 5L6 9H3v6h3l5 4V5z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-                  <path d="M22 9l-6 6M16 9l6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-                </svg>
-              ) : (
-                <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4 text-[#F7C843]" aria-hidden="true">
-                  <path d="M11 5L6 9H3v6h3l5 4V5z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-                  <path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9.5 9.5 0 0 1 0 14" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-                </svg>
-              )}
-            </button>
-          )}
-        </nav>
-      </header>
-
-      {/* Slim satellite progress line along the bottom edge */}
-      <SatelliteProgress
-        chapters={visibleChapters}
-        activeIndex={activeIndex}
-        navLabel={SITE_CONTENT.progressNavLabel}
-        markerRef={markerRef}
-        fillRef={fillRef}
+      {/* Always-visible recruiter navigation */}
+      <NavBar
+        activeId={activeId}
+        quickViewOpen={showQuickView}
+        canUseDiorama={canUseDiorama}
+        inIntro={inIntro}
         onJumpToChapter={handleJumpToChapter}
+        onSkipIntro={handleSkipIntro}
+        onToggleQuickView={handleToggleQuickView}
       />
 
-      {/* One continuous warm near-black night world */}
-      <main ref={mainRef} id="main-content" className="world-canvas relative w-full">
-        {visibleChapters.map((chapter, index) => {
-          if (chapter.id === 'launchpad') {
-            return (
-              <div key={chapter.id}>
-                <ScrollKatanaIntro
-                  prefersReducedMotion={prefersReducedMotion}
-                  audioRef={audioRef}
-                  soundChoice={soundChoice}
-                  onChooseSound={handleChooseSound}
-                  onRegisterSkip={handleRegisterSkip}
-                >
-                  {(flyProgress, nameOpacity) => (
-                    <LaunchpadHero
-                      prefersReducedMotion={prefersReducedMotion}
-                      introComplete={true}
-                      embeddedInIntro={!prefersReducedMotion}
-                      flyProgress={flyProgress}
-                      nameOpacity={nameOpacity}
-                      onJumpToChapter={handleJumpToChapter}
-                    />
-                  )}
-                </ScrollKatanaIntro>
-                <InternshipsSection prefersReducedMotion={prefersReducedMotion} />
-              </div>
-            );
-          }
-
-          if (chapter.id === 'first-signal') {
-            return (
-              <Suspense key={chapter.id} fallback={<SectionFallback chapter={chapter} index={index} />}>
-                <FirstSignalSection prefersReducedMotion={prefersReducedMotion} />
-              </Suspense>
-            );
-          }
-
-          if (chapter.id === 'satellites') {
-            return (
-              <Suspense key={chapter.id} fallback={<SectionFallback chapter={chapter} index={index} />}>
-                <ProjectsSection prefersReducedMotion={prefersReducedMotion} />
-              </Suspense>
-            );
-          }
-
-          if (chapter.id === 'orbit') {
-            return (
-              <Suspense key={chapter.id} fallback={<SectionFallback chapter={chapter} index={index} />}>
-                <OrbitSection prefersReducedMotion={prefersReducedMotion} />
-              </Suspense>
-            );
-          }
-
-          if (chapter.id === 'payload') {
-            return (
-              <Suspense key={chapter.id} fallback={<SectionFallback chapter={chapter} index={index} />}>
-                <PayloadSection prefersReducedMotion={prefersReducedMotion} />
-              </Suspense>
-            );
-          }
-
-          if (chapter.id === 'off-duty') {
-            return (
-              <Suspense key={chapter.id} fallback={<SectionFallback chapter={chapter} index={index} />}>
-                <OffDutySection prefersReducedMotion={prefersReducedMotion} />
-              </Suspense>
-            );
-          }
-
-          if (chapter.id === 'ground-station') {
-            return (
-              <Suspense key={chapter.id} fallback={<SectionFallback chapter={chapter} index={index} />}>
-                <GroundStationSection
-                  prefersReducedMotion={prefersReducedMotion}
-                  onJumpToChapter={handleJumpToChapter}
-                />
-              </Suspense>
-            );
-          }
-
-          return (
-            <ChapterShell
-              key={chapter.id}
-              chapter={chapter}
-              index={index}
-              totalChapters={visibleChapters.length}
-              foundationBadge={SITE_CONTENT.foundationBadge}
+      {showQuickView ? (
+        <QuickView
+          reasonMessage={quickViewReason}
+          canReturnToDiorama={canUseDiorama}
+          onReturnToDiorama={handleToggleQuickView}
+        />
+      ) : (
+        <>
+          {/* Single continuous lazy-loaded WebGL diorama canvas */}
+          <Suspense fallback={null}>
+            <DioramaCanvas
+              scrollStateRef={scrollStateRef}
+              activeIndex={activeIndex}
+              onActiveChapterChange={handleActiveChapterChange}
+              isHidden={isHidden}
+              isMobile={isMobile}
+              onContextLost={handleContextLost}
             />
-          );
-        })}
-      </main>
+          </Suspense>
 
-      <footer className="bg-[#0E0B0A] text-[#EFE6D2] border-t border-[#EFE6D2]/18 px-5 sm:px-10 pt-10 pb-24 text-center">
-        <p className="poster-display text-2xl text-[#F7C843] m-0">
-          {SITE_CONTENT.footer.credit}
-        </p>
-        <p className="poster-body text-[15px] text-[#EFE6D2]/78 mt-1.5 mb-0">
-          {SITE_CONTENT.footer.locationNote}
-        </p>
-      </footer>
+          {/* Subtle archival grain above canvas, below HTML text */}
+          <div className="paper-grain" aria-hidden="true" />
+
+          {/* Chapter 0: Existing katana, smoke & fire intro opening into the 3D world */}
+          <div ref={introWrapRef} className="relative z-20">
+            <ScrollKatanaIntro
+              prefersReducedMotion={prefersReducedMotion}
+              audioRef={audioRef}
+              soundChoice={soundChoice}
+              onChooseSound={handleChooseSound}
+              onRegisterSkip={handleRegisterSkip}
+            >
+              {() => (
+                <div
+                  className="w-full h-full bg-transparent pointer-events-none"
+                  aria-hidden="true"
+                />
+              )}
+            </ScrollKatanaIntro>
+          </div>
+
+          {/* Fixed real-HTML chapter HUD (never clips during sticky release, never blocks scroll) */}
+          <ChapterHud
+            chapter={DIORAMA_CHAPTERS[activeIndex] ?? DIORAMA_CHAPTERS[0]}
+            visible={!inIntro}
+            onOpenReadMore={setReadMoreChapter}
+          />
+
+          {/* Chapters 1–9 scroll track driving the damped CatmullRom camera spline */}
+          <main
+            ref={trackRef}
+            id="diorama-track"
+            className="relative z-10 w-full pointer-events-none"
+          >
+            {DIORAMA_CHAPTERS.map((chapter) => (
+              <section
+                key={chapter.id}
+                id={`chapter-${chapter.id}`}
+                data-chapter-id={chapter.id}
+                aria-label={chapter.heading}
+                style={{ minHeight: `${chapter.scrollVh}vh` }}
+                className="w-full pointer-events-none"
+              />
+            ))}
+          </main>
+
+          {/* Bottom chapter rail for instant < 1.2s jumping */}
+          <ChapterRail
+            activeIndex={activeIndex}
+            progressFillRef={progressFillRef}
+            onJumpToChapter={handleJumpToChapter}
+          />
+
+          {/* Accessible "Read more" details drawer */}
+          <ReadMoreDrawer
+            chapter={readMoreChapter}
+            onClose={() => setReadMoreChapter(null)}
+          />
+        </>
+      )}
     </MotionConfig>
   );
 }

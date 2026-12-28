@@ -1,0 +1,312 @@
+import { SITE_CONTENT } from '../content';
+
+export type DioramaChapterId =
+  | 'home'
+  | 'narl'
+  | 'ba'
+  | 'projects'
+  | 'about'
+  | 'journey'
+  | 'skills'
+  | 'off-duty'
+  | 'contact';
+
+export interface ProjectDioramaFact {
+  id: string;
+  title: string;
+  tagline: string;
+  summary: string;
+  stack: string[];
+  impact?: string;
+  repoUrl: string;
+  repoName: string;
+  blockNote: string;
+}
+
+export interface DioramaChapter {
+  id: DioramaChapterId;
+  number: string;
+  eyebrow: string;
+  shortLabel: string;
+  heading: string;
+  oneLiner: string;
+  activityHint: string;
+  readMoreTitle: string;
+  readMoreParagraphs: string[];
+  readMoreBullets: string[];
+  readMoreTags: string[];
+  /** Scroll distance weight for this chapter band in vh units */
+  scrollVh: number;
+  /** Phase where this chapter diorama receives full 3D art */
+  targetPhase: string;
+}
+
+export const APPROVED_NARL_BULLETS = [
+  'Built 18 FastAPI endpoints & React 19 dashboard with rule-based anomaly detection (144-row sample surface CSV).',
+  'Wrote 25 pytest tests and SHA-256 file integrity checks with 6-sheet Excel export.',
+  'Separately processed 10,000+ radar & lidar records on HPC systems using parallel computing (internal NARL work).',
+];
+
+export const BA_BULLETS = [
+  'Cleaned and preprocessed 1,000+ records using Python and Pandas.',
+  'Performed exploratory data analysis to profile data and patterns.',
+  'Applied data cleaning and EDA in a task-based industry simulation.',
+];
+
+/**
+ * Verified project facts from src/content.ts and public repos on github.com/Silpika29.
+ * Never invent unverified claims.
+ */
+export const VERIFIED_PROJECTS: ProjectDioramaFact[] = [
+  {
+    id: 'mine-minds',
+    title: 'Mine Minds',
+    tagline: 'AI-powered underground mine safety & rescue rover with live telemetry.',
+    summary:
+      'Trained an explainable Random Forest risk classifier across 6 ESP32 rover sensor channels streamed over WebSocket (2 s updates) to a React 18 dashboard, backed by a 45-endpoint FastAPI server and 13-table database.',
+    stack: ['Python', 'Scikit-learn', 'FastAPI', 'ESP32', 'React', 'WebSocket', 'Random Forest'],
+    impact: '98% accuracy (23 features, 6,000 synthetic samples, 3 risk classes); 11 pytest tests.',
+    repoUrl: 'https://github.com/Silpika29/mine-minds-rover',
+    repoName: 'Silpika29/mine-minds-rover',
+    blockNote: 'Mine cutaway · drive rover',
+  },
+  {
+    id: 'rythuvani',
+    title: 'RythuVani',
+    tagline: 'Voice-first Telugu/English RAG assistant for government farmer schemes.',
+    summary:
+      'Built a RAG pipeline on 5 schemes (PDF chunking, ChromaDB, Gemini) with cited answers and a no-evidence fallback, paired with a JWT-protected FastAPI backend and React 19 voice UI (Web Speech API, 233-key localization).',
+    stack: ['Python', 'FastAPI', 'ChromaDB', 'Gemini API', 'React', 'RAG'],
+    impact: '19/20 top-3 retrieval and 4/5 out-of-scope refusals on a 25-question test set.',
+    repoUrl: 'https://github.com/Silpika29/RythuVani',
+    repoName: 'Silpika29/RythuVani',
+    blockNote: 'Field · route questions',
+  },
+  {
+    id: 'nomadcare',
+    title: 'NomadCare',
+    tagline: 'Cross-platform medical companion for digital nomads, expats, and global travelers.',
+    summary:
+      'Built with Flutter and Dart for Android, iOS, Web, and Desktop. Provides localized emergency contacts, interactive translation tools, and location-aware doctor directories to help travelers navigate healthcare abroad.',
+    stack: ['Flutter', 'Dart'],
+    repoUrl: 'https://github.com/Silpika29/Nomad-Care',
+    repoName: 'Silpika29/Nomad-Care',
+    blockNote: 'Travel room · get help',
+  },
+  {
+    id: 'education-support',
+    title: 'Education Support',
+    tagline: 'Web platform connecting volunteers, experts, and sponsors for education.',
+    summary:
+      'Built on Supabase with collaboration, resource-sharing, and sponsorship-matching features to coordinate educational support. Won Best Project Award.',
+    stack: ['Supabase'],
+    impact: 'Won Best Project Award.',
+    repoUrl: 'https://github.com/Silpika29/eduforall-global',
+    repoName: 'Silpika29/eduforall-global',
+    blockNote: 'Village · connect threads',
+  },
+  {
+    id: 'saree-try-on',
+    title: 'Saree Try-On',
+    tagline: 'Virtual saree try-on project (backend & frontend).',
+    summary:
+      'Repository contains virtual-saree-backend and virtual-saree-frontend directories. Detailed activity will be built after reading the repository source code.',
+    stack: ['Python'],
+    repoUrl: 'https://github.com/Silpika29/Saree_Try_On_Virtually',
+    repoName: 'Silpika29/Saree_Try_On_Virtually',
+    blockNote: 'Boutique · drag sarees',
+  },
+];
+
+export const DIORAMA_CHAPTERS: DioramaChapter[] = [
+  {
+    id: 'home',
+    number: '01',
+    eyebrow: '01 · Tirupati · Night Edition',
+    shortLabel: 'Home',
+    heading: 'Silpika Jattimyni',
+    oneLiner: 'AI/ML engineer. Teaching machines, aiming higher.',
+    activityHint: 'Grey-block massing: seven hills, gopuram, town & sun. Lamps will light on arrival in Phase B.',
+    readMoreTitle: 'A signal from the seven hills',
+    readMoreParagraphs: [
+      SITE_CONTENT.profile.shortBio,
+      'This continuous 3D miniature world travels from Tirupati past my internships, projects, skills, and quiet hours up to orbit.',
+    ],
+    readMoreBullets: [
+      SITE_CONTENT.profile.location,
+      'B.Tech AI & ML · Panimalar Engineering College, Chennai (2023 – 2027) · CGPA 8.86/10',
+      SITE_CONTENT.profile.availability,
+    ],
+    readMoreTags: ['Python', 'Java', 'SQL', 'Machine Learning', 'RAG'],
+    scrollVh: 155,
+    targetPhase: 'Phase B',
+  },
+  {
+    id: 'narl',
+    number: '02',
+    eyebrow: '02 · Internship · Jun 2025 – Jul 2025',
+    shortLabel: 'NARL',
+    heading: 'NARL, ISRO',
+    oneLiner: 'AI/ML Research Intern at the National Atmospheric Research Laboratory.',
+    activityHint: 'Grey-block massing: radar station room, rotating dish & sensor screens. Tap-anomalies activity arrives in Phase B.',
+    readMoreTitle: 'Atmospheric Observation Monitoring Prototype',
+    readMoreParagraphs: [
+      'Developed during my research internship at the National Atmospheric Research Laboratory (NARL), ISRO.',
+    ],
+    readMoreBullets: APPROVED_NARL_BULLETS,
+    readMoreTags: ['FastAPI', 'React', 'pytest', 'Pandas', 'Rule-based Anomaly Detection'],
+    scrollVh: 165,
+    targetPhase: 'Phase B',
+  },
+  {
+    id: 'ba',
+    number: '03',
+    eyebrow: '03 · Virtual Program · Dec 2024',
+    shortLabel: 'BA Forage',
+    heading: 'British Airways',
+    oneLiner: 'Machine Learning Virtual Experience Program (Forage).',
+    activityHint: 'Grey-block massing: small runway & data desk. Remove-bad-rows activity arrives in Phase C.',
+    readMoreTitle: 'Data Cleaning & Exploratory Data Analysis',
+    readMoreParagraphs: [
+      'Completed a structured, task-based industry simulation focused on profiling and preparing tabular datasets before modeling.',
+    ],
+    readMoreBullets: BA_BULLETS,
+    readMoreTags: ['Python', 'Pandas', 'EDA', 'Data Cleaning'],
+    scrollVh: 155,
+    targetPhase: 'Phase C',
+  },
+  {
+    id: 'projects',
+    number: '04',
+    eyebrow: '04 · Selected Work',
+    shortLabel: 'Projects',
+    heading: 'Projects',
+    oneLiner: 'Five miniature islands side by side — safety rovers, voice RAG, travel health, education, and virtual try-on.',
+    activityHint: 'Grey-block terrace: Mine Minds · RythuVani · NomadCare · Education Support · Saree Try-On.',
+    readMoreTitle: 'Five verified projects',
+    readMoreParagraphs: [
+      'Every project shown comes directly from my resume, src/content.ts, and public GitHub repositories at github.com/Silpika29.',
+    ],
+    readMoreBullets: VERIFIED_PROJECTS.map(
+      (p) => `${p.title}: ${p.tagline}${p.impact ? ` (${p.impact})` : ''}`,
+    ),
+    readMoreTags: ['FastAPI', 'React', 'Flutter', 'ChromaDB', 'Scikit-learn', 'Supabase'],
+    scrollVh: 240,
+    targetPhase: 'Phase D+',
+  },
+  {
+    id: 'about',
+    number: '05',
+    eyebrow: '05 · First Signal',
+    shortLabel: 'About',
+    heading: 'About me',
+    oneLiner: 'A quiet desk looking toward Tirumala.',
+    activityHint: 'Grey-block massing: night desk & laptop. Type-and-Run activity arrives in a later phase.',
+    readMoreTitle: 'Silpika Jattimyni',
+    readMoreParagraphs: SITE_CONTENT.profile.longBio,
+    readMoreBullets: SITE_CONTENT.leadershipAndAwards,
+    readMoreTags: ['Tirupati', 'AI/ML', 'GLITCH Club', 'SIH 2026'],
+    scrollVh: 155,
+    targetPhase: 'Later phase',
+  },
+  {
+    id: 'journey',
+    number: '06',
+    eyebrow: '06 · 2020 – 2027',
+    shortLabel: 'Journey',
+    heading: 'Journey',
+    oneLiner: 'Education and experience inked as graphic-novel panels along the ridge.',
+    activityHint: 'Grey-block massing: five upright milestone slabs rising toward 2027.',
+    readMoreTitle: 'Education & Experience Timeline',
+    readMoreParagraphs: [
+      'Every milestone below is sourced directly from my resume and src/content.ts.',
+    ],
+    readMoreBullets: SITE_CONTENT.journey.map(
+      (item) => `${item.period} · ${item.title} — ${item.organization} (${item.summary})`,
+    ),
+    readMoreTags: ['2020–2021', '2022–2023', '2023–2027', 'Dec 2024', 'Jun–Jul 2025'],
+    scrollVh: 165,
+    targetPhase: 'Later phase',
+  },
+  {
+    id: 'skills',
+    number: '07',
+    eyebrow: '07 · Workshop',
+    shortLabel: 'Skills',
+    heading: 'Skills',
+    oneLiner: 'Five toolboxes on the workbench — only the tools I actually reach for.',
+    activityHint: 'Grey-block massing: workshop wall with 5 toolbox silhouettes.',
+    readMoreTitle: 'Confirmed Technical Skills',
+    readMoreParagraphs: [
+      'Grouped from src/content.ts across languages, machine learning, LLMs, data processing, backend, testing, and hardware.',
+    ],
+    readMoreBullets: SITE_CONTENT.skills.map(
+      (group) => `${group.category}: ${group.items.join(', ')}`,
+    ),
+    readMoreTags: ['Python', 'Java', 'SQL', 'FastAPI', 'React', 'ChromaDB', 'ESP32'],
+    scrollVh: 155,
+    targetPhase: 'Later phase',
+  },
+  {
+    id: 'off-duty',
+    number: '08',
+    eyebrow: '08 · Off Duty',
+    shortLabel: 'Off duty',
+    heading: 'Off duty',
+    oneLiner: 'Moonlit ghat road when the laptop closes.',
+    activityHint: 'Grey-block massing: curved road slab & moon disc. Hold-to-accelerate ride arrives in a later phase.',
+    readMoreTitle: 'Life away from the keyboard',
+    readMoreParagraphs: [
+      'This chapter is reserved for the moonlit ghat-road ride once real hobby copy is confirmed in src/content.ts.',
+    ],
+    readMoreBullets: [
+      'Planned interaction: hold button or Space to accelerate along the moonlit hills.',
+    ],
+    readMoreTags: ['Quiet hours', 'Moonlit ride'],
+    scrollVh: 150,
+    targetPhase: 'Later phase',
+  },
+  {
+    id: 'contact',
+    number: '09',
+    eyebrow: '09 · Over and Out',
+    shortLabel: 'Contact',
+    heading: 'Ground station',
+    oneLiner: 'Send a note down the line, then pull back to orbit.',
+    activityHint: 'Grey-block massing: ground station dish, postcard slab & orbital globe pull-back.',
+    readMoreTitle: 'Direct lines',
+    readMoreParagraphs: [SITE_CONTENT.contact.prompt],
+    readMoreBullets: [
+      `Email: ${SITE_CONTENT.contact.email}`,
+      ...SITE_CONTENT.links
+        .filter((l) => l.id !== 'resume')
+        .map((l) => `${l.label}: ${l.url}`),
+    ],
+    readMoreTags: ['Email', 'LinkedIn', 'GitHub', 'LeetCode'],
+    scrollVh: 200,
+    targetPhase: 'Later phase',
+  },
+];
+
+export const RECRUITER_SKILLS_GROUPS = [
+  {
+    title: 'Languages',
+    items: ['Python', 'Java', 'SQL'],
+  },
+  {
+    title: 'ML & AI',
+    items: ['Supervised Learning', 'Classification', 'Random Forest', 'LSTM', 'Scikit-learn', 'Anomaly Detection', 'LLMs', 'Prompt Engineering', 'RAG', 'Embeddings', 'Semantic Search'],
+  },
+  {
+    title: 'Data',
+    items: ['Pandas', 'EDA', 'Data Cleaning', 'Data Preprocessing', 'Validation'],
+  },
+  {
+    title: 'Web & Backend',
+    items: ['FastAPI', 'REST APIs', 'JWT Authentication', 'React', 'HTML', 'CSS', 'MySQL', 'MongoDB', 'Supabase'],
+  },
+  {
+    title: 'Hardware, Cloud & Tools',
+    items: ['ESP32', 'Arduino', 'Oracle Cloud Infrastructure (OCI)', 'ChromaDB', 'Gemini API', 'OpenAI APIs', 'pytest', 'Vitest', 'Git', 'GitHub', 'OOP', 'DSA', 'DBMS'],
+  },
+];

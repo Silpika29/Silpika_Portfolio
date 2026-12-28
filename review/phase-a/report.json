@@ -1,0 +1,521 @@
+{
+  "desktop": {
+    "consoleErrors": [],
+    "pageErrors": [],
+    "chapters": {
+      "home": {
+        "fps": 5,
+        "drawCalls": 37,
+        "triangles": 3312,
+        "geometries": 8,
+        "activeChapter": "home",
+        "activeIndex": 0,
+        "mountedChapters": [
+          "home",
+          "narl"
+        ],
+        "scrollProgress": 0.015,
+        "splineU": 0,
+        "cameraPos": [
+          0,
+          5.2,
+          18
+        ],
+        "cameraLook": [
+          -0.8,
+          2.2,
+          -0.5
+        ]
+      },
+      "narl": {
+        "fps": 6,
+        "drawCalls": 28,
+        "triangles": 3296,
+        "geometries": 9,
+        "activeChapter": "narl",
+        "activeIndex": 1,
+        "mountedChapters": [
+          "home",
+          "narl",
+          "ba"
+        ],
+        "scrollProgress": 0.1563,
+        "splineU": 0.1095,
+        "cameraPos": [
+          21.27,
+          6.4,
+          9.51
+        ],
+        "cameraLook": [
+          22.3,
+          3.12,
+          -5.77
+        ]
+      },
+      "ba": {
+        "fps": 6,
+        "drawCalls": 29,
+        "triangles": 3188,
+        "geometries": 9,
+        "activeChapter": "ba",
+        "activeIndex": 2,
+        "mountedChapters": [
+          "narl",
+          "ba",
+          "projects"
+        ],
+        "scrollProgress": 0.2601,
+        "splineU": 0.2198,
+        "cameraPos": [
+          45.48,
+          6,
+          3
+        ],
+        "cameraLook": [
+          45.3,
+          1.96,
+          -13.31
+        ]
+      },
+      "projects": {
+        "fps": 6,
+        "drawCalls": 35,
+        "triangles": 3302,
+        "geometries": 9,
+        "activeChapter": "projects",
+        "activeIndex": 3,
+        "mountedChapters": [
+          "ba",
+          "projects",
+          "about"
+        ],
+        "scrollProgress": 0.3895,
+        "splineU": 0.3588,
+        "cameraPos": [
+          79.82,
+          7.36,
+          -0.77
+        ],
+        "cameraLook": [
+          74.84,
+          2.42,
+          -22.29
+        ]
+      },
+      "about": {
+        "fps": 6,
+        "drawCalls": 54,
+        "triangles": 3452,
+        "geometries": 9,
+        "activeChapter": "about",
+        "activeIndex": 4,
+        "mountedChapters": [
+          "projects",
+          "about",
+          "journey"
+        ],
+        "scrollProgress": 0.5166,
+        "splineU": 0.498,
+        "cameraPos": [
+          113.44,
+          10.23,
+          4.86
+        ],
+        "cameraLook": [
+          103.83,
+          3.69,
+          -12.89
+        ]
+      },
+      "journey": {
+        "fps": 4,
+        "drawCalls": 31,
+        "triangles": 3240,
+        "geometries": 9,
+        "activeChapter": "journey",
+        "activeIndex": 5,
+        "mountedChapters": [
+          "about",
+          "journey",
+          "skills"
+        ],
+        "scrollProgress": 0.6207,
+        "splineU": 0.6074,
+        "cameraPos": [
+          137.33,
+          11.83,
+          -0.56
+        ],
+        "cameraLook": [
+          126.23,
+          6.34,
+          -18.29
+        ]
+      },
+      "skills": {
+        "fps": 6,
+        "drawCalls": 27,
+        "triangles": 3176,
+        "geometries": 9,
+        "activeChapter": "skills",
+        "activeIndex": 6,
+        "mountedChapters": [
+          "journey",
+          "skills",
+          "off-duty"
+        ],
+        "scrollProgress": 0.7244,
+        "splineU": 0.7206,
+        "cameraPos": [
+          160.63,
+          10.48,
+          -8.29
+        ],
+        "cameraLook": [
+          150.59,
+          5.34,
+          -26.96
+        ]
+      },
+      "off-duty": {
+        "fps": 5,
+        "drawCalls": 30,
+        "triangles": 3564,
+        "geometries": 10,
+        "activeChapter": "off-duty",
+        "activeIndex": 7,
+        "mountedChapters": [
+          "skills",
+          "off-duty",
+          "contact"
+        ],
+        "scrollProgress": 0.8234,
+        "splineU": 0.8309,
+        "cameraPos": [
+          184.15,
+          12.98,
+          -2.43
+        ],
+        "cameraLook": [
+          173.26,
+          7.25,
+          -21.45
+        ]
+      },
+      "contact": {
+        "fps": 6,
+        "drawCalls": 17,
+        "triangles": 3236,
+        "geometries": 10,
+        "activeChapter": "contact",
+        "activeIndex": 8,
+        "mountedChapters": [
+          "off-duty",
+          "contact"
+        ],
+        "scrollProgress": 0.9325,
+        "splineU": 0.9522,
+        "cameraPos": [
+          205.39,
+          15.98,
+          -13.52
+        ],
+        "cameraLook": [
+          197.91,
+          10.65,
+          -28.86
+        ]
+      }
+    },
+    "reverseCheck": {
+      "fromContact": [
+        205.39,
+        15.98,
+        -13.52
+      ],
+      "backAtHome": {
+        "fps": 5,
+        "drawCalls": 43,
+        "triangles": 3348,
+        "geometries": 10,
+        "activeChapter": "home",
+        "activeIndex": 0,
+        "mountedChapters": [
+          "home",
+          "narl"
+        ],
+        "scrollProgress": 0,
+        "splineU": 0.0011,
+        "cameraPos": [
+          0.83,
+          5.5,
+          18.29
+        ],
+        "cameraLook": [
+          -0.04,
+          2.29,
+          -0.68
+        ]
+      }
+    },
+    "navJumpMs": 2830,
+    "overflow": false,
+    "navJumpLanded": {
+      "fps": 5,
+      "drawCalls": 37,
+      "triangles": 3314,
+      "geometries": 10,
+      "activeChapter": "projects",
+      "activeIndex": 3,
+      "mountedChapters": [
+        "ba",
+        "projects",
+        "about"
+      ],
+      "scrollProgress": 0.3895,
+      "splineU": 0.3599,
+      "cameraPos": [
+        80.64,
+        7.36,
+        -0.77
+      ],
+      "cameraLook": [
+        75.48,
+        2.4,
+        -22.37
+      ]
+    },
+    "falseWebglBanner": false
+  },
+  "mobile": {
+    "consoleErrors": [],
+    "pageErrors": [],
+    "chapters": {
+      "home": {
+        "fps": 11,
+        "drawCalls": 34,
+        "triangles": 2018,
+        "geometries": 8,
+        "activeChapter": "home",
+        "activeIndex": 0,
+        "mountedChapters": [
+          "home",
+          "narl"
+        ],
+        "scrollProgress": 0.015,
+        "splineU": 0,
+        "cameraPos": [
+          0.54,
+          8.82,
+          30.43
+        ],
+        "cameraLook": [
+          -0.8,
+          2.2,
+          -0.5
+        ]
+      },
+      "narl": {
+        "fps": 11,
+        "drawCalls": 23,
+        "triangles": 1990,
+        "geometries": 9,
+        "activeChapter": "narl",
+        "activeIndex": 1,
+        "mountedChapters": [
+          "home",
+          "narl",
+          "ba"
+        ],
+        "scrollProgress": 0.1563,
+        "splineU": 0.1107,
+        "cameraPos": [
+          21.19,
+          10,
+          18.88
+        ],
+        "cameraLook": [
+          23,
+          3.1,
+          -5.95
+        ]
+      },
+      "ba": {
+        "fps": 10,
+        "drawCalls": 24,
+        "triangles": 1882,
+        "geometries": 9,
+        "activeChapter": "ba",
+        "activeIndex": 2,
+        "mountedChapters": [
+          "narl",
+          "ba",
+          "projects"
+        ],
+        "scrollProgress": 0.2602,
+        "splineU": 0.222,
+        "cameraPos": [
+          46.78,
+          9.87,
+          12.52
+        ],
+        "cameraLook": [
+          46.55,
+          1.83,
+          -13.72
+        ]
+      },
+      "projects": {
+        "fps": 11,
+        "drawCalls": 29,
+        "triangles": 1986,
+        "geometries": 9,
+        "activeChapter": "projects",
+        "activeIndex": 3,
+        "mountedChapters": [
+          "ba",
+          "projects",
+          "about"
+        ],
+        "scrollProgress": 0.3895,
+        "splineU": 0.3607,
+        "cameraPos": [
+          84.83,
+          12.31,
+          13.78
+        ],
+        "cameraLook": [
+          75.99,
+          2.39,
+          -22.45
+        ]
+      },
+      "about": {
+        "fps": 11,
+        "drawCalls": 33,
+        "triangles": 1972,
+        "geometries": 9,
+        "activeChapter": "about",
+        "activeIndex": 4,
+        "mountedChapters": [
+          "projects",
+          "about",
+          "journey"
+        ],
+        "scrollProgress": 0.5166,
+        "splineU": 0.4997,
+        "cameraPos": [
+          120.93,
+          17.21,
+          17.33
+        ],
+        "cameraLook": [
+          104.81,
+          3.66,
+          -12.51
+        ]
+      },
+      "journey": {
+        "fps": 11,
+        "drawCalls": 16,
+        "triangles": 1834,
+        "geometries": 9,
+        "activeChapter": "journey",
+        "activeIndex": 5,
+        "mountedChapters": [
+          "about",
+          "journey",
+          "skills"
+        ],
+        "scrollProgress": 0.6206,
+        "splineU": 0.611,
+        "cameraPos": [
+          147.12,
+          18.18,
+          13.24
+        ],
+        "cameraLook": [
+          128.21,
+          6.39,
+          -18.94
+        ]
+      },
+      "skills": {
+        "fps": 11,
+        "drawCalls": 18,
+        "triangles": 1846,
+        "geometries": 9,
+        "activeChapter": "skills",
+        "activeIndex": 6,
+        "mountedChapters": [
+          "journey",
+          "skills",
+          "off-duty"
+        ],
+        "scrollProgress": 0.7245,
+        "splineU": 0.7221,
+        "cameraPos": [
+          167.87,
+          16.18,
+          5.55
+        ],
+        "cameraLook": [
+          151.42,
+          5.19,
+          -27.26
+        ]
+      },
+      "off-duty": {
+        "fps": 11,
+        "drawCalls": 26,
+        "triangles": 2260,
+        "geometries": 10,
+        "activeChapter": "off-duty",
+        "activeIndex": 7,
+        "mountedChapters": [
+          "skills",
+          "off-duty",
+          "contact"
+        ],
+        "scrollProgress": 0.8234,
+        "splineU": 0.8332,
+        "cameraPos": [
+          192.93,
+          19.53,
+          11.02
+        ],
+        "cameraLook": [
+          174.54,
+          7.26,
+          -20.94
+        ]
+      },
+      "contact": {
+        "fps": 11,
+        "drawCalls": 9,
+        "triangles": 1866,
+        "geometries": 10,
+        "activeChapter": "contact",
+        "activeIndex": 8,
+        "mountedChapters": [
+          "off-duty",
+          "contact"
+        ],
+        "scrollProgress": 0.9324,
+        "splineU": 0.9538,
+        "cameraPos": [
+          209.69,
+          22.07,
+          -2
+        ],
+        "cameraLook": [
+          198.83,
+          10.72,
+          -29.27
+        ]
+      }
+    },
+    "overflow": false
+  },
+  "reducedMotionQuickView": true
+}

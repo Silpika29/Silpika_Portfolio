@@ -1,0 +1,157 @@
+import { SITE_CONTENT } from '../content';
+import { DIORAMA_CHAPTERS, type DioramaChapterId } from './chapters';
+
+interface NavBarProps {
+  activeId: DioramaChapterId;
+  quickViewOpen: boolean;
+  canUseDiorama: boolean;
+  inIntro: boolean;
+  onJumpToChapter: (id: DioramaChapterId) => void;
+  onSkipIntro: () => void;
+  onToggleQuickView: () => void;
+}
+
+export function NavBar({
+  activeId,
+  quickViewOpen,
+  canUseDiorama,
+  inIntro,
+  onJumpToChapter,
+  onSkipIntro,
+  onToggleQuickView,
+}: NavBarProps) {
+  return (
+    <header className="fixed top-0 inset-x-0 z-[80] bg-[#15110F]/94 backdrop-blur-[4px] border-b border-[#EFE6D2]/20 px-3 sm:px-7 h-14 flex items-center justify-between gap-2">
+      <button
+        type="button"
+        onClick={() => (quickViewOpen ? onToggleQuickView() : onJumpToChapter('home'))}
+        className={`items-center gap-2 bg-transparent border-0 p-0 text-[#EFE6D2] cursor-pointer min-w-0 shrink ${
+          inIntro ? 'hidden sm:inline-flex' : 'inline-flex'
+        }`}
+      >
+        <span className="inline-block w-2 h-2 rounded-full bg-[#F7C843] shrink-0" aria-hidden="true" />
+        <span className="poster-display text-base sm:text-xl leading-none tracking-wide whitespace-nowrap truncate">
+          <span className="sm:hidden">{SITE_CONTENT.profile.name.split(' ')[0]}</span>
+          <span className="hidden sm:inline">{SITE_CONTENT.profile.name}</span>
+        </span>
+      </button>
+
+      <nav aria-label="Recruiter navigation" className={`flex items-center gap-2 sm:gap-3.5 shrink-0 ${inIntro ? 'w-full justify-between sm:w-auto sm:justify-end' : ''}`}>
+        {!quickViewOpen && (
+          <>
+            <button
+              type="button"
+              data-nav-jump="projects"
+              onClick={() => onJumpToChapter('projects')}
+              className={`bg-transparent border-0 p-0 poster-body text-[12px] sm:text-[14px] font-semibold cursor-pointer transition-colors whitespace-nowrap ${
+                activeId === 'projects' ? 'text-[#F7C843]' : 'text-[#EFE6D2] hover:text-[#F7C843]'
+              }`}
+            >
+              Projects
+            </button>
+            <a
+              href={SITE_CONTENT.profile.resumeUrl}
+              download
+              data-nav-resume
+              className="poster-body text-[12px] sm:text-[14px] font-semibold text-[#F7C843] hover:text-[#E8862E] no-underline transition-colors whitespace-nowrap"
+            >
+              Resume
+            </a>
+            <button
+              type="button"
+              data-nav-jump="contact"
+              onClick={() => onJumpToChapter('contact')}
+              className="border border-[#E8862E] bg-[#E8862E]/15 hover:bg-[#E8862E] hover:text-[#15110F] text-[#EFE6D2] px-2 sm:px-3 py-1 poster-body text-[12px] sm:text-[14px] font-semibold cursor-pointer transition-colors whitespace-nowrap"
+            >
+              Contact
+            </button>
+            {inIntro && (
+              <button
+                type="button"
+                data-nav-skip-intro
+                onClick={onSkipIntro}
+                className="border border-[#EFE6D2]/35 bg-[#1E1815] hover:border-[#F7C843] text-[#EFE6D2] hover:text-[#F7C843] px-2 sm:px-2.5 py-1 poster-body text-[12px] sm:text-[13px] font-semibold cursor-pointer transition-colors whitespace-nowrap"
+              >
+                Skip intro
+              </button>
+            )}
+          </>
+        )}
+
+        {canUseDiorama && (
+          <button
+            type="button"
+            data-nav-quick-view
+            onClick={onToggleQuickView}
+            className={`border px-2 sm:px-3 py-1 poster-body text-[12px] sm:text-[13px] font-semibold cursor-pointer transition-colors whitespace-nowrap ${
+              quickViewOpen
+                ? 'border-[#F7C843] bg-[#F7C843] text-[#15110F]'
+                : 'border-[#3E8C84] bg-[#3E8C84]/18 text-[#EFE6D2] hover:bg-[#3E8C84] hover:text-[#15110F]'
+            }`}
+          >
+            {quickViewOpen ? '3D view' : 'Quick view'}
+          </button>
+        )}
+      </nav>
+    </header>
+  );
+}
+
+interface ChapterRailProps {
+  activeIndex: number;
+  progressFillRef: React.RefObject<HTMLDivElement | null>;
+  onJumpToChapter: (id: DioramaChapterId) => void;
+}
+
+export function ChapterRail({
+  activeIndex,
+  progressFillRef,
+  onJumpToChapter,
+}: ChapterRailProps) {
+  return (
+    <div
+      aria-label="Chapter timeline"
+      className="fixed bottom-0 inset-x-0 z-[75] bg-[#15110F]/88 backdrop-blur-[3px] border-t border-[#EFE6D2]/18 px-3 sm:px-8 py-2"
+    >
+      <div className="relative mx-auto max-w-[1180px] flex items-center justify-between gap-1">
+        {/* Progress hairline behind dots */}
+        <div className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-[2px] bg-[#EFE6D2]/16 pointer-events-none" />
+        <div
+          ref={progressFillRef}
+          className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-[2px] bg-[#E8862E] origin-left pointer-events-none"
+          style={{ transform: 'scaleX(0)' }}
+        />
+
+        {DIORAMA_CHAPTERS.map((ch, idx) => {
+          const isCurrent = idx === activeIndex;
+          return (
+            <button
+              key={ch.id}
+              type="button"
+              data-rail-chapter={ch.id}
+              aria-current={isCurrent ? 'step' : undefined}
+              aria-label={`Jump to chapter ${ch.number}: ${ch.shortLabel}`}
+              onClick={() => onJumpToChapter(ch.id)}
+              className="relative z-10 flex flex-col items-center gap-0.5 bg-transparent border-0 px-1 py-0.5 cursor-pointer group"
+            >
+              <span
+                className={`block rounded-full border transition-all ${
+                  isCurrent
+                    ? 'w-3 h-3 bg-[#F7C843] border-[#F7C843]'
+                    : 'w-2 h-2 bg-[#15110F] border-[#EFE6D2]/55 group-hover:border-[#F7C843]'
+                }`}
+              />
+              <span
+                className={`hidden md:block poster-body text-[11px] leading-none tracking-wide ${
+                  isCurrent ? 'text-[#F7C843] font-bold' : 'text-[#EFE6D2]/65 group-hover:text-[#EFE6D2]'
+                }`}
+              >
+                {ch.shortLabel}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
