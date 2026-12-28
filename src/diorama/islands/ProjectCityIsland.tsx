@@ -16,6 +16,7 @@ import { EducationSupportIsland } from './EducationSupportIsland';
 import { MineMindsIsland } from './MineMindsIsland';
 import { NomadCareIsland } from './NomadCareIsland';
 import { RythuVaniIsland } from './RythuVaniIsland';
+import { SareeTryOnIsland } from './SareeTryOnIsland';
 
 export interface CityAreaPlacement {
   id: 'mine-minds' | 'rythuvani' | 'nomadcare' | 'education-support' | 'saree-try-on';
@@ -254,10 +255,6 @@ export const ProjectCityIsland = memo(function ProjectCityIsland({
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     }),
-    dimBlock: new THREE.MeshToonMaterial({ color: '#3E352F', gradientMap: ramp }),
-    activeBlock: new THREE.MeshToonMaterial({ color: '#7D6A5B', gradientMap: ramp }),
-    accentBlock: new THREE.MeshToonMaterial({ color: PALETTE.saffron, gradientMap: ramp }),
-    dimAccent: new THREE.MeshToonMaterial({ color: '#6E4B28', gradientMap: ramp }),
     padBase: new THREE.MeshToonMaterial({ color: '#FFFFFF', gradientMap: ramp }),
   }), [gateTex, glowTex, groundTex, parkTex, ramp, strataTex]);
 
@@ -274,15 +271,11 @@ export const ProjectCityIsland = memo(function ProjectCityIsland({
         const padScaleXZ =
           area.id === 'mine-minds' || area.id === 'rythuvani'
             ? 1.22
-            : area.id === 'nomadcare' || area.id === 'education-support'
-              ? 1.12
-              : 1;
+            : 1.12;
         const padScaleZ =
           area.id === 'mine-minds' || area.id === 'rythuvani'
             ? 1.15
-            : area.id === 'nomadcare' || area.id === 'education-support'
-              ? 1.08
-              : 1;
+            : 1.08;
         dummy.position.set(area.localPos[0], area.localPos[1], area.localPos[2]);
         dummy.rotation.set(0, 0, 0);
         dummy.scale.set(padScaleXZ, 1, padScaleZ);
@@ -427,8 +420,6 @@ export const ProjectCityIsland = memo(function ProjectCityIsland({
       {PROJECT_CITY_AREAS.map((area, idx) => {
         const isCurrent = isOverview || activeSubId === area.id;
         const heroActive = activeSubId === area.id;
-        const blockMat = isCurrent ? mats.activeBlock : mats.dimBlock;
-        const accentMat = isCurrent ? mats.accentBlock : mats.dimAccent;
         return (
           <group key={area.id} position={area.localPos} name={`city-area-${area.id}`}>
             {/* Signboard label face with auto-fitted name */}
@@ -486,14 +477,15 @@ export const ProjectCityIsland = memo(function ProjectCityIsland({
               </group>
             )}
 
-            {/* Clean placeholder massing for Step 4 */}
+            {/* Saree Try-On finished boutique diorama (Step 4) */}
             {area.id === 'saree-try-on' && (
-              <group position={[0, 0.12, -0.3]}>
-                <mesh position={[0, 1.0, -0.4]} scale={[3.2, 1.9, 2.2]} geometry={boxGeo} material={blockMat} />
-                {isCurrent && <lineSegments position={[0, 1.0, -0.4]} scale={[3.2, 1.9, 2.2]} geometry={boxEdges} material={edgeMat} />}
-                {[-0.8, 0, 0.8].map((sx, si) => (
-                  <mesh key={si} position={[sx, 0.8, 1.25]} scale={[0.55, 1.35, 0.2]} geometry={boxGeo} material={accentMat} />
-                ))}
+              <group scale={0.82} position={[0, 0.14, -0.25]}>
+                <SareeTryOnIsland
+                  position={[0, 0, 0]}
+                  isMobile={isMobile}
+                  embedded
+                  simplified={!heroActive}
+                />
               </group>
             )}
           </group>
