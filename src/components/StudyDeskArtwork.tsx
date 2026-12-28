@@ -1,15 +1,13 @@
 import type { SignalSticker } from '../content';
 
 /**
- * Warm hand-printed poster SVG props for Section 2 ("First signal" / About).
+ * Original layered SVG props with woodcut hatching for Section 1 (About).
  * Palette:
- *   #15110F near-black | #EFE6D2 parchment | #E8862E saffron
- *   #F7C843 sun yellow | #E0452F red | #3E8C84 muted teal
+ *   #15110F near-black | #EFE6D2 cream | #E8862E saffron
+ *   #F7C843 yellow | #E0452F red | #3E8C84 teal
  */
 
-/**
- * Wide wall window looking out onto the rounded Tirumala seven hills at night.
- */
+/** Wide wall window looking out onto the seven hills of Tirumala at night. */
 export function NightWindowSvg({ className = 'w-64 h-44' }: { className?: string }) {
   return (
     <svg viewBox="0 0 280 184" fill="none" className={className} aria-hidden="true">
@@ -25,126 +23,144 @@ export function NightWindowSvg({ className = 'w-64 h-44' }: { className?: string
           <stop offset="100%" stopColor="#15110F" stopOpacity="0" />
         </radialGradient>
         <pattern id="winHillHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-32)">
-          <line x1="0" y1="0" x2="0" y2="6" stroke="#0C0907" strokeOpacity="0.45" strokeWidth="0.9" />
+          <line x1="0" y1="0" x2="0" y2="6" stroke="#0C0907" strokeOpacity="0.48" strokeWidth="0.9" />
+        </pattern>
+        <pattern id="winWoodHatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(20)">
+          <line x1="0" y1="0" x2="0" y2="8" stroke="#EFE6D2" strokeOpacity="0.08" strokeWidth="0.8" />
         </pattern>
         <clipPath id="winGlassClip">
           <rect x="14" y="14" width="252" height="148" />
         </clipPath>
       </defs>
 
-      {/* Outer wooden frame */}
       <rect x="4" y="4" width="272" height="168" fill="#1E1713" stroke="#EFE6D2" strokeOpacity="0.52" strokeWidth="2" />
+      <rect x="4" y="4" width="272" height="168" fill="url(#winWoodHatch)" />
       <rect x="12" y="12" width="256" height="152" fill="url(#winSky)" stroke="#EFE6D2" strokeOpacity="0.24" strokeWidth="1" />
 
       <g clipPath="url(#winGlassClip)">
         <rect x="14" y="14" width="252" height="148" fill="url(#winGlow)" />
-
-        {/* Stars */}
         <circle cx="48" cy="40" r="1.4" fill="#EFE6D2" className="poster-star" />
         <circle cx="88" cy="56" r="1.1" fill="#F7C843" className="poster-star" style={{ animationDelay: '0.8s' }} />
         <circle cx="122" cy="34" r="1.3" fill="#EFE6D2" />
         <circle cx="164" cy="52" r="1.0" fill="#E8862E" className="poster-star" style={{ animationDelay: '1.6s' }} />
         <circle cx="240" cy="46" r="1.2" fill="#EFE6D2" className="poster-star" style={{ animationDelay: '2.1s' }} />
 
-        {/* Warm crescent & low sun glow */}
         <circle cx="204" cy="54" r="19" fill="#F7C843" fillOpacity="0.92" />
         <circle cx="212" cy="49" r="16" fill="#211612" />
 
-        {/* Distant rounded Tirumala ridge */}
-        <path
-          d="M10 124 C42 98, 72 94, 108 106 C138 116, 166 84, 208 90 C236 94, 254 106, 270 112 L270 166 L10 166 Z"
-          fill="#3A251B"
-        />
-        <path
-          d="M10 124 C42 98, 72 94, 108 106 C138 116, 166 84, 208 90 C236 94, 254 106, 270 112"
-          fill="none"
-          stroke="#F7C843"
-          strokeOpacity="0.48"
-          strokeWidth="1.2"
-        />
+        {/* Seven rounded hills visible outside */}
+        <path d="M10 124 C42 98, 72 94, 108 106 C138 116, 166 84, 208 90 C236 94, 254 106, 270 112 L270 166 L10 166 Z" fill="#3A251B" />
+        <path d="M10 124 C42 98, 72 94, 108 106 C138 116, 166 84, 208 90 C236 94, 254 106, 270 112" fill="none" stroke="#F7C843" strokeOpacity="0.48" strokeWidth="1.2" />
 
-        {/* Mid rounded ridge */}
-        <path
-          d="M10 138 C46 116, 86 118, 128 130 C168 140, 202 108, 240 116 C256 119, 264 126, 270 130 L270 166 L10 166 Z"
-          fill="#261914"
-        />
-        <path
-          d="M10 138 C46 116, 86 118, 128 130 C168 140, 202 108, 240 116 C256 119, 264 126, 270 130 L270 166 L10 166 Z"
-          fill="url(#winHillHatch)"
-        />
-        <path
-          d="M10 138 C46 116, 86 118, 128 130 C168 140, 202 108, 240 116 C256 119, 264 126, 270 130"
-          fill="none"
-          stroke="#E8862E"
-          strokeOpacity="0.48"
-          strokeWidth="1.1"
-        />
+        <path d="M10 138 C46 116, 86 118, 128 130 C168 140, 202 108, 240 116 C256 119, 264 126, 270 130 L270 166 L10 166 Z" fill="#261914" />
+        <path d="M10 138 C46 116, 86 118, 128 130 C168 140, 202 108, 240 116 C256 119, 264 126, 270 130 L270 166 L10 166 Z" fill="url(#winHillHatch)" />
+        <path d="M10 138 C46 116, 86 118, 128 130 C168 140, 202 108, 240 116 C256 119, 264 126, 270 130" fill="none" stroke="#E8862E" strokeOpacity="0.48" strokeWidth="1.1" />
 
-        {/* Tiny distant temple spire glow on the mid ridge */}
+        {/* Distant temple spire glow */}
         <rect x="132" y="114" width="12" height="16" fill="#140E0C" />
         <polygon points="130,114 138,104 146,114" fill="#140E0C" />
         <circle cx="138" cy="122" r="2.2" fill="#F7C843" className="poster-lamp" />
 
-        {/* Front dark ridge with rounded canopy dots */}
-        <path
-          d="M10 150 C58 136, 108 140, 152 146 C198 152, 232 134, 270 140 L270 166 L10 166 Z"
-          fill="#17100D"
-        />
+        <path d="M10 150 C58 136, 108 140, 152 146 C198 152, 232 134, 270 140 L270 166 L10 166 Z" fill="#17100D" />
         {[28, 44, 62, 198, 216, 236, 254].map((tx, i) => (
           <circle key={tx} cx={tx} cy={i < 3 ? 142 : 140} r={i % 2 === 0 ? 7 : 5.5} fill="#140D0B" />
         ))}
-        <path
-          d="M10 150 C58 136, 108 140, 152 146 C198 152, 232 134, 270 140"
-          fill="none"
-          stroke="#3E8C84"
-          strokeOpacity="0.52"
-          strokeWidth="1"
-        />
+        <path d="M10 150 C58 136, 108 140, 152 146 C198 152, 232 134, 270 140" fill="none" stroke="#3E8C84" strokeOpacity="0.52" strokeWidth="1" />
       </g>
 
-      {/* Wooden window mullions */}
       <line x1="140" y1="14" x2="140" y2="162" stroke="#1E1713" strokeWidth="6" />
       <line x1="140" y1="14" x2="140" y2="162" stroke="#EFE6D2" strokeOpacity="0.34" strokeWidth="1" />
       <line x1="14" y1="90" x2="266" y2="90" stroke="#1E1713" strokeWidth="5" />
       <line x1="14" y1="90" x2="266" y2="90" stroke="#EFE6D2" strokeOpacity="0.3" strokeWidth="1" />
-
-      {/* Thick window sill */}
       <rect x="0" y="168" width="280" height="12" fill="#2A201B" stroke="#EFE6D2" strokeOpacity="0.45" strokeWidth="1.5" />
     </svg>
   );
 }
 
-export function DeskLampSvg({ className = 'w-28 h-36' }: { className?: string }) {
+/** Architect desk lamp that brightens visibly when the visitor runs their code line. */
+export function DeskLampSvg({
+  className = 'w-32 h-44',
+  bright = false,
+}: {
+  className?: string;
+  bright?: boolean;
+}) {
   return (
-    <svg viewBox="0 0 150 200" fill="none" className={className} aria-hidden="true">
+    <svg
+      viewBox="0 0 180 220"
+      fill="none"
+      className={className}
+      data-desk-lamp
+      data-lamp-bright={bright ? 'true' : 'false'}
+      aria-hidden="true"
+    >
       <defs>
-        <linearGradient id="deskLampConeWarm" x1="45%" y1="0%" x2="55%" y2="100%">
-          <stop offset="0%" stopColor="#F7C843" stopOpacity="0.3" />
-          <stop offset="55%" stopColor="#E8862E" stopOpacity="0.12" />
+        <linearGradient id="lampConeSoft" x1="35%" y1="0%" x2="70%" y2="100%">
+          <stop offset="0%" stopColor="#F7C843" stopOpacity={bright ? 0.62 : 0.24} />
+          <stop offset="52%" stopColor="#E8862E" stopOpacity={bright ? 0.28 : 0.1} />
           <stop offset="100%" stopColor="#E8862E" stopOpacity="0" />
         </linearGradient>
+        <radialGradient id="lampBulbHalo" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#FFF7DC" stopOpacity={bright ? 0.95 : 0.45} />
+          <stop offset="45%" stopColor="#F7C843" stopOpacity={bright ? 0.55 : 0.15} />
+          <stop offset="100%" stopColor="#E8862E" stopOpacity="0" />
+        </radialGradient>
+        <pattern id="lampShadeHatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
+          <line x1="0" y1="0" x2="0" y2="5" stroke="#EFE6D2" strokeOpacity="0.14" strokeWidth="0.8" />
+        </pattern>
       </defs>
-      <path d="M84 68 L148 192 H34 L66 68 Z" fill="url(#deskLampConeWarm)" />
-      <path d="M36 184 L22 104 L74 58" stroke="#EFE6D2" strokeOpacity="0.72" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="22" cy="104" r="5" fill="#15110F" stroke="#F7C843" strokeWidth="1.5" />
-      <path d="M56 50 L92 34 L106 62 L70 74 Z" fill="#261D19" stroke="#EFE6D2" strokeOpacity="0.75" strokeWidth="1.6" strokeLinejoin="round" />
-      <circle cx="82" cy="67" r="5.5" fill="#F7C843" className="poster-lamp" />
-      <rect x="14" y="182" width="46" height="8" fill="#261D19" stroke="#EFE6D2" strokeOpacity="0.58" strokeWidth="1.4" />
+
+      {/* Dynamic light cone */}
+      <path
+        d={bright ? 'M92 72 L180 218 H22 L70 72 Z' : 'M90 72 L152 212 H44 L72 72 Z'}
+        fill="url(#lampConeSoft)"
+        style={{ transition: 'd 420ms ease, opacity 420ms ease' }}
+      />
+
+      {/* Glowing halo right at bulb */}
+      <circle
+        cx="84"
+        cy="70"
+        r={bright ? 48 : 22}
+        fill="url(#lampBulbHalo)"
+        style={{ transition: 'r 420ms ease' }}
+      />
+
+      {/* Hinged metal arm */}
+      <path d="M36 202 L22 114 L76 62" stroke="#EFE6D2" strokeOpacity="0.78" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="22" cy="114" r="5.5" fill="#15110F" stroke={bright ? '#F7C843' : '#E8862E'} strokeWidth="1.6" />
+
+      {/* Hatched shade */}
+      <path d="M58 54 L94 36 L110 64 L72 78 Z" fill="#261D19" stroke="#EFE6D2" strokeOpacity="0.8" strokeWidth="1.6" strokeLinejoin="round" />
+      <path d="M58 54 L94 36 L110 64 L72 78 Z" fill="url(#lampShadeHatch)" />
+
+      {/* Bulb */}
+      <circle cx="84" cy="70" r={bright ? 7.5 : 5.5} fill={bright ? '#FFF7DC' : '#F7C843'} />
+
+      {/* Heavy weighted base */}
+      <rect x="14" y="200" width="48" height="9" fill="#261D19" stroke="#EFE6D2" strokeOpacity="0.62" strokeWidth="1.5" />
     </svg>
   );
 }
 
+/** Classic hatched South Indian stainless steel tumbler with rising steam. */
 export function SteelTumblerSvg({ className = 'w-12 h-16' }: { className?: string }) {
   return (
     <svg viewBox="0 0 56 76" fill="none" className={className} aria-hidden="true">
-      <g className="desk-steam" stroke="#EFE6D2" strokeOpacity="0.5" strokeWidth="1.2" strokeLinecap="round">
+      <defs>
+        <pattern id="tumblerHatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(25)">
+          <line x1="0" y1="0" x2="0" y2="4" stroke="#EFE6D2" strokeOpacity="0.16" strokeWidth="0.75" />
+        </pattern>
+      </defs>
+      <g className="desk-steam" stroke="#EFE6D2" strokeOpacity="0.52" strokeWidth="1.2" strokeLinecap="round">
         <path d="M22 26 c-3-5 3-9 0-14" />
         <path d="M33 24 c-3-5 3-9 0-14" />
       </g>
-      <path d="M14 32 H42 L38 66 H18 Z" fill="#26201D" stroke="#EFE6D2" strokeOpacity="0.75" strokeWidth="1.4" />
-      <ellipse cx="28" cy="32" rx="14" ry="3.2" fill="#3A2F2A" stroke="#EFE6D2" strokeOpacity="0.68" strokeWidth="1.2" />
-      <line x1="20" y1="36" x2="22" y2="62" stroke="#EFE6D2" strokeOpacity="0.25" strokeWidth="1" />
-      <line x1="16" y1="54" x2="40" y2="54" stroke="#E8862E" strokeOpacity="0.5" strokeWidth="1" />
+      <path d="M14 32 H42 L38 66 H18 Z" fill="#26201D" stroke="#EFE6D2" strokeOpacity="0.82" strokeWidth="1.5" />
+      <path d="M14 32 H42 L38 66 H18 Z" fill="url(#tumblerHatch)" />
+      <ellipse cx="28" cy="32" rx="14" ry="3.2" fill="#3A2F2A" stroke="#EFE6D2" strokeOpacity="0.72" strokeWidth="1.2" />
+      <line x1="20" y1="36" x2="22" y2="62" stroke="#EFE6D2" strokeOpacity="0.32" strokeWidth="1" />
+      <line x1="16" y1="54" x2="40" y2="54" stroke="#E8862E" strokeOpacity="0.6" strokeWidth="1.1" />
     </svg>
   );
 }
@@ -169,6 +185,17 @@ export function MiniPlantSvg({ className = 'w-12 h-16' }: { className?: string }
       <path d="M30 42 C24 30 24 20 30 10 C36 20 36 30 30 42 Z" fill="#244E4A" stroke="#3E8C84" strokeWidth="1" />
       <path d="M18 44 H42 L38 68 H22 Z" fill="#2A1B16" stroke="#EFE6D2" strokeOpacity="0.58" strokeWidth="1.4" />
       <line x1="16" y1="44" x2="44" y2="44" stroke="#E8862E" strokeOpacity="0.58" strokeWidth="1.3" />
+    </svg>
+  );
+}
+
+/** Small hand-drawn brass/red thumbtack pin at top center of each paper note. */
+export function PaperPinSvg({ color = '#E0452F' }: { color?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className="w-6 h-6" aria-hidden="true">
+      <circle cx="12" cy="11" r="7" fill={color} stroke="#15110F" strokeWidth="1.8" />
+      <circle cx="10" cy="9" r="2" fill="#EFE6D2" fillOpacity="0.7" />
+      <line x1="12" y1="18" x2="12" y2="23" stroke="#15110F" strokeWidth="1.8" strokeLinecap="round" />
     </svg>
   );
 }
