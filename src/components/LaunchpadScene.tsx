@@ -55,20 +55,31 @@ export function PosterStarSkySvg() {
   );
 }
 
-export function BrightSunDiscSvg({ className = 'w-[340px] h-[340px]' }: { className?: string }) {
-  const rays = Array.from({ length: 40 }, (_, i) => {
-    const angle = (i * 360) / 40;
+/**
+ * Exact-diameter engraved sun disc with EXACTLY 24 rays.
+ * Pass w-[520px] h-[520px] (desktop) or w-[320px] h-[320px] (mobile) —
+ * the solid sun circle fills the entire SVG box, with rays extending around it via overflow-visible.
+ */
+export function BrightSunDiscSvg({ className = 'w-[520px] h-[520px]' }: { className?: string }) {
+  const rays = Array.from({ length: 24 }, (_, i) => {
+    const angle = (i * 360) / 24;
     const isMajor = i % 2 === 0;
-    return { angle, r1: 118, r2: isMajor ? 186 : 154, w: isMajor ? 1.5 : 0.85 };
+    return { angle, r1: 268, r2: isMajor ? 344 : 316, w: isMajor ? 2.4 : 1.5 };
   });
 
   return (
-    <svg viewBox="0 0 380 380" fill="none" className={className} aria-hidden="true">
+    <svg
+      viewBox="0 0 520 520"
+      fill="none"
+      className={`${className} overflow-visible`}
+      data-hero-sun-disc
+      aria-hidden="true"
+    >
       <defs>
         <radialGradient id="heroSunGlow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#F7C843" stopOpacity="0.54" />
-          <stop offset="46%" stopColor="#E8862E" stopOpacity="0.28" />
-          <stop offset="72%" stopColor="#E0452F" stopOpacity="0.14" />
+          <stop offset="0%" stopColor="#F7C843" stopOpacity="0.46" />
+          <stop offset="56%" stopColor="#E8862E" stopOpacity="0.24" />
+          <stop offset="82%" stopColor="#E0452F" stopOpacity="0.1" />
           <stop offset="100%" stopColor="#15110F" stopOpacity="0" />
         </radialGradient>
         <linearGradient id="heroSunFace" x1="50%" y1="0%" x2="50%" y2="100%">
@@ -76,28 +87,29 @@ export function BrightSunDiscSvg({ className = 'w-[340px] h-[340px]' }: { classN
           <stop offset="54%" stopColor="#E8862E" />
           <stop offset="100%" stopColor="#E0452F" />
         </linearGradient>
-        <pattern id="sunHalftone" width="7" height="7" patternUnits="userSpaceOnUse">
-          <circle cx="3.5" cy="3.5" r="0.95" fill="#15110F" fillOpacity="0.16" />
+        <pattern id="sunHalftone" width="10" height="10" patternUnits="userSpaceOnUse">
+          <circle cx="5" cy="5" r="1.2" fill="#15110F" fillOpacity="0.14" />
         </pattern>
         <clipPath id="sunClip">
-          <circle cx="190" cy="190" r="112" />
+          <circle cx="260" cy="260" r="258" />
         </clipPath>
       </defs>
 
-      <circle cx="190" cy="190" r="188" fill="url(#heroSunGlow)" />
+      <circle cx="260" cy="260" r="350" fill="url(#heroSunGlow)" />
 
-      <g className="hero-sun-rays">
+      {/* Exactly 24 radiating rays */}
+      <g className="hero-sun-rays" data-sun-rays="24">
         {rays.map((ray) => {
           const rad = (ray.angle * Math.PI) / 180;
           return (
             <line
               key={ray.angle}
-              x1={(190 + Math.cos(rad) * ray.r1).toFixed(1)}
-              y1={(190 + Math.sin(rad) * ray.r1).toFixed(1)}
-              x2={(190 + Math.cos(rad) * ray.r2).toFixed(1)}
-              y2={(190 + Math.sin(rad) * ray.r2).toFixed(1)}
-              stroke={ray.angle % 36 === 0 ? '#F7C843' : '#E0452F'}
-              strokeOpacity={ray.w > 1 ? 0.68 : 0.42}
+              x1={(260 + Math.cos(rad) * ray.r1).toFixed(1)}
+              y1={(260 + Math.sin(rad) * ray.r1).toFixed(1)}
+              x2={(260 + Math.cos(rad) * ray.r2).toFixed(1)}
+              y2={(260 + Math.sin(rad) * ray.r2).toFixed(1)}
+              stroke={ray.angle % 30 === 0 ? '#F7C843' : '#E0452F'}
+              strokeOpacity={ray.w > 2 ? 0.72 : 0.48}
               strokeWidth={ray.w}
               strokeLinecap="round"
             />
@@ -105,16 +117,16 @@ export function BrightSunDiscSvg({ className = 'w-[340px] h-[340px]' }: { classN
         })}
       </g>
 
+      {/* Solid engraved sun disc (diameter = 100% of element width/height) */}
       <g clipPath="url(#sunClip)">
-        <circle cx="190" cy="190" r="112" fill="url(#heroSunFace)" />
-        <rect x="78" y="218" width="224" height="10" fill="#E0452F" fillOpacity="0.45" />
-        <rect x="78" y="236" width="224" height="12" fill="#15110F" fillOpacity="0.22" />
-        <rect x="78" y="256" width="224" height="16" fill="#15110F" fillOpacity="0.34" />
-        <rect x="78" y="182" width="224" height="120" fill="url(#sunHalftone)" />
+        <circle cx="260" cy="260" r="258" fill="url(#heroSunFace)" />
+        <rect x="0" y="330" width="520" height="24" fill="#E0452F" fillOpacity="0.38" />
+        <rect x="0" y="370" width="520" height="28" fill="#15110F" fillOpacity="0.2" />
+        <rect x="0" y="416" width="520" height="36" fill="#15110F" fillOpacity="0.3" />
+        <rect x="0" y="260" width="520" height="260" fill="url(#sunHalftone)" />
       </g>
 
-      <circle cx="190" cy="190" r="112" stroke="#EFE6D2" strokeOpacity="0.88" strokeWidth="1.8" />
-      <circle cx="190" cy="190" r="122" stroke="#F7C843" strokeOpacity="0.42" strokeWidth="0.9" strokeDasharray="3 8" />
+      <circle cx="260" cy="260" r="258" stroke="#EFE6D2" strokeOpacity="0.82" strokeWidth="2.4" />
     </svg>
   );
 }

@@ -26,25 +26,36 @@ interface LaunchpadHeroProps {
 function getDriftVector(index: number, total: number) {
   const centered = index - (total - 1) / 2;
   return {
-    x: centered * 30,
-    y: -40 - Math.abs(centered) * 6 - (index % 2) * 12,
+    x: centered * 26,
+    y: -38 - Math.abs(centered) * 5 - (index % 2) * 10,
   };
 }
 
 /**
- * Polished SECTION 1 — HERO ("Seven hills")
- * - Rounded rocky seven hills in 3 layers with hatched shading & dense trees.
- * - Full gopuram visible down to its base, standing right on the front ridge above town.
- * - Varied South Indian town rooftops with terraces, water tanks & coconut palms.
- * - Subtitle with NO box behind it.
- * - Compact 375px layout moving sun, hills & town upward with zero empty void.
+ * SECTION 1 — HERO (exact measurements for 1280×800 and 375px)
+ * Desktop 1280×800:
+ *   - Top nav: 56px (unchanged)
+ *   - Label: "TIRUPATI · ISRO RESEARCH INTERN", 14px
+ *   - Name: 2 centered lines ("Silpika" / "Jattimyni"), 160px, line-height 0.9, cream + red/teal offset
+ *   - Sun: 520px diameter, centered behind name, 24 rays
+ *   - One line: "AI/ML engineer. Teaching machines, aiming higher.", 28px, no box
+ *   - Button: "SEE MY PROJECTS", 60px tall, 18px text
+ *   - Bottom 35% (280px): 3 rounded hatched hill layers with trees, full ~220px gopuram on front ridge, varied rooftops
+ *   - Name, line, and button NEVER overlap the gopuram
+ *
+ * Mobile 375px:
+ *   - Name: clamp(56px, 17vw, 160px)
+ *   - Sun: 320px diameter
+ *   - Line: 18px, no box
+ *   - Button: full width, 60px tall, 18px text
+ *   - No empty gap > 80px, no sideways scroll
  */
 export function LaunchpadHero({
   prefersReducedMotion,
   introComplete,
   onJumpToChapter,
 }: LaunchpadHeroProps) {
-  const { hero, profile } = SITE_CONTENT;
+  const { hero } = SITE_CONTENT;
   const words = useMemo(() => hero.heading.split(' '), [hero.heading]);
   const totalLetters = useMemo(
     () => words.reduce((acc, word) => acc + word.length, 0),
@@ -85,7 +96,7 @@ export function LaunchpadHero({
 
       if (spaceFadeRef.current) tl.to(spaceFadeRef.current, { opacity: 0.8, ease: 'none', duration: 1 }, 0);
       if (starsScrollRef.current) tl.to(starsScrollRef.current, { y: -28, ease: 'none', duration: 1 }, 0);
-      if (sunScrollRef.current) tl.to(sunScrollRef.current, { y: -56, scale: 1.06, ease: 'none', duration: 1 }, 0);
+      if (sunScrollRef.current) tl.to(sunScrollRef.current, { y: -56, scale: 1.05, ease: 'none', duration: 1 }, 0);
       if (satelliteScrollRef.current) tl.to(satelliteScrollRef.current, { x: 88, y: -24, ease: 'none', duration: 1 }, 0);
 
       letterOuterRefs.current.forEach((el, idx) => {
@@ -135,7 +146,7 @@ export function LaunchpadHero({
       data-chapter-id="launchpad"
       data-chapter-index={0}
       aria-labelledby="heading-launchpad"
-      className="band-launchpad relative w-full min-h-[100svh] md:h-[100vh] flex flex-col justify-between overflow-hidden pt-14 pb-12"
+      className="band-launchpad relative w-full min-h-[100svh] md:h-[100vh] md:min-h-[800px] flex flex-col justify-between overflow-hidden pt-14"
     >
       <div
         ref={spaceFadeRef}
@@ -144,45 +155,48 @@ export function LaunchpadHero({
       />
 
       {/* Starfield */}
-      <div ref={starsScrollRef} className="pointer-events-none absolute inset-x-0 top-14 h-[50%] z-[2]" aria-hidden="true">
+      <div ref={starsScrollRef} className="pointer-events-none absolute inset-x-0 top-14 h-[52%] z-[2]" aria-hidden="true">
         <PosterStarSkySvg />
       </div>
 
-      {/* Huge bright saffron-to-yellow sun centered behind name (fills mobile gap cleanly) */}
+      {/* Exact-diameter sun disc: 520px desktop, 320px mobile, 24 rays, centered behind name */}
       <div
         ref={sunScrollRef}
-        className="pointer-events-none absolute left-1/2 -translate-x-1/2 top-[8%] sm:top-[6%] md:top-[5%] z-[3]"
+        className="pointer-events-none absolute left-1/2 -translate-x-1/2 top-[76px] md:top-[68px] z-[3]"
         aria-hidden="true"
       >
-        <BrightSunDiscSvg className="w-[380px] h-[380px] sm:w-[440px] sm:h-[440px] md:w-[520px] md:h-[520px] lg:w-[560px] lg:h-[560px]" />
+        <BrightSunDiscSvg className="w-[320px] h-[320px] md:w-[520px] md:h-[520px]" />
       </div>
 
       {/* Realistic crossing satellite */}
-      <div ref={satelliteScrollRef} className="pointer-events-none absolute top-[15%] left-0 z-[4]" aria-hidden="true">
+      <div ref={satelliteScrollRef} className="pointer-events-none absolute top-[14%] left-0 z-[4]" aria-hidden="true">
         <div className={prefersReducedMotion ? 'translate-x-[14vw]' : 'poster-satellite-flight'}>
           <RealisticSatelliteSvg className="w-12 h-7 sm:w-16 sm:h-9" />
         </div>
       </div>
 
-      {/* 5-second Hero copy: 100px desktop heading + unboxed 20px subtitle + ONE button */}
-      <div className="relative z-20 flex flex-col items-center text-center pt-5 sm:pt-[5vh] md:pt-[6.5vh] px-5 sm:px-10">
+      {/* Hero text block (stays strictly ABOVE the gopuram on desktop and mobile) */}
+      <div className="relative z-20 flex flex-col items-center text-center pt-5 md:pt-[2px] px-5 sm:px-8">
         <motion.p
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
-          animate={introComplete ? { opacity: 1, y: 0 } : { opacity: 0, y: 8 }}
-          transition={{ duration: 0.55 }}
-          className="poster-eyebrow mb-2.5 text-[#F7C843] m-0"
-          style={{ textShadow: '0 2px 10px rgba(21,17,15,0.9)' }}
+          initial={false}
+          animate={{ opacity: 1, y: 0 }}
+          className="poster-body text-[14px] font-bold tracking-[0.16em] uppercase text-[#EFE6D2] mb-2 md:mb-0.5 m-0"
+          style={{
+            WebkitTextStroke: '0.5px rgba(21,17,15,0.65)',
+            textShadow: '0 2px 10px rgba(21,17,15,0.98), 0 0 16px rgba(21,17,15,0.9), 0 1px 0 rgba(21,17,15,1)',
+          }}
         >
-          {profile.location.split(',')[0]} · ISRO Research Intern
+          TIRUPATI · ISRO RESEARCH INTERN
         </motion.p>
 
+        {/* Two centered lines: "Silpika" / "Jattimyni", 160px desktop, line-height 0.9 */}
         <h1
           id="heading-launchpad"
           aria-label={hero.heading}
-          className="poster-display text-[clamp(3rem,8.4vw,6.25rem)] leading-[0.94] max-w-6xl m-0 flex flex-wrap justify-center gap-x-[0.22em] gap-y-0.5 isolate"
+          className="poster-display text-[clamp(56px,17vw,160px)] leading-[0.9] m-0 flex flex-col items-center isolate"
         >
           {words.map((word) => (
-            <span key={word} className="inline-block whitespace-nowrap" aria-hidden="true">
+            <span key={word} className="block whitespace-nowrap" aria-hidden="true">
               {word.split('').map((char, charIdx) => {
                 const idx = runningIndex;
                 runningIndex += 1;
@@ -194,20 +208,11 @@ export function LaunchpadHero({
                     }}
                     className="inline-block will-change-transform"
                   >
-                    <motion.span
-                      className="inline-block"
-                      initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
-                      animate={introComplete ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
-                      transition={
-                        prefersReducedMotion
-                          ? { duration: 0 }
-                          : { duration: 0.36, ease: [0.22, 1, 0.36, 1], delay: 0.015 + idx * 0.014 }
-                      }
-                    >
+                    <span className="inline-block">
                       <span className="hero-misprint-letter" data-char={char}>
                         {char}
                       </span>
-                    </motion.span>
+                    </span>
                   </span>
                 );
               })}
@@ -215,37 +220,44 @@ export function LaunchpadHero({
           ))}
         </h1>
 
-        <div ref={copyFadeRef} className="mt-3 sm:mt-4 flex flex-col items-center gap-4">
-          {/* Subtitle with NO box behind it — soft dark shadow for crisp legibility over the bright sun */}
+        <div ref={copyFadeRef} className="mt-3 md:mt-1 flex flex-col items-center gap-4 md:gap-2 w-full max-w-2xl">
+          {/* One unboxed line: 28px desktop, 18px mobile */}
           <p
-            className="poster-body text-[18px] sm:text-[20px] leading-[1.4] font-semibold text-[#EFE6D2] max-w-xl m-0"
+            data-hero-tagline
+            className="poster-body text-[18px] md:text-[28px] leading-[1.22] font-semibold text-[#EFE6D2] m-0"
             style={{
               textShadow:
-                '0 2px 12px rgba(21,17,15,0.95), 0 0 24px rgba(21,17,15,0.85), 0 1px 0 rgba(21,17,15,0.95)',
+                '0 2px 12px rgba(21,17,15,0.95), 0 0 22px rgba(21,17,15,0.85), 0 1px 0 rgba(21,17,15,0.95)',
             }}
           >
             {hero.tagline}
           </p>
 
+          {/* Primary button: 60px tall, 18px text, full-width on 375px */}
           <button
             type="button"
+            data-hero-cta
             data-cursor="projects"
             onClick={() => onJumpToChapter(hero.primaryCta.targetId)}
-            className="poster-btn-primary text-[15px] px-6 py-3"
+            className="poster-btn-primary w-full sm:w-auto leading-none"
+            style={{ height: '60px', fontSize: '18px', paddingLeft: '2.25rem', paddingRight: '2.25rem' }}
           >
-            {hero.primaryCta.label} →
+            SEE MY PROJECTS
           </button>
         </div>
       </div>
 
-      {/* ROUNDED ROCKY SEVEN HILLS + FULL GOPURAM ON FRONT RIDGE + VARIED TOWN */}
-      <div className="relative w-full h-[465px] sm:h-[340px] md:h-[340px] lg:h-[390px] mt-auto shrink-0 z-10 pointer-events-none">
+      {/* Bottom 35% of screen (280px at 800px height): 3 rounded hills + ~220px gopuram + varied rooftops */}
+      <div
+        data-hero-landscape
+        className="relative w-full h-[418px] sm:h-[320px] md:h-[280px] mt-auto shrink-0 z-10 pointer-events-none"
+      >
         {/* Layer 1: Far rounded rocky domes */}
         <div ref={hillFarRef} className="absolute inset-x-0 bottom-0 h-[100%] will-change-transform" aria-hidden="true">
           <FarTirumalaHillsSvg />
         </div>
 
-        <div className="absolute inset-x-[-6%] bottom-[44%] h-[22%] overflow-hidden pointer-events-none" aria-hidden="true">
+        <div className="absolute inset-x-[-6%] bottom-[48%] h-[20%] overflow-hidden pointer-events-none" aria-hidden="true">
           <div className="w-full h-full poster-mist-a">
             <MistBandSvg gradId="mistFar" opacity={0.16} />
           </div>
@@ -256,7 +268,7 @@ export function LaunchpadHero({
           <MidTirumalaHillsSvg />
         </div>
 
-        <div className="absolute inset-x-[-6%] bottom-[38%] h-[18%] overflow-hidden pointer-events-none" aria-hidden="true">
+        <div className="absolute inset-x-[-6%] bottom-[40%] h-[18%] overflow-hidden pointer-events-none" aria-hidden="true">
           <div className="w-full h-full poster-mist-b">
             <MistBandSvg gradId="mistMid" opacity={0.12} />
           </div>
@@ -267,25 +279,28 @@ export function LaunchpadHero({
           <NearTirumalaHillsSvg />
         </div>
 
-        {/* FULL Temple Gopuram standing cleanly on top of the front ridge above the town */}
+        {/* Full Temple Gopuram (~220px tall on desktop) standing on the front ridge, fully visible down to its base */}
         <div
           ref={gopuramRef}
-          className="absolute left-1/2 -translate-x-1/2 md:left-[52%] bottom-[29%] sm:bottom-[34%] md:bottom-[34%] will-change-transform z-[12]"
+          data-hero-gopuram
+          className="absolute left-1/2 -translate-x-1/2 bottom-[118px] md:bottom-[86px] will-change-transform z-[15]"
           aria-hidden="true"
         >
-          <TempleGopuramSvg className="w-[186px] h-[173px] sm:w-[215px] sm:h-[200px] md:w-[245px] md:h-[228px] lg:w-[275px] lg:h-[256px]" />
+          <TempleGopuramSvg className="w-[215px] h-[200px] md:w-[236px] md:h-[220px]" />
         </div>
 
-        {/* Varied South Indian town rooftops with water tanks, tiled roofs & palms */}
-        <div ref={townRef} className="absolute inset-x-0 bottom-0 h-[26%] sm:h-[32%] will-change-transform z-[14]" aria-hidden="true">
+        {/* Varied South Indian town rooftops with lit windows sitting cleanly above the 52px bottom progress line */}
+        <div
+          ref={townRef}
+          className="absolute inset-x-0 bottom-[44px] h-[108px] md:bottom-[44px] md:h-[76px] will-change-transform z-[14]"
+          aria-hidden="true"
+        >
           <TownRooftopsSvg />
         </div>
-      </div>
 
-      <div
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-b from-transparent to-[#100D0B] z-[25]"
-        aria-hidden="true"
-      />
+        {/* Solid dark earth strip behind bottom satellite progress line */}
+        <div className="absolute inset-x-0 bottom-0 h-[44px] bg-[#0E0B0A] z-[13]" aria-hidden="true" />
+      </div>
     </section>
   );
 }
