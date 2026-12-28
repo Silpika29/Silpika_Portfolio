@@ -149,16 +149,14 @@ function getGreyBlocks(id: DioramaChapterId): BlockDef[] {
         { pos: [1.8, 1.5, 1.5], size: [1.5, 0.95, 0.22], tone: 'accent' },
       ];
     case 'projects': {
-      // 5 side-by-side miniature islands: Mine Minds, RythuVani, NomadCare, Education Support, Saree Try-On
+      // Pad 0 (Mine Minds at x = -12) is now a finished 3D cutaway island!
+      // Keep the remaining 4 project pads as grey blocks beside it.
       const islands: BlockDef[] = [];
       const xPositions = [-12.0, -6.0, 0.0, 6.0, 12.0];
       xPositions.forEach((x, idx) => {
+        if (idx === 0) return;
         islands.push({ pos: [x, -0.45, 0], size: [5.0, 0.9, 5.2], tone: 'base' });
-        if (idx === 0) {
-          // Mine Minds: cutaway + rover block
-          islands.push({ pos: [x, 0.95, -0.7], size: [4.2, 2.0, 2.6], tone: 'mid' });
-          islands.push({ pos: [x + 0.3, 0.35, 1.2], size: [1.3, 0.65, 1.0], tone: 'accent' });
-        } else if (idx === 1) {
+        if (idx === 1) {
           // RythuVani: field + tower/phone block
           islands.push({ pos: [x - 0.5, 0.15, 0.2], size: [3.6, 0.28, 3.6], tone: 'mid' });
           islands.push({ pos: [x + 1.0, 1.15, -0.6], size: [0.95, 1.9, 0.35], tone: 'accent' });

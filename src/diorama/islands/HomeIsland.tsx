@@ -4,7 +4,6 @@ import { useFrame } from '@react-three/fiber';
 import {
   PALETTE,
   buildRoundIslandGeometry,
-  buildRoundedHillGeometry,
   getContactShadowTexture,
   getInkEdgeMaterial,
   getInkOutlineMaterial,
@@ -25,30 +24,71 @@ interface HillSpec {
   seed: number;
 }
 
+// 7 tall dramatic rocky peaks with cliff faces (inspired by Tirumala's seven hills)
 const SEVEN_HILLS: HillSpec[] = [
-  { x: -5.1, z: -2.0, r: 1.9, h: 1.7, seed: 1.1 },
-  { x: -3.55, z: -2.9, r: 2.25, h: 2.55, seed: 2.3 },
-  { x: -1.85, z: -3.35, r: 2.05, h: 2.15, seed: 3.7 },
-  { x: 0.05, z: -3.65, r: 2.55, h: 3.05, seed: 4.9 },
-  { x: 2.05, z: -3.25, r: 2.15, h: 2.35, seed: 6.1 },
-  { x: 3.8, z: -2.75, r: 2.25, h: 2.6, seed: 7.4 },
-  { x: 5.25, z: -1.75, r: 1.75, h: 1.55, seed: 8.8 },
+  { x: -5.3, z: -2.0, r: 1.85, h: 2.55, seed: 1.1 },
+  { x: -3.65, z: -2.95, r: 2.2, h: 3.65, seed: 2.3 },
+  { x: -1.85, z: -3.35, r: 2.0, h: 3.1, seed: 3.7 },
+  { x: 0.05, z: -3.65, r: 2.5, h: 4.35, seed: 4.9 },
+  { x: 2.05, z: -3.2, r: 2.1, h: 3.45, seed: 6.1 },
+  { x: 3.85, z: -2.7, r: 2.2, h: 3.8, seed: 7.4 },
+  { x: 5.3, z: -1.8, r: 1.75, h: 2.4, seed: 8.8 },
 ];
 
-/** Sample height on the seven-hills ridge envelope so instanced trees sit solidly on the rock. */
-function sampleHillSurfaceY(x: number, z: number): number {
-  let maxH = 0;
+/** Build a tall steep rocky peak with angular cliff faces (NOT a soft dome or plain cone). */
+function buildRockyPeakGeo(radius: number, height: number, seed: number): THREE.BufferGeometry {
+  const pts: THREE.Vector2[] = [
+    new THREE.Vector2(radius * 1.02, 0),
+    new THREE.Vector2(radius * 0.88, height * 0.22), // lower forested slope
+    new THREE.Vector2(radius * 0.72, height * 0.42), // cliff bench
+    new THREE.Vector2(radius * 0.56, height * 0.58), // steep cliff face
+    new THREE.Vector2(radius * 0.46, height * 0.78), // upper rock shoulder
+    new THREE.Vector2(radius * 0.28, height * 0.94), // craggy crest
+    new THREE.Vector2(radius * 0.08, height),
+  ];
+  const geo = new THREE.LatheGeometry(pts, 10);
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    const yn = v.y / Math.max(0.01, height);
+    // Angular craggy facet displacement stronger on upper cliff faces
+    const ang = Math.atan2(v.z, v.x);
+    const ridge = Math.sin(ang * 3 + seed) * 0.14 + Math.cos(ang * 5 - seed * 1.4) * 0.09;
+    const cliffStep = yn > 0.35 ? 1 + ridge : 1 + ridge * 0.45;
+    v.x *= cliffStep;
+    v.z *= cliffStep;
+    if (yn > 0.88) {
+      v.y += Math.sin(ang * 2 + seed) * 0.12;
+    }
+    pos.setXYZ(i, v.x, v.y, v.z);
+  }
+  pos.needsUpdate = true;
+  const faceted = geo.toNonIndexed();
+  faceted.computeVertexNormals();
+  geo.dispose();
+  return faceted;
+}
+
+/** Sample lower-slope height for trees so trees sit ONLY on lower slopes below cliff faces. */
+function sampleHillLowerSlopeY(x: number, z: number): { y: number; frac: number } {
+  let maxY = 0;
+  let maxFrac = 1;
   for (const h of SEVEN_HILLS) {
     const dx = x - h.x;
     const dz = z - h.z;
     const dist = Math.sqrt(dx * dx + dz * dz);
-    if (dist < h.r * 0.96) {
+    if (dist < h.r * 1.02) {
       const t = dist / h.r;
-      const surface = h.h * Math.cos(t * Math.PI * 0.5) * 0.92;
-      if (surface > maxH) maxH = surface;
+      const frac = Math.max(0, 1 - t);
+      const y = h.h * Math.pow(frac, 1.32) * 0.88;
+      if (y > maxY) {
+        maxY = y;
+        maxFrac = y / h.h;
+      }
     }
   }
-  return maxH;
+  return { y: maxY, frac: maxFrac };
 }
 
 interface HouseSpec {
@@ -190,8 +230,10 @@ function buildTreeCanopyGeo(): THREE.BufferGeometry {
     pos.setXYZ(i, v.x, v.y, v.z);
   }
   pos.needsUpdate = true;
-  geo.computeVertexNormals();
-  return geo;
+  const faceted = geo.toNonIndexed();
+  faceted.computeVertexNormals();
+  geo.dispose();
+  return faceted;
 }
 
 interface HomeIslandProps {
@@ -243,10 +285,10 @@ export const HomeIsland = memo(function HomeIsland({
   // Round layered island base
   const islandGeo = useMemo(() => buildRoundIslandGeometry(7.25, 2.35, 1.7, isMobile ? 28 : 42), [isMobile]);
 
-  // Seven distinct rounded rocky hills
+  // Seven tall rocky peaks with angular cliff faces
   const hillGeos = useMemo(
-    () => SEVEN_HILLS.map((h) => buildRoundedHillGeometry(h.r, h.h, h.seed, isMobile ? 14 : 20)),
-    [isMobile],
+    () => SEVEN_HILLS.map((h) => buildRockyPeakGeo(h.r, h.h, h.seed)),
+    [],
   );
 
   // Curved town road
@@ -380,29 +422,31 @@ export const HomeIsland = memo(function HomeIsland({
     });
   }, [isMobile, roadCurve]);
 
-  // 240 instanced trees across the seven hills (96 on phones)
+  // 240 instanced trees ONLY on lower slopes (below steep upper cliff faces!)
   const hillTrees = useMemo(() => {
     const rand = mulberry32(9907);
     const target = isMobile ? 96 : 240;
     const items: Array<{ x: number; y: number; z: number; s: number; rot: number; tint: string }> = [];
     const tints = [PALETTE.foliageDark, PALETTE.foliageMid, '#4A8268', '#2E625C'];
     let tries = 0;
-    while (items.length < target && tries < 2400) {
+    while (items.length < target && tries < 3600) {
       tries++;
       const h = SEVEN_HILLS[Math.floor(rand() * SEVEN_HILLS.length)];
       const a = rand() * Math.PI * 2;
-      const r = (0.18 + Math.sqrt(rand()) * 0.72) * h.r;
+      // Only spawn along the outer lower skirt radius (0.58..0.98)
+      const r = (0.58 + Math.sqrt(rand()) * 0.4) * h.r;
       const x = h.x + Math.cos(a) * r;
       const z = h.z + Math.sin(a) * r;
-      if (Math.hypot(x, z) > 6.8) continue;
-      if (z > -0.75) continue;
-      const y = sampleHillSurfaceY(x, z);
-      if (y < 0.18) continue;
+      if (Math.hypot(x, z) > 6.85) continue;
+      if (z > -0.7) continue;
+      const { y, frac } = sampleHillLowerSlopeY(x, z);
+      // Strictly keep trees off upper rocky cliff faces!
+      if (y < 0.08 || frac > 0.36) continue;
       items.push({
         x,
         y: y - 0.04,
         z,
-        s: 0.78 + rand() * 0.62,
+        s: 0.72 + rand() * 0.56,
         rot: rand() * Math.PI * 2,
         tint: tints[Math.floor(rand() * tints.length)],
       });
@@ -457,7 +501,7 @@ export const HomeIsland = memo(function HomeIsland({
     return {
       islandSide: new THREE.MeshToonMaterial({ map: strataTex, color: '#D7C6B2', gradientMap: ramp }),
       islandTop: new THREE.MeshToonMaterial({ map: groundTex, color: '#BDA68E', gradientMap: ramp }),
-      hill: new THREE.MeshToonMaterial({ map: hillTex, color: '#C6B39A', gradientMap: ramp }),
+      hill: new THREE.MeshToonMaterial({ map: hillTex, color: '#D4B698', gradientMap: ramp }),
       plaster: new THREE.MeshToonMaterial({ map: plasterTex, color: PALETTE.plasterCream, gradientMap: ramp }),
       gopuramWarm: new THREE.MeshToonMaterial({ map: plasterTex, color: '#F0CFA0', gradientMap: ramp }),
       gopuramSaffron: new THREE.MeshToonMaterial({ map: plasterTex, color: PALETTE.saffron, gradientMap: ramp }),

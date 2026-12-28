@@ -7,6 +7,8 @@ import { SITE_CONTENT } from './content';
 import { IntroAudioEngine } from './components/introAudio';
 import { ScrollKatanaIntro } from './components/ScrollKatanaIntro';
 import { ChapterHud, ReadMoreDrawer } from './diorama/ChapterOverlay';
+import { MineMindsCaseStudyModal } from './diorama/MineMindsCaseStudyModal';
+import { MineMindsGameModal } from './diorama/MineMindsGameModal';
 import { NarlAnomalyModal } from './diorama/NarlAnomalyModal';
 import {
   DIORAMA_CHAPTERS,
@@ -44,6 +46,8 @@ export function App() {
   const [inIntro, setInIntro] = useState(true);
   const [readMoreChapter, setReadMoreChapter] = useState<DioramaChapter | null>(null);
   const [narlModalOpen, setNarlModalOpen] = useState(false);
+  const [mineGameOpen, setMineGameOpen] = useState(false);
+  const [mineCaseStudyOpen, setMineCaseStudyOpen] = useState(false);
 
   const [soundChoice, setSoundChoice] = useState<'pending' | 'sound' | 'silent'>(() =>
     prefersReducedMotion ? 'silent' : 'pending',
@@ -250,13 +254,13 @@ export function App() {
         />
       ) : (
         <>
-          {/* Single continuous lazy-loaded WebGL diorama canvas */}
+          {/* Single continuous lazy-loaded WebGL diorama canvas (pauses when tab hidden or modal open!) */}
           <Suspense fallback={null}>
             <DioramaCanvas
               scrollStateRef={scrollStateRef}
               activeIndex={activeIndex}
               onActiveChapterChange={handleActiveChapterChange}
-              isHidden={isHidden}
+              isHidden={isHidden || narlModalOpen || mineGameOpen || mineCaseStudyOpen}
               isMobile={isMobile}
               onContextLost={handleContextLost}
             />
@@ -289,6 +293,8 @@ export function App() {
             visible={!inIntro}
             onOpenReadMore={setReadMoreChapter}
             onOpenNarlActivity={() => setNarlModalOpen(true)}
+            onOpenMineGame={() => setMineGameOpen(true)}
+            onOpenMineCaseStudy={() => setMineCaseStudyOpen(true)}
           />
 
           {/* Chapters 1–9 scroll track driving the damped CatmullRom camera spline */}
@@ -326,6 +332,18 @@ export function App() {
           <NarlAnomalyModal
             open={narlModalOpen}
             onClose={() => setNarlModalOpen(false)}
+          />
+
+          {/* Mine Minds interactive rescue game (1000x600 desktop, fullscreen mobile) */}
+          <MineMindsGameModal
+            open={mineGameOpen}
+            onClose={() => setMineGameOpen(false)}
+          />
+
+          {/* Mine Minds full-screen case study panel */}
+          <MineMindsCaseStudyModal
+            open={mineCaseStudyOpen}
+            onClose={() => setMineCaseStudyOpen(false)}
           />
         </>
       )}

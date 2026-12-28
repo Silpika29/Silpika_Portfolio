@@ -6,6 +6,8 @@ interface ChapterHudProps {
   visible: boolean;
   onOpenReadMore: (chapter: DioramaChapter) => void;
   onOpenNarlActivity: () => void;
+  onOpenMineGame: () => void;
+  onOpenMineCaseStudy: () => void;
 }
 
 /**
@@ -18,14 +20,17 @@ export function ChapterHud({
   visible,
   onOpenReadMore,
   onOpenNarlActivity,
+  onOpenMineGame,
+  onOpenMineCaseStudy,
 }: ChapterHudProps) {
   const isProjects = chapter.id === 'projects';
   const isNarl = chapter.id === 'narl';
+  const isHome = chapter.id === 'home';
 
   return (
     <div
       aria-live="polite"
-      className={`fixed top-14 inset-x-0 bottom-12 z-[30] pointer-events-none flex flex-col justify-end md:justify-center px-5 sm:px-9 lg:px-12 pb-3 md:pb-6 transition-opacity duration-300 ${
+      className={`fixed top-14 inset-x-0 bottom-16 z-[30] pointer-events-none flex flex-col justify-end md:justify-center px-5 sm:px-9 lg:px-12 pb-3 md:pb-4 transition-opacity duration-300 ${
         visible ? 'opacity-100' : 'opacity-0'
       }`}
     >
@@ -36,70 +41,122 @@ export function ChapterHud({
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -10 }}
           transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
-          className="w-full md:max-w-[35%] lg:max-w-[430px] flex flex-col gap-2.5 sm:gap-3.5"
+          className="w-full md:max-w-[35%] lg:max-w-[440px] flex flex-col gap-2.5 sm:gap-3.5"
         >
-          <div>
-            <p className="poster-eyebrow text-[12px] sm:text-[14px] text-[#F7C843] m-0 mb-1 drop-shadow-[0_2px_6px_rgba(21,17,15,0.92)]">
-              {chapter.eyebrow}
-            </p>
-            {chapter.id === 'home' ? (
-              <h1
-                id={`heading-${chapter.id}`}
-                className="poster-display text-[clamp(38px,10vw,92px)] leading-[0.94] text-[#EFE6D2] m-0 drop-shadow-[0_4px_18px_rgba(21,17,15,0.94)]"
-              >
-                {chapter.heading}
-              </h1>
-            ) : (
-              <h2
-                id={`heading-${chapter.id}`}
-                className="poster-display text-[clamp(38px,10vw,92px)] leading-[0.94] text-[#EFE6D2] m-0 drop-shadow-[0_4px_18px_rgba(21,17,15,0.94)]"
-              >
-                {chapter.heading}
-              </h2>
-            )}
-            <p className="mt-1.5 sm:mt-2.5 poster-body text-[15px] sm:text-[20px] leading-[1.32] text-[#EFE6D2]/94 m-0 drop-shadow-[0_2px_10px_rgba(21,17,15,0.95)]">
-              {chapter.oneLiner}
-            </p>
-          </div>
-
-          <p className="poster-body text-[13px] sm:text-[15px] text-[#EFE6D2]/82 m-0 leading-snug bg-[#15110F]/72 border-l-2 border-[#E8862E] pl-3 py-1.5">
-            {chapter.activityHint}
-          </p>
-
-          {isProjects && (
-            <div className="flex flex-wrap gap-1.5">
-              {VERIFIED_PROJECTS.map((p) => (
-                <span
-                  key={p.id}
-                  className="border border-[#EFE6D2]/28 bg-[#15110F]/84 px-2 py-0.5 poster-body text-[12px] text-[#EFE6D2]/92"
+          {isProjects ? (
+            <>
+              <div>
+                <p className="poster-eyebrow text-[12px] sm:text-[14px] text-[#F7C843] m-0 mb-1 drop-shadow-[0_2px_6px_rgba(21,17,15,0.92)]">
+                  04 · Projects · First stop
+                </p>
+                <h2
+                  id="heading-projects"
+                  className="poster-display text-[clamp(44px,10.5vw,100px)] leading-[0.92] text-[#EFE6D2] m-0 drop-shadow-[0_4px_18px_rgba(21,17,15,0.94)]"
                 >
-                  {p.title}
-                </span>
-              ))}
-            </div>
-          )}
+                  Mine Minds
+                </h2>
+                <p className="mt-2 poster-body text-[15px] sm:text-[20px] leading-[1.32] text-[#EFE6D2]/94 m-0 drop-shadow-[0_2px_10px_rgba(21,17,15,0.95)]">
+                  Underground miners face silent gas hazards and delayed rescue awareness.
+                </p>
+              </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 pt-1">
-            {isNarl && (
-              <button
-                type="button"
-                data-narl-try-it
-                onClick={onOpenNarlActivity}
-                className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-primary min-h-[44px] sm:min-h-[48px] px-5 text-[14px]`}
-              >
-                Try it
-              </button>
-            )}
-            <button
-              type="button"
-              data-read-more={chapter.id}
-              onClick={() => onOpenReadMore(chapter)}
-              className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-secondary min-h-[44px] sm:min-h-[48px] px-5 text-[14px]`}
-              style={{ backgroundColor: 'rgba(21, 17, 15, 0.9)' }}
-            >
-              Read more
-            </button>
-          </div>
+              <div className="flex flex-wrap gap-1.5">
+                {['FastAPI', 'React 18', 'Random Forest', 'ESP32'].map((tag) => (
+                  <span
+                    key={tag}
+                    className="border border-[#EFE6D2]/32 bg-[#15110F]/86 px-2.5 py-1 poster-body text-[13px] font-semibold text-[#EFE6D2]"
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  data-mine-play-btn
+                  onClick={onOpenMineGame}
+                  className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-primary min-h-[52px] sm:min-h-[60px] px-5 sm:px-6 text-[15px]`}
+                >
+                  Play
+                </button>
+                <button
+                  type="button"
+                  data-mine-case-study-btn
+                  onClick={onOpenMineCaseStudy}
+                  className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-secondary min-h-[52px] sm:min-h-[60px] px-4 sm:px-5 text-[14px]`}
+                  style={{ backgroundColor: 'rgba(21, 17, 15, 0.9)' }}
+                >
+                  Case study
+                </button>
+                <a
+                  href="https://github.com/Silpika29/mine-minds-rover"
+                  target="_blank"
+                  rel="noreferrer"
+                  data-mine-github-btn
+                  className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-secondary no-underline min-h-[52px] sm:min-h-[60px] px-4 sm:px-5 text-[14px]`}
+                  style={{ backgroundColor: 'rgba(21, 17, 15, 0.9)' }}
+                >
+                  GitHub
+                </a>
+              </div>
+            </>
+          ) : (
+            <>
+              <div>
+                <p className="poster-eyebrow text-[12px] sm:text-[14px] text-[#F7C843] m-0 mb-1 drop-shadow-[0_2px_6px_rgba(21,17,15,0.92)]">
+                  {chapter.eyebrow}
+                </p>
+                {isHome ? (
+                  <h1
+                    id={`heading-${chapter.id}`}
+                    className="poster-display text-[clamp(38px,10vw,92px)] leading-[0.94] text-[#EFE6D2] m-0 drop-shadow-[0_4px_18px_rgba(21,17,15,0.94)]"
+                  >
+                    {chapter.heading}
+                  </h1>
+                ) : (
+                  <h2
+                    id={`heading-${chapter.id}`}
+                    className="poster-display text-[clamp(38px,10vw,92px)] leading-[0.94] text-[#EFE6D2] m-0 drop-shadow-[0_4px_18px_rgba(21,17,15,0.94)]"
+                  >
+                    {chapter.heading}
+                  </h2>
+                )}
+                <p className="mt-1.5 sm:mt-2.5 poster-body text-[15px] sm:text-[20px] leading-[1.32] text-[#EFE6D2]/94 m-0 drop-shadow-[0_2px_10px_rgba(21,17,15,0.95)]">
+                  {chapter.oneLiner}
+                </p>
+              </div>
+
+              {/* Orange-bar description text removed from Home and NARL */}
+              {!isHome && !isNarl && (
+                <p className="poster-body text-[13px] sm:text-[15px] text-[#EFE6D2]/82 m-0 leading-snug bg-[#15110F]/72 border-l-2 border-[#E8862E] pl-3 py-1.5">
+                  {chapter.activityHint}
+                </p>
+              )}
+
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                {isNarl && (
+                  <button
+                    type="button"
+                    data-narl-try-it
+                    onClick={onOpenNarlActivity}
+                    className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-primary min-h-[44px] sm:min-h-[48px] px-5 text-[14px]`}
+                  >
+                    Try it
+                  </button>
+                )}
+                <button
+                  type="button"
+                  data-read-more={chapter.id}
+                  onClick={() => onOpenReadMore(chapter)}
+                  className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-secondary min-h-[44px] sm:min-h-[48px] px-5 text-[14px]`}
+                  style={{ backgroundColor: 'rgba(21, 17, 15, 0.9)' }}
+                >
+                  Read more
+                </button>
+              </div>
+            </>
+          )}
         </motion.div>
       </AnimatePresence>
     </div>

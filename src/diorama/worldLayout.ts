@@ -52,11 +52,12 @@ const RAW_LAYOUT: Array<{
   {
     id: 'projects',
     center: [78, 1.6, -22],
-    // Subtle left-to-right sweep across the 5 side-by-side miniature islands
-    camOffset: [-7.5, 6.2, 22.0],
-    lookOffset: [-6.0, 0.9, 0],
-    restEndCamOffset: [8.0, 6.2, 22.0],
-    restEndLookOffset: [6.0, 0.9, 0],
+    // Rest first stop right on Mine Minds (x = -12 relative => world x = 66) in right 65%,
+    // then gently glide toward the remaining project islands as the visitor scrolls onward.
+    camOffset: [-14.8, 4.3, 15.6],
+    lookOffset: [-14.3, 2.55, 0],
+    restEndCamOffset: [-13.6, 4.4, 15.8],
+    restEndLookOffset: [-13.8, 2.55, 0],
   },
   {
     id: 'about',

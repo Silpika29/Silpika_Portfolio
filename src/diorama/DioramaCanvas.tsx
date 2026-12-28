@@ -4,6 +4,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import type { DioramaChapterId } from './chapters';
 import { GreyBlockIsland } from './GreyBlockIsland';
 import { HomeIsland } from './islands/HomeIsland';
+import { MineMindsIsland } from './islands/MineMindsIsland';
 import { NarlIsland } from './islands/NarlIsland';
 import {
   CAMERA_LOOK_CURVE,
@@ -201,12 +202,17 @@ function SceneRig({
 
     // Portrait phone framing: center horizontally, pull back, and lift island into top 55%
     const aspect = size.width / Math.max(1, size.height);
+    const station = ISLAND_STATIONS[sample.activeIndex];
     if (aspect < 0.9) {
-      const station = ISLAND_STATIONS[sample.activeIndex];
       if (station && (station.id === 'home' || station.id === 'narl')) {
         targetLook.x = station.center[0];
         targetLook.y = station.center[1] + 0.1;
         targetPos.x = station.center[0];
+      } else if (station && station.id === 'projects') {
+        targetLook.x = station.center[0] - 12.0;
+        targetLook.y = station.center[1] + 2.1;
+        targetPos.x = station.center[0] - 12.0;
+        targetPos.z = station.center[2] + 15.8;
       }
       const pull = Math.min(2.0, 0.96 / Math.max(0.42, aspect));
       const offset = targetPos.clone().sub(targetLook).multiplyScalar(pull * 0.92);
@@ -215,6 +221,13 @@ function SceneRig({
       // Lowering look target shifts the island higher into the top 55% above bottom text
       targetLook.y -= 2.25;
     } else {
+      // Eliminate CatmullRom overshoot while resting on Mine Minds (keeps diorama strictly in right 65%)
+      if (station && station.id === 'projects' && sample.chapterLocalProgress >= 0 && sample.chapterLocalProgress <= 1) {
+        const mineX = station.center[0] - 12.0; // world x = 66
+        targetPos.set(mineX - 3.6, station.center[1] + 4.4, station.center[2] + 16.5);
+        targetLook.set(mineX - 3.2, station.center[1] + 2.35, station.center[2]);
+      }
+
       // Max 3-degree gentle mouse parallax (~tan(3 deg) = 0.0524 * distance)
       const dist = targetPos.distanceTo(targetLook);
       const maxShift = Math.tan((3 * Math.PI) / 180) * dist * 0.85;
@@ -301,6 +314,21 @@ function SceneRig({
               position={st.center}
               isMobile={isMobile}
             />
+          );
+        }
+        if (st.id === 'projects') {
+          return (
+            <group key={st.id}>
+              <MineMindsIsland
+                position={[st.center[0] - 12.0, st.center[1], st.center[2]]}
+                isMobile={isMobile}
+              />
+              <GreyBlockIsland
+                id={st.id}
+                position={st.center}
+                isActive={st.index === activeIndex}
+              />
+            </group>
           );
         }
         return (

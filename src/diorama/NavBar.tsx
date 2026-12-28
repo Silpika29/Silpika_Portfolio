@@ -111,46 +111,52 @@ export function ChapterRail({
   return (
     <div
       aria-label="Chapter timeline"
-      className="fixed bottom-0 inset-x-0 z-[75] bg-[#15110F]/88 backdrop-blur-[3px] border-t border-[#EFE6D2]/18 px-3 sm:px-8 py-2"
+      className="fixed bottom-0 inset-x-0 z-[75] bg-[#15110F]/92 backdrop-blur-[3px] border-t border-[#EFE6D2]/18 px-3 sm:px-8 pt-2 pb-1.5"
     >
-      <div className="relative mx-auto max-w-[1180px] flex items-center justify-between gap-1">
-        {/* Progress hairline behind dots */}
-        <div className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-[2px] bg-[#EFE6D2]/16 pointer-events-none" />
-        <div
-          ref={progressFillRef}
-          className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-[2px] bg-[#E8862E] origin-left pointer-events-none"
-          style={{ transform: 'scaleX(0)' }}
-        />
-
-        {DIORAMA_CHAPTERS.map((ch, idx) => {
-          const isCurrent = idx === activeIndex;
-          return (
-            <button
-              key={ch.id}
-              type="button"
-              data-rail-chapter={ch.id}
-              aria-current={isCurrent ? 'step' : undefined}
-              aria-label={`Jump to chapter ${ch.number}: ${ch.shortLabel}`}
-              onClick={() => onJumpToChapter(ch.id)}
-              className="relative z-10 flex flex-col items-center gap-0.5 bg-transparent border-0 px-1 py-0.5 cursor-pointer group"
-            >
-              <span
-                className={`block rounded-full border transition-all ${
-                  isCurrent
-                    ? 'w-3 h-3 bg-[#F7C843] border-[#F7C843]'
-                    : 'w-2 h-2 bg-[#15110F] border-[#EFE6D2]/55 group-hover:border-[#F7C843]'
-                }`}
-              />
-              <span
-                className={`hidden md:block poster-body text-[14px] leading-tight tracking-wide whitespace-nowrap ${
-                  isCurrent ? 'text-[#F7C843] font-bold' : 'text-[#EFE6D2]/72 group-hover:text-[#EFE6D2]'
-                }`}
+      <div className="mx-auto max-w-[1180px] flex flex-col gap-1.5">
+        {/* Labels & dots row — strictly ABOVE progress line so nothing ever crosses through text */}
+        <div className="flex items-center justify-between gap-1">
+          {DIORAMA_CHAPTERS.map((ch, idx) => {
+            const isCurrent = idx === activeIndex;
+            return (
+              <button
+                key={ch.id}
+                type="button"
+                data-rail-chapter={ch.id}
+                aria-current={isCurrent ? 'step' : undefined}
+                aria-label={`Jump to chapter ${ch.number}: ${ch.shortLabel}`}
+                onClick={() => onJumpToChapter(ch.id)}
+                className="flex flex-col items-center gap-0.5 bg-transparent border-0 px-1 py-0 cursor-pointer group"
               >
-                {ch.shortLabel}
-              </span>
-            </button>
-          );
-        })}
+                <span
+                  className={`block rounded-full border transition-all ${
+                    isCurrent
+                      ? 'w-2.5 h-2.5 bg-[#F7C843] border-[#F7C843]'
+                      : 'w-2 h-2 bg-[#15110F] border-[#EFE6D2]/60 group-hover:border-[#F7C843]'
+                  }`}
+                />
+                <span
+                  className={`hidden md:block poster-body text-[14px] leading-tight tracking-wide whitespace-nowrap ${
+                    isCurrent
+                      ? 'text-[#F7C843] font-bold'
+                      : 'text-[#EFE6D2] group-hover:text-[#F7C843]'
+                  }`}
+                >
+                  {ch.shortLabel}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Dedicated progress line row strictly BELOW labels */}
+        <div className="relative h-[3px] w-full bg-[#EFE6D2]/18 overflow-hidden rounded-full pointer-events-none">
+          <div
+            ref={progressFillRef}
+            className="absolute inset-0 bg-[#E8862E] origin-left"
+            style={{ transform: 'scaleX(0)' }}
+          />
+        </div>
       </div>
     </div>
   );
