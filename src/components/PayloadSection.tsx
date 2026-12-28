@@ -136,22 +136,21 @@ export function PayloadSection({ prefersReducedMotion }: PayloadSectionProps) {
       data-chapter-id="payload"
       data-chapter-index={4}
       aria-labelledby="heading-payload"
-      className="band-payload relative w-full py-24 sm:py-32 pl-5 pr-12 sm:px-10 md:px-16 overflow-x-clip"
+      className="band-payload relative w-full py-24 sm:py-32 px-5 sm:px-10 md:px-16 overflow-x-clip"
     >
-      <div className="mx-auto w-full max-w-5xl">
-        <header className="text-center max-w-2xl mx-auto mb-12">
-          <p className="poster-eyebrow mb-3 m-0">{payload.chapterBadge}</p>
+      <div className="mx-auto w-full max-w-6xl">
+        <header className="max-w-2xl mb-12">
+          <span className="inline-block border border-[#E8862E] bg-[#E8862E]/18 text-[#F7C843] px-3 py-1 poster-body text-[14px] font-semibold tracking-[0.14em] uppercase mb-4">
+            4 km · Skills
+          </span>
           <h2
             id="heading-payload"
-            className="poster-display text-4xl sm:text-5xl md:text-6xl text-[#EFE6D2] m-0"
+            className="poster-display text-5xl sm:text-6xl md:text-7xl leading-[0.98] text-[#EFE6D2] m-0"
           >
             {payload.heading}
           </h2>
-          <p className="mt-3 poster-body text-base sm:text-lg text-[#EFE6D2]/82 m-0">
+          <p className="mt-3 poster-body text-[17px] sm:text-lg text-[#EFE6D2]/88 m-0">
             {payload.subtitle}
-          </p>
-          <p className="mt-1 poster-note text-xl text-[#E8862E] m-0">
-            {payload.note}
           </p>
         </header>
 
@@ -169,7 +168,9 @@ export function PayloadSection({ prefersReducedMotion }: PayloadSectionProps) {
                     {isTodo(group.category) ? 'Category: TODO' : group.category}
                   </p>
                   <div className="flex flex-wrap gap-2">
-                    {group.items.map((item, itemIdx) => {
+                    {group.items
+                      .filter((item) => !isTodo(item))
+                      .map((item, itemIdx) => {
                       const chipId = `${group.id}-${itemIdx}`;
                       const isLoaded = loadedIds.includes(chipId);
                       return (
@@ -181,14 +182,14 @@ export function PayloadSection({ prefersReducedMotion }: PayloadSectionProps) {
                           aria-pressed={isLoaded}
                           onDragStart={(e) => handleDragStart(e, chipId)}
                           onClick={() => toggleSticker(chipId)}
-                          className={`border px-3 py-1.5 poster-body text-xs tracking-[0.12em] uppercase cursor-grab active:cursor-grabbing transition-colors ${
+                          className={`border px-3 py-1.5 poster-body text-[14px] font-semibold tracking-[0.06em] cursor-grab active:cursor-grabbing transition-colors ${
                             isLoaded
-                              ? 'border-[#E8862E] bg-[#E8862E] text-[#0E0F1A]'
-                              : 'border-[#EFE6D2]/30 bg-transparent text-[#EFE6D2] hover:border-[#E8862E]'
+                              ? 'border-[#F7C843] bg-[#F7C843] text-[#15110F]'
+                              : 'border-[#EFE6D2]/32 bg-transparent text-[#EFE6D2] hover:border-[#E8862E]'
                           }`}
                         >
-                          {isLoaded ? '- ' : '+ '}
-                          {isTodo(item) ? 'TODO: Tool' : item}
+                          {isLoaded ? '− ' : '+ '}
+                          {item}
                         </button>
                       );
                     })}
@@ -208,7 +209,7 @@ export function PayloadSection({ prefersReducedMotion }: PayloadSectionProps) {
               className={`border border-t-0 p-6 transition-colors ${
                 isOverBay
                   ? 'border-[#E8862E] bg-[#1A262B]'
-                  : 'border-[#EFE6D2]/20 bg-[#141724]'
+                  : 'border-[#EFE6D2]/20 bg-[#1E1815]'
               }`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
@@ -228,7 +229,7 @@ export function PayloadSection({ prefersReducedMotion }: PayloadSectionProps) {
               </div>
 
               <div
-                className="min-h-[72px] border border-dashed border-[#EFE6D2]/28 bg-[#0E0F1A] p-3 flex flex-wrap items-center gap-2"
+                className="min-h-[72px] border border-dashed border-[#EFE6D2]/28 bg-[#15110F] p-3 flex flex-wrap items-center gap-2"
                 aria-label="Selected tools on workbench"
               >
                 {loadedStickers.length === 0 ? (
@@ -269,7 +270,7 @@ export function PayloadSection({ prefersReducedMotion }: PayloadSectionProps) {
                 ) : (
                   <ul className="list-none m-0 p-0 space-y-3">
                     {matchingProjects.map((project) => (
-                      <li key={project.id} className="border border-[#EFE6D2]/18 bg-[#0E0F1A] p-4">
+                      <li key={project.id} className="border border-[#EFE6D2]/18 bg-[#15110F] p-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="poster-display text-xl text-[#EFE6D2]">
                             {isTodo(project.title) ? 'TODO: Project title' : project.title}
@@ -328,43 +329,43 @@ export function PayloadSection({ prefersReducedMotion }: PayloadSectionProps) {
 
       {/* Scroll-accelerated typographic ledger marquee */}
       <div
-        className="mt-16 -ml-5 -mr-12 sm:-mx-10 md:-mx-16 border-y border-[#EFE6D2]/18 bg-[#090B13] py-3.5 overflow-hidden"
+        className="mt-16 -mx-5 sm:-mx-10 md:-mx-16 border-y border-[#E8862E]/40 bg-[#0E0B0A] py-4 overflow-hidden"
         aria-label={payload.marqueeLabel}
         onMouseEnter={() => setMarqueePaused(true)}
         onMouseLeave={() => setMarqueePaused(false)}
       >
         {prefersReducedMotion ? (
           <div className="flex flex-wrap items-center justify-center gap-6 px-4">
-            {allStickers.map((chip) => (
+            {allStickers.filter((c) => !isTodo(c.label)).map((chip) => (
               <span
                 key={`static-${chip.id}`}
-                className="poster-body text-xs tracking-[0.22em] uppercase text-[#EFE6D2]/75"
+                className="poster-body text-[14px] font-semibold tracking-[0.14em] uppercase text-[#EFE6D2]/85"
               >
-                {isTodo(chip.label) ? 'TODO: Skill' : chip.label}
+                {chip.label}
               </span>
             ))}
           </div>
         ) : (
           <div ref={trackRef} className="flex w-max will-change-transform">
             <div ref={halfRef} className="flex items-center gap-8 pr-8 shrink-0">
-              {marqueeLoop.map((chip) => (
+              {marqueeLoop.filter((c) => !isTodo(c.label)).map((chip) => (
                 <span
                   key={chip.id}
-                  className="poster-body text-xs tracking-[0.24em] uppercase text-[#EFE6D2]/78 whitespace-nowrap"
+                  className="poster-body text-[14px] font-semibold tracking-[0.14em] uppercase text-[#EFE6D2]/88 whitespace-nowrap"
                 >
-                  <span className="text-[#E8862E] mr-3">—</span>
-                  {isTodo(chip.label) ? 'TODO: Skill' : chip.label}
+                  <span className="text-[#F7C843] mr-3">—</span>
+                  {chip.label}
                 </span>
               ))}
             </div>
             <div className="flex items-center gap-8 pr-8 shrink-0" aria-hidden="true">
-              {marqueeLoop.map((chip) => (
+              {marqueeLoop.filter((c) => !isTodo(c.label)).map((chip) => (
                 <span
                   key={`dup-${chip.id}`}
-                  className="poster-body text-xs tracking-[0.24em] uppercase text-[#EFE6D2]/78 whitespace-nowrap"
+                  className="poster-body text-[14px] font-semibold tracking-[0.14em] uppercase text-[#EFE6D2]/88 whitespace-nowrap"
                 >
-                  <span className="text-[#E8862E] mr-3">—</span>
-                  {isTodo(chip.label) ? 'TODO: Skill' : chip.label}
+                  <span className="text-[#F7C843] mr-3">—</span>
+                  {chip.label}
                 </span>
               ))}
             </div>

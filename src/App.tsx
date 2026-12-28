@@ -97,7 +97,14 @@ export function App() {
   const markerRef = useRef<HTMLDivElement | null>(null);
   const fillRef = useRef<HTMLDivElement | null>(null);
 
-  const activeChapter = SITE_CONTENT.chapters[activeIndex] ?? SITE_CONTENT.chapters[0];
+  const visibleChapters = SITE_CONTENT.chapters.filter((ch) => {
+    if (ch.id === 'off-duty') {
+      return SITE_CONTENT.hobbies.some(
+        (h) => !h.title.trim().toUpperCase().startsWith('TODO') && h.title.trim().length > 0,
+      );
+    }
+    return true;
+  });
 
   useEffect(() => {
     const markerEl = markerRef.current;
@@ -105,29 +112,30 @@ export function App() {
 
     const updateProgress = (progress: number) => {
       const clamped = Math.max(0, Math.min(1, progress));
-      if (markerEl) markerEl.style.bottom = `${clamped * 100}%`;
-      if (fillEl) fillEl.style.transform = `scaleY(${clamped})`;
+      if (markerEl) markerEl.style.left = `${clamped * 100}%`;
+      if (fillEl) fillEl.style.transform = `scaleX(${clamped})`;
     };
 
     const updateActiveChapterFromViewport = () => {
       const centerY = window.innerHeight * 0.45;
       const sections = Array.from(
-        document.querySelectorAll<HTMLElement>('section[data-chapter-index]'),
+        document.querySelectorAll<HTMLElement>('section[data-chapter-id]'),
       );
       if (sections.length === 0) return;
 
-      let chosen = 0;
+      let chosenId = sections[0].dataset.chapterId ?? 'launchpad';
       for (const sec of sections) {
         const rect = sec.getBoundingClientRect();
         if (rect.top <= centerY && rect.bottom >= centerY) {
-          chosen = Number(sec.dataset.chapterIndex ?? '0');
+          chosenId = sec.dataset.chapterId ?? chosenId;
           break;
         }
         if (rect.top <= centerY) {
-          chosen = Number(sec.dataset.chapterIndex ?? '0');
+          chosenId = sec.dataset.chapterId ?? chosenId;
         }
       }
-      setActiveIndex(chosen);
+      const mappedIndex = visibleChapters.findIndex((c) => c.id === chosenId);
+      setActiveIndex(mappedIndex >= 0 ? mappedIndex : 0);
     };
 
     const ctx = gsap.context(() => {
@@ -233,33 +241,28 @@ export function App() {
       </a>
 
       {/* Quiet unified header mark */}
-      <header className="fixed top-4 left-4 sm:top-6 sm:left-6 z-50 max-w-[calc(100vw-4.5rem)] pointer-events-none select-none">
-        <div className="inline-flex items-center gap-2.5 text-[#EFE6D2]/85">
-          <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#E8862E] shrink-0" aria-hidden="true" />
-          <span className="poster-body text-[11px] tracking-[0.24em] uppercase truncate">
+      <header className="fixed top-4 left-4 sm:top-5 sm:left-6 z-50 max-w-[calc(100vw-2rem)] pointer-events-none select-none">
+        <div className="inline-flex items-center gap-2.5 text-[#EFE6D2]/95 bg-[#15110F]/92 px-3 py-1 border border-[#EFE6D2]/22">
+          <span className="inline-block w-2 h-2 rounded-full bg-[#F7C843] shrink-0" aria-hidden="true" />
+          <span className="poster-body text-[14px] font-semibold tracking-[0.1em] uppercase truncate">
             {SITE_CONTENT.siteTitle}
-          </span>
-          <span className="md:hidden poster-body text-[10px] tracking-[0.18em] uppercase text-[#E8862E] shrink-0">
-            {activeChapter.number}
           </span>
         </div>
       </header>
 
-      {/* Small satellite climbing a vertical hairline with clickable chapter names */}
+      {/* Slim satellite progress line along the bottom edge */}
       <SatelliteProgress
-        chapters={SITE_CONTENT.chapters}
+        chapters={visibleChapters}
         activeIndex={activeIndex}
         navLabel={SITE_CONTENT.progressNavLabel}
-        altitudeLabelTop={SITE_CONTENT.altitudeLabelTop}
-        altitudeLabelBottom={SITE_CONTENT.altitudeLabelBottom}
         markerRef={markerRef}
         fillRef={fillRef}
         onJumpToChapter={handleJumpToChapter}
       />
 
-      {/* One continuous night-to-orbit world */}
+      {/* One continuous warm near-black night world */}
       <main ref={mainRef} id="main-content" className="world-canvas relative w-full">
-        {SITE_CONTENT.chapters.map((chapter, index) => {
+        {visibleChapters.map((chapter, index) => {
           if (chapter.id === 'launchpad') {
             return (
               <LaunchpadHero
@@ -327,18 +330,18 @@ export function App() {
               key={chapter.id}
               chapter={chapter}
               index={index}
-              totalChapters={SITE_CONTENT.chapters.length}
+              totalChapters={visibleChapters.length}
               foundationBadge={SITE_CONTENT.foundationBadge}
             />
           );
         })}
       </main>
 
-      <footer className="bg-[#080A11] text-[#EFE6D2] border-t border-[#EFE6D2]/14 px-5 sm:px-10 pr-14 sm:pr-20 py-10 text-center">
-        <p className="poster-display text-xl text-[#EFE6D2] m-0">
+      <footer className="bg-[#0E0B0A] text-[#EFE6D2] border-t border-[#EFE6D2]/18 px-5 sm:px-10 pt-10 pb-24 text-center">
+        <p className="poster-display text-2xl text-[#F7C843] m-0">
           {SITE_CONTENT.footer.credit}
         </p>
-        <p className="poster-body text-xs tracking-[0.2em] uppercase text-[#EFE6D2]/55 mt-1.5 mb-0">
+        <p className="poster-body text-[15px] text-[#EFE6D2]/78 mt-1.5 mb-0">
           {SITE_CONTENT.footer.locationNote}
         </p>
       </footer>

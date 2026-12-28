@@ -2,14 +2,14 @@ import type { SignalSticker } from '../content';
 
 /**
  * Engraved, thin-stroke SVG props for the "First signal" study desk.
- * Strictly flat spot colors: #0E0F1A, #EFE6D2, #E8862E, #3E8C84.
+ * Strictly flat spot colors: #15110F, #EFE6D2, #E8862E, #3E8C84.
  */
 
 export function NightWindowSvg({ className = 'w-28 h-36' }: { className?: string }) {
   return (
     <svg viewBox="0 0 140 168" fill="none" className={className} aria-hidden="true">
-      <rect x="6" y="6" width="128" height="148" fill="#0E0F1A" stroke="#EFE6D2" strokeOpacity="0.45" strokeWidth="1.2" />
-      <rect x="12" y="12" width="116" height="136" fill="#0E0F1A" stroke="#EFE6D2" strokeOpacity="0.18" strokeWidth="0.8" />
+      <rect x="6" y="6" width="128" height="148" fill="#15110F" stroke="#EFE6D2" strokeOpacity="0.45" strokeWidth="1.2" />
+      <rect x="12" y="12" width="116" height="136" fill="#15110F" stroke="#EFE6D2" strokeOpacity="0.18" strokeWidth="0.8" />
       {/* Subtle distant seven-hill crest outside */}
       <path d="M12 114 Q42 88 70 104 T128 96 L128 148 L12 148 Z" fill="#172B30" />
       <path d="M12 128 Q48 110 88 124 T128 118 L128 148 L12 148 Z" fill="#101C22" />
@@ -23,7 +23,7 @@ export function NightWindowSvg({ className = 'w-28 h-36' }: { className?: string
       <line x1="70" y1="12" x2="70" y2="148" stroke="#EFE6D2" strokeOpacity="0.32" strokeWidth="1" />
       <line x1="12" y1="80" x2="128" y2="80" stroke="#EFE6D2" strokeOpacity="0.32" strokeWidth="1" />
       {/* Sill */}
-      <rect x="0" y="152" width="140" height="8" fill="#141724" stroke="#EFE6D2" strokeOpacity="0.3" strokeWidth="1" />
+      <rect x="0" y="152" width="140" height="8" fill="#1E1815" stroke="#EFE6D2" strokeOpacity="0.3" strokeWidth="1" />
     </svg>
   );
 }
@@ -39,10 +39,10 @@ export function DeskLampSvg({ className = 'w-28 h-36' }: { className?: string })
       </defs>
       <path d="M74 62 L122 170 H38 L58 62 Z" fill="url(#deskLampCone)" />
       <path d="M32 162 L24 94 L64 56" stroke="#EFE6D2" strokeOpacity="0.6" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="24" cy="94" r="4" fill="#0E0F1A" stroke="#E8862E" strokeWidth="1.2" />
-      <path d="M50 48 L80 34 L90 56 L60 66 Z" fill="#141724" stroke="#EFE6D2" strokeOpacity="0.65" strokeWidth="1.2" strokeLinejoin="round" />
+      <circle cx="24" cy="94" r="4" fill="#15110F" stroke="#E8862E" strokeWidth="1.2" />
+      <path d="M50 48 L80 34 L90 56 L60 66 Z" fill="#1E1815" stroke="#EFE6D2" strokeOpacity="0.65" strokeWidth="1.2" strokeLinejoin="round" />
       <circle cx="72" cy="61" r="4" fill="#E8862E" className="poster-lamp" />
-      <rect x="14" y="160" width="38" height="6" fill="#141724" stroke="#EFE6D2" strokeOpacity="0.45" strokeWidth="1" />
+      <rect x="14" y="160" width="38" height="6" fill="#1E1815" stroke="#EFE6D2" strokeOpacity="0.45" strokeWidth="1" />
     </svg>
   );
 }
@@ -70,7 +70,7 @@ export function PenCupSvg({ className = 'w-12 h-16' }: { className?: string }) {
       <line x1="22" y1="40" x2="18" y2="14" stroke="#E8862E" strokeWidth="2.4" strokeLinecap="round" />
       <line x1="30" y1="40" x2="32" y2="12" stroke="#EFE6D2" strokeOpacity="0.65" strokeWidth="1.8" strokeLinecap="round" />
       <line x1="38" y1="40" x2="42" y2="18" stroke="#3E8C84" strokeWidth="2.2" strokeLinecap="round" />
-      <path d="M14 38 H42 L38 68 H18 Z" fill="#141724" stroke="#EFE6D2" strokeOpacity="0.55" strokeWidth="1.2" />
+      <path d="M14 38 H42 L38 68 H18 Z" fill="#1E1815" stroke="#EFE6D2" strokeOpacity="0.55" strokeWidth="1.2" />
       <line x1="16" y1="48" x2="40" y2="48" stroke="#E8862E" strokeOpacity="0.35" strokeWidth="0.9" />
     </svg>
   );
@@ -81,7 +81,7 @@ export function MiniPlantSvg({ className = 'w-12 h-16' }: { className?: string }
     <svg viewBox="0 0 60 76" fill="none" className={className} aria-hidden="true">
       <path d="M30 42 C18 38 14 26 20 14 C30 16 32 28 30 42 Z" fill="#1E3C3B" stroke="#3E8C84" strokeWidth="1" />
       <path d="M30 42 C42 38 46 26 40 14 C30 16 28 28 30 42 Z" fill="#1A3435" stroke="#3E8C84" strokeWidth="1" />
-      <path d="M18 44 H42 L38 68 H22 Z" fill="#141724" stroke="#EFE6D2" strokeOpacity="0.5" strokeWidth="1.2" />
+      <path d="M18 44 H42 L38 68 H22 Z" fill="#1E1815" stroke="#EFE6D2" strokeOpacity="0.5" strokeWidth="1.2" />
       <line x1="16" y1="44" x2="44" y2="44" stroke="#E8862E" strokeOpacity="0.45" strokeWidth="1.1" />
     </svg>
   );

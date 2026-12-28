@@ -37,16 +37,16 @@ const MAX_SAFETY = 3;
 function createInitialBeacons(): Beacon[] {
   return [
     { id: 1, label: 'B1', x: 242, y: 98, rescued: false },
-    { id: 2, label: 'B2', x: 432, y: 222, rescued: false },
+    { id: 2, label: 'B2', x: 472, y: 222, rescued: false },
     { id: 3, label: 'B3', x: 496, y: 108, rescued: false },
   ];
 }
 
 function createInitialHazards(): Hazard[] {
   return [
-    { id: 1, x: 162, y: 198, r: 23, vx: 0, vy: 34, minX: 162, maxX: 162 },
-    { id: 2, x: 318, y: 204, r: 24, vx: 30, vy: 0, minX: 282, maxX: 356 },
-    { id: 3, x: 396, y: 108, r: 23, vx: 0, vy: 28, minX: 396, maxX: 396 },
+    { id: 1, x: 162, y: 196, r: 23, vx: 0, vy: 32, minX: 162, maxX: 162 },
+    { id: 2, x: 312, y: 204, r: 24, vx: 28, vy: 0, minX: 274, maxX: 348 },
+    { id: 3, x: 392, y: 106, r: 22, vx: 0, vy: 26, minX: 392, maxX: 392 },
   ];
 }
 
@@ -58,8 +58,8 @@ const RISK_RANK: Record<RiskLevel, number> = {
 
 const RISK_COLOR: Record<RiskLevel, string> = {
   Safe: '#3E8C84',
-  Caution: '#E8862E',
-  Critical: '#EFE6D2',
+  Caution: '#F7C843',
+  Critical: '#E0452F',
 };
 
 /**
@@ -258,9 +258,9 @@ export function MineMindsGame() {
             nvx = -nvx;
             nx = Math.max(h.minX, Math.min(h.maxX, nx));
           }
-          if (nvy !== 0 && (ny < 92 || ny > 228)) {
+          if (nvy !== 0 && (ny < 88 || ny > 176)) {
             nvy = -nvy;
-            ny = Math.max(92, Math.min(228, ny));
+            ny = Math.max(88, Math.min(176, ny));
           }
           return { ...h, x: nx, y: ny, vx: nvx, vy: nvy };
         });
@@ -393,7 +393,7 @@ export function MineMindsGame() {
       onKeyUp={handleKeyUp}
       role="region"
       aria-label="Mine Minds interactive rover rescue game. Focus here to steer with arrow keys or WASD, or use the direction buttons below."
-      className={`relative w-full bg-[#0E0F1A] border ${
+      className={`relative w-full bg-[#15110F] border ${
         isFocused ? 'border-[#E8862E]' : 'border-[#EFE6D2]/25'
       } p-3 sm:p-4 text-[#EFE6D2] focus:outline-none`}
     >
@@ -417,7 +417,7 @@ export function MineMindsGame() {
               type="button"
               data-cursor="replay"
               onClick={() => resetGame(true)}
-              className="border border-[#E8862E] bg-[#E8862E] text-[#0E0F1A] px-3.5 py-1 poster-body text-sm font-semibold cursor-pointer"
+              className="border border-[#E8862E] bg-[#E8862E] text-[#15110F] px-3.5 py-1 poster-body text-sm font-semibold cursor-pointer"
             >
               Play again
             </button>
@@ -425,30 +425,30 @@ export function MineMindsGame() {
         </div>
       </div>
 
-      {/* Live status & progress strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3 poster-body text-base">
-        <div className="border border-[#EFE6D2]/20 bg-[#141724] px-3 py-1.5 flex items-center justify-between gap-2">
-          <span className="text-[#EFE6D2]/70 text-sm">Beacons</span>
-          <strong className="text-[#EFE6D2]" data-testid="mm-beacons">
+      {/* Live status & progress strip (14px min labels) */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3 poster-body text-[17px]">
+        <div className="border border-[#EFE6D2]/22 bg-[#1E1815] px-3 py-1.5 flex items-center justify-between gap-2">
+          <span className="text-[#EFE6D2]/78 text-[14px]">Beacons</span>
+          <strong className="text-[#F7C843]" data-testid="mm-beacons">
             {rescuedCount}/3
           </strong>
         </div>
-        <div className="border border-[#EFE6D2]/20 bg-[#141724] px-3 py-1.5 flex items-center justify-between gap-2">
-          <span className="text-[#EFE6D2]/70 text-sm">Safety</span>
-          <strong className={safety <= 1 ? 'text-[#E8862E]' : 'text-[#3E8C84]'} data-testid="mm-safety">
+        <div className="border border-[#EFE6D2]/22 bg-[#1E1815] px-3 py-1.5 flex items-center justify-between gap-2">
+          <span className="text-[#EFE6D2]/78 text-[14px]">Safety</span>
+          <strong className={safety <= 1 ? 'text-[#E0452F]' : 'text-[#3E8C84]'} data-testid="mm-safety">
             {safety}/{MAX_SAFETY}
           </strong>
         </div>
-        <div className="border border-[#EFE6D2]/20 bg-[#141724] px-3 py-1.5 flex items-center justify-between gap-2">
-          <span className="text-[#EFE6D2]/70 text-sm">Timer</span>
+        <div className="border border-[#EFE6D2]/22 bg-[#1E1815] px-3 py-1.5 flex items-center justify-between gap-2">
+          <span className="text-[#EFE6D2]/78 text-[14px]">Timer</span>
           <strong className="text-[#EFE6D2]" data-testid="mm-timer">
             {phase === 'idle' ? 'Ready' : `${Math.ceil(timeLeft)}s`}
           </strong>
         </div>
-        <div className="border border-[#EFE6D2]/20 bg-[#141724] px-3 py-1.5 flex items-center justify-between gap-2">
-          <span className="text-[#EFE6D2]/70 text-xs leading-tight">Risk (sim)</span>
+        <div className="border border-[#EFE6D2]/22 bg-[#1E1815] px-3 py-1.5 flex items-center justify-between gap-2">
+          <span className="text-[#EFE6D2]/78 text-[14px]">Risk (sim)</span>
           <strong
-            className="text-sm uppercase tracking-wider"
+            className="text-[14px] uppercase tracking-wider"
             style={{ color: RISK_COLOR[risk] }}
             data-testid="mm-risk"
           >
@@ -462,7 +462,7 @@ export function MineMindsGame() {
         <div
           role="status"
           aria-live="polite"
-          className="w-full min-h-[220px] border border-[#E8862E]/60 bg-[#090B13] flex flex-col items-center justify-center text-center px-5 py-7 gap-3"
+          className="w-full min-h-[220px] border border-[#E8862E]/60 bg-[#100D0B] flex flex-col items-center justify-center text-center px-5 py-7 gap-3"
         >
           <p className="poster-eyebrow text-[#E8862E] m-0">
             {phase === 'won' ? 'All beacons reached' : phase === 'skipped' ? 'Game skipped' : 'Shift ended'}
@@ -483,7 +483,7 @@ export function MineMindsGame() {
             type="button"
             data-cursor="replay"
             onClick={() => resetGame(true)}
-            className="mt-2 border border-[#E8862E] bg-[#E8862E] text-[#0E0F1A] px-5 py-2.5 poster-body text-base font-semibold cursor-pointer"
+            className="mt-2 border border-[#E8862E] bg-[#E8862E] text-[#15110F] px-5 py-2.5 poster-body text-base font-semibold cursor-pointer"
           >
             Play again
           </button>
@@ -630,12 +630,12 @@ export function MineMindsGame() {
               width="32"
               height="16"
               fill={hitFlash ? '#E8862E' : '#EFE6D2'}
-              stroke="#0E0F1A"
+              stroke="#15110F"
               strokeWidth="1.5"
             />
             {/* ESP32 mast & sensor dot */}
             <line x1="0" y1="-10" x2="0" y2="-20" stroke="#EFE6D2" strokeWidth="1.8" />
-            <circle cx="0" cy="-22" r="3.4" fill={RISK_COLOR[risk]} stroke="#0E0F1A" strokeWidth="1" />
+            <circle cx="0" cy="-22" r="3.4" fill={RISK_COLOR[risk]} stroke="#15110F" strokeWidth="1" />
             {/* Headlamp lens */}
             <circle cx={facing >= 0 ? 15 : -15} cy="-3" r="2.6" fill="#E8862E" />
             {/* Tracked wheels */}
@@ -655,7 +655,7 @@ export function MineMindsGame() {
             Simulated 6-channel telemetry <span className="text-[#3E8C84]">(simulation)</span>
           </p>
           <div
-            className="grid grid-cols-6 gap-2 h-11 border border-[#EFE6D2]/22 bg-[#141724] px-2.5 py-2 items-end"
+            className="grid grid-cols-6 gap-2 h-11 border border-[#EFE6D2]/22 bg-[#1E1815] px-2.5 py-2 items-end"
             data-testid="mm-telemetry"
             aria-hidden="true"
           >
@@ -699,7 +699,7 @@ export function MineMindsGame() {
             onClick={(e) => {
               if (e.detail === 0) nudgeRover('up', 26);
             }}
-            className="w-14 h-14 border-2 border-[#EFE6D2]/60 bg-[#141724] text-[#EFE6D2] active:bg-[#E8862E] active:text-[#0E0F1A] poster-body text-xl font-bold flex items-center justify-center cursor-pointer"
+            className="w-14 h-14 border-2 border-[#EFE6D2]/60 bg-[#1E1815] text-[#EFE6D2] active:bg-[#E8862E] active:text-[#15110F] poster-body text-xl font-bold flex items-center justify-center cursor-pointer"
           >
             ↑
           </button>
@@ -717,7 +717,7 @@ export function MineMindsGame() {
             onClick={(e) => {
               if (e.detail === 0) nudgeRover('left', 26);
             }}
-            className="w-14 h-14 border-2 border-[#EFE6D2]/60 bg-[#141724] text-[#EFE6D2] active:bg-[#E8862E] active:text-[#0E0F1A] poster-body text-xl font-bold flex items-center justify-center cursor-pointer"
+            className="w-14 h-14 border-2 border-[#EFE6D2]/60 bg-[#1E1815] text-[#EFE6D2] active:bg-[#E8862E] active:text-[#15110F] poster-body text-xl font-bold flex items-center justify-center cursor-pointer"
           >
             ←
           </button>
@@ -734,7 +734,7 @@ export function MineMindsGame() {
             onClick={(e) => {
               if (e.detail === 0) nudgeRover('down', 26);
             }}
-            className="w-14 h-14 border-2 border-[#EFE6D2]/60 bg-[#141724] text-[#EFE6D2] active:bg-[#E8862E] active:text-[#0E0F1A] poster-body text-xl font-bold flex items-center justify-center cursor-pointer"
+            className="w-14 h-14 border-2 border-[#EFE6D2]/60 bg-[#1E1815] text-[#EFE6D2] active:bg-[#E8862E] active:text-[#15110F] poster-body text-xl font-bold flex items-center justify-center cursor-pointer"
           >
             ↓
           </button>
@@ -751,7 +751,7 @@ export function MineMindsGame() {
             onClick={(e) => {
               if (e.detail === 0) nudgeRover('right', 26);
             }}
-            className="w-14 h-14 border-2 border-[#EFE6D2]/60 bg-[#141724] text-[#EFE6D2] active:bg-[#E8862E] active:text-[#0E0F1A] poster-body text-xl font-bold flex items-center justify-center cursor-pointer"
+            className="w-14 h-14 border-2 border-[#EFE6D2]/60 bg-[#1E1815] text-[#EFE6D2] active:bg-[#E8862E] active:text-[#15110F] poster-body text-xl font-bold flex items-center justify-center cursor-pointer"
           >
             →
           </button>

@@ -21,14 +21,10 @@ function markIntroSeen(): void {
   try {
     window.sessionStorage.setItem(INTRO_SESSION_KEY, '1');
   } catch {
-    // Ignore storage access errors
+    // Ignore
   }
 }
 
-/**
- * Quiet, hand-printed night poster intro counter — strictly under 2 seconds (~1.6s total),
- * once per session, skippable, and immediately bypassed under prefers-reduced-motion.
- */
 export function IntroCountdown({
   prefersReducedMotion,
   onComplete,
@@ -73,7 +69,6 @@ export function IntroCountdown({
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
-    // Strictly under 2s total: 3 × 380ms = 1140ms + 460ms curtain lift = 1600ms
     const stepMs = 380;
     timersRef.current = [
       window.setTimeout(() => setStep(1), stepMs),
@@ -82,9 +77,7 @@ export function IntroCountdown({
         markIntroSeen();
         setLifting(true);
       }, stepMs * 3),
-      window.setTimeout(() => {
-        finishIntro();
-      }, stepMs * 3 + 460),
+      window.setTimeout(() => finishIntro(), stepMs * 3 + 460),
     ];
 
     return () => {
@@ -99,11 +92,7 @@ export function IntroCountdown({
     markIntroSeen();
     setLifting(true);
     document.body.style.overflow = '';
-    timersRef.current = [
-      window.setTimeout(() => {
-        finishIntro();
-      }, 280),
-    ];
+    timersRef.current = [window.setTimeout(() => finishIntro(), 280)];
   };
 
   if (!shouldShow) return null;
@@ -118,28 +107,20 @@ export function IntroCountdown({
       initial={{ y: '0%' }}
       animate={{ y: lifting ? '-100%' : '0%' }}
       transition={{ duration: lifting ? 0.44 : 0, ease: [0.76, 0, 0.24, 1] }}
-      className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#0E0F1A] text-[#EFE6D2] px-6 border-b border-[#EFE6D2]/18"
+      className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#15110F] text-[#EFE6D2] px-6 border-b border-[#F7C843]/40"
     >
       <div className="paper-grain" aria-hidden="true" />
-
-      {/* Quiet hairline poster frame */}
-      <div
-        className="pointer-events-none absolute inset-5 sm:inset-8 border border-[#EFE6D2]/12"
-        aria-hidden="true"
-      />
-
-      {/* Skip button */}
       <button
         type="button"
         data-cursor="skip"
         onClick={handleSkip}
-        className="poster-btn-secondary absolute top-7 right-7 sm:top-10 sm:right-10 py-1.5 px-3.5 text-[11px]"
+        className="poster-btn-secondary absolute top-7 right-7 sm:top-10 sm:right-10"
       >
         {SITE_CONTENT.hero.introSkipLabel}
       </button>
 
-      <p className="poster-eyebrow mb-6 m-0 text-[#EFE6D2]/60">
-        {SITE_CONTENT.profile.location} · {SITE_CONTENT.siteTitle}
+      <p className="poster-eyebrow mb-6 m-0 text-[#F7C843]">
+        Tirupati · {SITE_CONTENT.siteTitle}
       </p>
 
       <div className="relative h-32 sm:h-44 flex items-center justify-center">
@@ -149,21 +130,21 @@ export function IntroCountdown({
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -12 }}
-            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            className="poster-display text-[6rem] sm:text-[8.5rem] leading-none text-[#EFE6D2] select-none"
+            transition={{ duration: 0.24 }}
+            className="poster-display text-[6rem] sm:text-[8.5rem] leading-none text-[#F7C843] select-none"
           >
             {currentDigit}
           </motion.span>
         </AnimatePresence>
       </div>
 
-      {/* Hairline progress meter */}
-      <div className="mt-5 w-24 h-px bg-[#EFE6D2]/20 overflow-hidden" aria-hidden="true">
+      <div className="mt-5 w-28 h-[2px] bg-[#EFE6D2]/20 overflow-hidden" aria-hidden="true">
         <motion.div
-          className="h-full bg-[#E8862E]"
+          className="h-full"
+          style={{ background: 'linear-gradient(90deg, #E0452F, #E8862E, #F7C843)' }}
           initial={{ scaleX: 0, transformOrigin: 'left' }}
           animate={{ scaleX: (step + 1) / numbers.length }}
-          transition={{ duration: 0.34, ease: 'easeOut' }}
+          transition={{ duration: 0.34 }}
         />
       </div>
     </motion.div>

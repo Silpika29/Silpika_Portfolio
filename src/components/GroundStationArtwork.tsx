@@ -1,7 +1,7 @@
 /**
  * Engraved linework SVGs for "Ground station": radio dish, confirmation satellite,
  * and the most detailed illustration on the site — Earth & peninsular India seen from orbit.
- * Strictly flat spot inks: #0E0F1A, #EFE6D2, #E8862E, #3E8C84.
+ * Strictly flat spot inks: #15110F, #EFE6D2, #E8862E, #3E8C84.
  */
 
 export function GroundDishSvg({ className = 'w-11 h-11' }: { className?: string }) {
@@ -67,7 +67,7 @@ export function EarthFromOrbitSvg({ className = 'w-full h-auto block' }: { class
           patternUnits="userSpaceOnUse"
           patternTransform="rotate(26)"
         >
-          <line x1="0" y1="0" x2="0" y2="8" stroke="#0E0F1A" strokeOpacity="0.34" strokeWidth="0.9" />
+          <line x1="0" y1="0" x2="0" y2="8" stroke="#15110F" strokeOpacity="0.34" strokeWidth="0.9" />
         </pattern>
         <pattern
           id="earthCoastHatch"
@@ -76,18 +76,18 @@ export function EarthFromOrbitSvg({ className = 'w-full h-auto block' }: { class
           patternUnits="userSpaceOnUse"
           patternTransform="rotate(-34)"
         >
-          <line x1="0" y1="0" x2="0" y2="6" stroke="#E8862E" strokeOpacity="0.14" strokeWidth="0.8" />
+          <line x1="0" y1="0" x2="0" y2="6" stroke="#F7C843" strokeOpacity="0.18" strokeWidth="0.8" />
         </pattern>
         <radialGradient id="earthAtmoRim" cx="50%" cy="100%" r="76%">
-          <stop offset="62%" stopColor="#3E8C84" stopOpacity="0.42" />
-          <stop offset="76%" stopColor="#EFE6D2" stopOpacity="0.18" />
-          <stop offset="88%" stopColor="#E8862E" stopOpacity="0.06" />
-          <stop offset="100%" stopColor="#0E0F1A" stopOpacity="0" />
+          <stop offset="62%" stopColor="#3E8C84" stopOpacity="0.45" />
+          <stop offset="76%" stopColor="#F7C843" stopOpacity="0.22" />
+          <stop offset="88%" stopColor="#E0452F" stopOpacity="0.1" />
+          <stop offset="100%" stopColor="#15110F" stopOpacity="0" />
         </radialGradient>
         <radialGradient id="tirupatiBeacon" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#E8862E" stopOpacity="0.72" />
-          <stop offset="50%" stopColor="#E8862E" stopOpacity="0.18" />
-          <stop offset="100%" stopColor="#E8862E" stopOpacity="0" />
+          <stop offset="0%" stopColor="#F7C843" stopOpacity="0.88" />
+          <stop offset="50%" stopColor="#E0452F" stopOpacity="0.3" />
+          <stop offset="100%" stopColor="#E0452F" stopOpacity="0" />
         </radialGradient>
         <clipPath id="globeClip">
           <ellipse cx="720" cy="835" rx="960" ry="640" />
@@ -129,7 +129,7 @@ export function EarthFromOrbitSvg({ className = 'w-full h-auto block' }: { class
       {/* Main Earth globe clipped internals */}
       <g clipPath="url(#globeClip)">
         {/* Ocean fill */}
-        <ellipse cx="720" cy="835" rx="960" ry="640" fill="#10252A" />
+        <ellipse cx="720" cy="835" rx="960" ry="640" fill="#172427" />
         <ellipse cx="720" cy="835" rx="960" ry="640" fill="url(#earthOrbitHatch)" />
 
         {/* Subtle latitude / longitude globe graticule arcs */}

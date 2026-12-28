@@ -5,53 +5,32 @@ interface SatelliteProgressProps {
   chapters: ChapterMeta[];
   activeIndex: number;
   navLabel: string;
-  altitudeLabelTop: string;
-  altitudeLabelBottom: string;
   markerRef: RefObject<HTMLDivElement | null>;
   fillRef: RefObject<HTMLDivElement | null>;
   onJumpToChapter: (chapterId: string) => void;
 }
 
-function ClimbingSatelliteSvg() {
+function GlidingSatelliteSvg() {
   return (
-    <svg
-      viewBox="0 0 42 26"
-      fill="none"
-      className="w-8 h-5"
-      aria-hidden="true"
-    >
-      {/* Left solar array */}
-      <rect x="2" y="8" width="12" height="10" fill="#163538" stroke="#3E8C84" strokeWidth="1" />
-      <line x1="6" y1="8" x2="6" y2="18" stroke="#3E8C84" strokeOpacity="0.65" strokeWidth="0.6" />
-      <line x1="10" y1="8" x2="10" y2="18" stroke="#3E8C84" strokeOpacity="0.65" strokeWidth="0.6" />
-      <line x1="2" y1="13" x2="14" y2="13" stroke="#3E8C84" strokeOpacity="0.65" strokeWidth="0.6" />
-      {/* Right solar array */}
-      <rect x="28" y="8" width="12" height="10" fill="#163538" stroke="#3E8C84" strokeWidth="1" />
-      <line x1="32" y1="8" x2="32" y2="18" stroke="#3E8C84" strokeOpacity="0.65" strokeWidth="0.6" />
-      <line x1="36" y1="8" x2="36" y2="18" stroke="#3E8C84" strokeOpacity="0.65" strokeWidth="0.6" />
-      <line x1="28" y1="13" x2="40" y2="13" stroke="#3E8C84" strokeOpacity="0.65" strokeWidth="0.6" />
-      {/* Connector booms */}
-      <line x1="14" y1="13" x2="17" y2="13" stroke="#EFE6D2" strokeWidth="0.9" />
-      <line x1="25" y1="13" x2="28" y2="13" stroke="#EFE6D2" strokeWidth="0.9" />
-      {/* Saffron spacecraft bus */}
-      <rect x="17" y="7" width="8" height="12" fill="#E8862E" stroke="#EFE6D2" strokeWidth="0.9" />
-      {/* Top tiny antenna mast */}
-      <line x1="21" y1="3" x2="21" y2="7" stroke="#EFE6D2" strokeWidth="0.8" />
-      <circle cx="21" cy="2.5" r="1.1" fill="#EFE6D2" />
+    <svg viewBox="0 0 40 22" fill="none" className="w-8 h-4.5 block" aria-hidden="true">
+      <rect x="2" y="6" width="11" height="10" fill="#163538" stroke="#3E8C84" strokeWidth="1.2" />
+      <rect x="27" y="6" width="11" height="10" fill="#163538" stroke="#3E8C84" strokeWidth="1.2" />
+      <line x1="13" y1="11" x2="16" y2="11" stroke="#EFE6D2" strokeWidth="1" />
+      <line x1="24" y1="11" x2="27" y2="11" stroke="#EFE6D2" strokeWidth="1" />
+      <rect x="16" y="4" width="8" height="14" fill="#F7C843" stroke="#E0452F" strokeWidth="1.2" />
+      <circle cx="20" cy="11" r="1.5" fill="#15110F" />
     </svg>
   );
 }
 
 /**
- * Refined right-edge progress marker: a small realistic satellite climbs a thin
- * hairline meridian from Town (bottom) to Orbit (top), with clickable chapter names.
+ * Slim horizontal satellite progress line pinned cleanly along the bottom edge.
+ * Leaves the entire page width free of right-side overlap on both desktop and 375px phones.
  */
 export function SatelliteProgress({
   chapters,
   activeIndex,
   navLabel,
-  altitudeLabelTop,
-  altitudeLabelBottom,
   markerRef,
   fillRef,
   onJumpToChapter,
@@ -61,69 +40,73 @@ export function SatelliteProgress({
   return (
     <nav
       aria-label={navLabel}
-      className="fixed right-2 sm:right-4 md:right-6 top-1/2 -translate-y-1/2 z-50 flex flex-col items-center gap-3 select-none"
+      className="fixed bottom-0 inset-x-0 z-50 bg-[#15110F]/95 border-t border-[#EFE6D2]/22 px-4 sm:px-8 pt-2 pb-2 select-none"
     >
-      {/* Top meridian label */}
-      <span
-        className="poster-body text-[9px] tracking-[0.22em] uppercase text-[#EFE6D2]/60"
-        aria-hidden="true"
-      >
-        {altitudeLabelTop}
-      </span>
-
-      {/* Vertical climb line & clickable chapter ticks */}
-      <div className="relative h-[54vh] min-h-[250px] max-h-[440px] w-8 flex items-center justify-center">
-        {/* Fine hairline base track */}
-        <div
-          className="relative h-full w-px bg-[#EFE6D2]/22"
-          aria-hidden="true"
-        >
-          {/* Rising saffron/teal progress line */}
+      {/* Slim progress line with gliding satellite */}
+      <div className="relative h-2.5 flex items-center mb-1.5" aria-hidden="true">
+        <div className="relative w-full h-[2px] bg-[#EFE6D2]/22 overflow-hidden">
           <div
             ref={fillRef}
-            className="absolute inset-x-0 bottom-0 h-full origin-bottom bg-gradient-to-t from-[#E8862E] via-[#EFE6D2] to-[#3E8C84]"
-            style={{ transform: 'scaleY(0)' }}
+            className="absolute inset-y-0 left-0 w-full origin-left"
+            style={{
+              transform: 'scaleX(0)',
+              background: 'linear-gradient(90deg, #E0452F 0%, #E8862E 52%, #F7C843 100%)',
+            }}
           />
         </div>
+        <div
+          ref={markerRef}
+          className="pointer-events-none absolute top-1/2 -translate-y-1/2 -translate-x-1/2 left-0 will-change-transform"
+        >
+          <GlidingSatelliteSvg />
+        </div>
+      </div>
 
-        {/* Clickable chapter ticks & names (bottom = first chapter, top = last chapter) */}
-        <ul className="absolute inset-0 m-0 p-0 list-none">
+      {/* Chapter links (14px minimum labels on desktop, compact active indicator on phones) */}
+      <div className="flex items-center justify-between gap-2">
+        <span className="md:hidden poster-body text-[14px] font-semibold text-[#F7C843] truncate">
+          {activeChapter.number} · {activeChapter.title}
+        </span>
+
+        <ul className="hidden md:flex items-center justify-between w-full list-none m-0 p-0 gap-3">
           {chapters.map((chapter, index) => {
-            const ratio = chapters.length > 1 ? index / (chapters.length - 1) : 0;
-            const bottomPercent = ratio * 100;
             const isActive = index === activeIndex;
-
             return (
-              <li
-                key={chapter.id}
-                className="absolute left-1/2 -translate-x-1/2 lg:left-auto lg:right-[12px] lg:translate-x-0 translate-y-1/2"
-                style={{ bottom: `${bottomPercent}%` }}
-              >
+              <li key={chapter.id}>
                 <button
                   type="button"
                   data-cursor="jump"
                   onClick={() => onJumpToChapter(chapter.id)}
-                  aria-label={`Jump to chapter ${chapter.number}: ${chapter.title}`}
                   aria-current={isActive ? 'location' : undefined}
-                  title={`${chapter.number} · ${chapter.title}`}
-                  className="group relative flex items-center justify-center lg:justify-end gap-2.5 w-8 lg:w-auto h-8 cursor-pointer bg-transparent border-0 p-0"
+                  className={`poster-body text-[14px] font-semibold tracking-[0.06em] bg-transparent border-0 p-0 cursor-pointer transition-colors ${
+                    isActive
+                      ? 'text-[#F7C843]'
+                      : 'text-[#EFE6D2]/68 hover:text-[#E8862E]'
+                  }`}
                 >
-                  {/* Clickable chapter name (always gently visible on lg+, hover/focus on md) */}
-                  <span
-                    className={`hidden md:block whitespace-nowrap poster-body text-[10px] tracking-[0.2em] uppercase transition-colors duration-200 absolute right-full mr-1 lg:static lg:mr-0 ${
-                      isActive
-                        ? 'opacity-100 text-[#E8862E] font-semibold'
-                        : 'opacity-0 lg:opacity-48 group-hover:opacity-100 group-focus-visible:opacity-100 text-[#EFE6D2]'
-                    }`}
-                  >
-                    {chapter.shortLabel}
-                  </span>
+                  {chapter.shortLabel}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
 
+        {/* Mobile compact chapter dots */}
+        <ul className="flex md:hidden items-center gap-2 list-none m-0 p-0 shrink-0">
+          {chapters.map((chapter, index) => {
+            const isActive = index === activeIndex;
+            return (
+              <li key={chapter.id}>
+                <button
+                  type="button"
+                  onClick={() => onJumpToChapter(chapter.id)}
+                  aria-label={`Jump to ${chapter.title}`}
+                  aria-current={isActive ? 'location' : undefined}
+                  className="p-1 bg-transparent border-0 cursor-pointer flex items-center justify-center"
+                >
                   <span
-                    className={`block shrink-0 transition-all duration-200 ${
-                      isActive
-                        ? 'w-2 h-2 rounded-full bg-[#E8862E] ring-4 ring-[#E8862E]/20'
-                        : 'w-1.5 h-1.5 rounded-full bg-[#EFE6D2]/45 group-hover:bg-[#EFE6D2] group-hover:scale-125'
+                    className={`block rounded-full transition-all ${
+                      isActive ? 'w-3 h-3 bg-[#F7C843]' : 'w-2 h-2 bg-[#EFE6D2]/40'
                     }`}
                   />
                 </button>
@@ -131,28 +114,10 @@ export function SatelliteProgress({
             );
           })}
         </ul>
-
-        {/* Small engraved satellite climbing along the meridian */}
-        <div
-          ref={markerRef}
-          className="pointer-events-none absolute left-1/2 -translate-x-1/2 translate-y-1/2 z-10 will-change-transform"
-          style={{ bottom: '0%' }}
-          aria-hidden="true"
-        >
-          <ClimbingSatelliteSvg />
-        </div>
       </div>
 
-      {/* Bottom meridian label */}
-      <span
-        className="poster-body text-[9px] tracking-[0.22em] uppercase text-[#EFE6D2]/60"
-        aria-hidden="true"
-      >
-        {altitudeLabelBottom}
-      </span>
-
       <span className="sr-only" aria-live="polite">
-        Chapter {activeChapter.number}: {activeChapter.title}
+        Section {activeChapter.number}: {activeChapter.title}
       </span>
     </nav>
   );

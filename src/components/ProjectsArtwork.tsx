@@ -1,6 +1,6 @@
 /**
  * Rich original engraved SVG illustrations for the Projects gallery cards & transmission towers.
- * Strictly flat spot inks: #0E0F1A, #EFE6D2, #E8862E, #3E8C84.
+ * Strictly flat spot inks: #15110F, #EFE6D2, #E8862E, #3E8C84.
  */
 
 export function TransmissionTowerSvg({ className = 'w-14 h-44' }: { className?: string }) {
@@ -43,7 +43,7 @@ export function ProjectSceneOrbitSvg({ className = 'w-full h-full' }: { classNam
       {/* Distant hills */}
       <path d="M0 156 Q68 124 140 144 T270 132 T320 148 V190 H0 Z" fill="#0B1119" stroke="#EFE6D2" strokeOpacity="0.22" strokeWidth="0.9" />
       {/* Ground station parabolic dish */}
-      <path d="M76 168 L88 142 L100 168 Z" fill="#0E0F1A" stroke="#EFE6D2" strokeWidth="1.1" />
+      <path d="M76 168 L88 142 L100 168 Z" fill="#15110F" stroke="#EFE6D2" strokeWidth="1.1" />
       <path d="M68 130 C76 146 92 150 106 140 L84 120 C78 118 72 122 68 130 Z" fill="#172B30" stroke="#EFE6D2" strokeWidth="1.1" />
       <line x1="88" y1="133" x2="100" y2="120" stroke="#E8862E" strokeWidth="1.1" />
       <circle cx="101" cy="119" r="2.2" fill="#E8862E" />
@@ -83,7 +83,7 @@ export function ProjectSceneModelSvg({ className = 'w-full h-full' }: { classNam
         [76, 108], [140, 82], [206, 62], [268, 49],
       ].map(([x, y], i) => (
         <g key={i}>
-          <circle cx={x} cy={y} r="7" fill="#0E0F1A" stroke="#EFE6D2" strokeWidth="1" />
+          <circle cx={x} cy={y} r="7" fill="#15110F" stroke="#EFE6D2" strokeWidth="1" />
           <circle cx={x} cy={y} r="2.6" fill={i % 2 === 0 ? '#E8862E' : '#3E8C84'} />
         </g>
       ))}

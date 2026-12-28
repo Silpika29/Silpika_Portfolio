@@ -233,22 +233,24 @@ export function FirstSignalSection({ prefersReducedMotion }: FirstSignalSectionP
       data-chapter-id="first-signal"
       data-chapter-index={1}
       aria-labelledby="heading-first-signal"
-      className="band-first-signal relative w-full py-24 sm:py-32 pl-5 pr-12 sm:px-10 md:px-16 overflow-x-clip"
+      className="band-first-signal relative w-full py-24 sm:py-32 px-5 sm:px-10 md:px-16 overflow-x-clip"
     >
-      <div className="mx-auto w-full max-w-5xl flex flex-col items-center">
+      <div className="mx-auto w-full max-w-5xl flex flex-col items-start sm:items-center">
         {/* Chapter heading */}
-        <header className="text-center max-w-2xl mb-10 sm:mb-12">
-          <p className="poster-eyebrow mb-3 m-0">{firstSignal.chapterBadge}</p>
+        <header className="text-left sm:text-center max-w-2xl mb-10 sm:mb-12">
+          <span className="inline-block border border-[#E8862E] bg-[#E8862E]/18 text-[#F7C843] px-3 py-1 poster-body text-[14px] font-semibold tracking-[0.14em] uppercase mb-4">
+            1 km · About
+          </span>
           <h2
             id="heading-first-signal"
-            className="poster-display text-4xl sm:text-5xl md:text-6xl text-[#EFE6D2] m-0"
+            className="poster-display text-5xl sm:text-6xl text-[#EFE6D2] m-0"
           >
             {firstSignal.heading}
           </h2>
-          <p className="mt-3 poster-body text-base sm:text-lg text-[#EFE6D2]/82 m-0">
+          <p className="mt-3 poster-body text-[17px] sm:text-lg text-[#EFE6D2]/88 m-0">
             {firstSignal.subtitle}
           </p>
-          <p className="mt-1 poster-note text-xl text-[#E8862E] m-0">
+          <p className="mt-1 poster-note text-2xl text-[#F7C843] m-0">
             {firstSignal.introNote}
           </p>
         </header>
@@ -335,10 +337,10 @@ export function FirstSignalSection({ prefersReducedMotion }: FirstSignalSectionP
 
           <div className="relative z-20 mx-auto w-full max-w-2xl">
             {/* Screen frame */}
-            <div className="border border-[#EFE6D2]/30 bg-[#090B13] p-3 sm:p-5">
+            <div className="border border-[#EFE6D2]/30 bg-[#100D0B] p-3 sm:p-5">
               {/* Editor chrome */}
               <div className="flex flex-wrap items-center justify-between gap-3 pb-3 mb-4 border-b border-[#EFE6D2]/16">
-                <span className="poster-body text-xs tracking-[0.18em] uppercase text-[#EFE6D2]/72">
+                <span className="poster-body text-[14px] font-semibold tracking-[0.12em] uppercase text-[#F7C843]">
                   {firstSignal.terminalLabel}
                 </span>
 
@@ -347,7 +349,7 @@ export function FirstSignalSection({ prefersReducedMotion }: FirstSignalSectionP
                     type="button"
                     data-cursor="clear"
                     onClick={handleClear}
-                    className="poster-btn-secondary py-1 px-3 text-[11px]"
+                    className="poster-btn-secondary py-1.5 px-3.5"
                   >
                     {firstSignal.clearLabel}
                   </button>
@@ -355,7 +357,7 @@ export function FirstSignalSection({ prefersReducedMotion }: FirstSignalSectionP
                     type="button"
                     data-cursor="run"
                     onClick={() => triggerRun()}
-                    className="poster-btn-primary py-1 px-3.5 text-[11px]"
+                    className="poster-btn-primary py-1.5 px-4"
                   >
                     {hasRun ? firstSignal.rerunLabel : firstSignal.runLabel}
                   </button>
@@ -367,34 +369,34 @@ export function FirstSignalSection({ prefersReducedMotion }: FirstSignalSectionP
                 role="textbox"
                 tabIndex={0}
                 aria-label="Interactive code line. Type with your keyboard or tap the keys below, then press Enter or Run."
-                className="min-h-[46px] bg-[#0E0F1A] border border-[#3E8C84]/45 px-3.5 py-2.5 flex items-center gap-2.5 font-mono text-sm sm:text-[15px] text-[#EFE6D2] break-all"
+                className="min-h-[48px] bg-[#15110F] border border-[#E8862E]/50 px-3.5 py-2.5 flex items-center gap-2.5 font-mono text-[16px] text-[#EFE6D2] break-all"
               >
-                <span className="text-[#E8862E] shrink-0" aria-hidden="true">
+                <span className="text-[#F7C843] shrink-0" aria-hidden="true">
                   {firstSignal.terminalPrompt}
                 </span>
                 <span className="min-w-0">
                   {code || (
-                    <span className="text-[#EFE6D2]/38 italic poster-body text-xs sm:text-sm">
+                    <span className="text-[#EFE6D2]/45 italic poster-body text-[15px]">
                       type a line…
                     </span>
                   )}
                   <span
-                    className="terminal-cursor inline-block w-[7px] h-4 bg-[#E8862E] align-middle ml-0.5"
+                    className="terminal-cursor inline-block w-[7px] h-4 bg-[#F7C843] align-middle ml-0.5"
                     aria-hidden="true"
                   />
                 </span>
               </div>
 
-              <div className="mt-3 min-h-[24px] poster-body text-xs sm:text-sm flex flex-wrap items-center gap-2">
+              <div className="mt-3 min-h-[26px] poster-body text-[15px] flex flex-wrap items-center gap-2">
                 {terminalNote ? (
                   <>
-                    <span className="uppercase tracking-[0.16em] text-[11px] text-[#3E8C84]">
+                    <span className="uppercase tracking-[0.12em] text-[14px] font-semibold text-[#3E8C84]">
                       {firstSignal.outputPrefix}
                     </span>
-                    <span className="text-[#EFE6D2]/85">{terminalNote}</span>
+                    <span className="text-[#EFE6D2]/90">{terminalNote}</span>
                   </>
                 ) : (
-                  <span className="poster-note text-base text-[#EFE6D2]/60">
+                  <span className="poster-note text-xl text-[#EFE6D2]/72">
                     {hasUserTyped ? firstSignal.typingHint : firstSignal.idleHint}
                   </span>
                 )}
@@ -402,7 +404,7 @@ export function FirstSignalSection({ prefersReducedMotion }: FirstSignalSectionP
             </div>
 
             {/* Flat engraved keyboard tray */}
-            <div className="border border-t-0 border-[#EFE6D2]/22 bg-[#141724] px-2 sm:px-5 pt-4 pb-5">
+            <div className="border border-t-0 border-[#EFE6D2]/22 bg-[#1E1815] px-2 sm:px-5 pt-4 pb-5">
               <div className="flex flex-col gap-1.5 sm:gap-2 select-none" role="group" aria-label="On-screen keyboard">
                 {KEY_ROWS.map((row, rowIndex) => (
                   <div key={rowIndex} className="flex items-center justify-center gap-1 sm:gap-1.5">
@@ -416,7 +418,7 @@ export function FirstSignalSection({ prefersReducedMotion }: FirstSignalSectionP
                           data-pressed={isPressed ? 'true' : 'false'}
                           onClick={() => appendChar(keyChar.toLowerCase(), true)}
                           aria-label={`Type ${keyChar}`}
-                          className="desk-key poster-body text-[11px] sm:text-xs h-8 sm:h-9 min-w-0 flex-1 max-w-[44px] flex items-center justify-center cursor-pointer px-0.5"
+                          className="desk-key poster-body text-[14px] font-semibold h-9 sm:h-10 min-w-0 flex-1 max-w-[46px] flex items-center justify-center cursor-pointer px-0.5"
                         >
                           {keyChar}
                         </button>
@@ -432,7 +434,7 @@ export function FirstSignalSection({ prefersReducedMotion }: FirstSignalSectionP
                     data-pressed={pressedKey === 'SPACE' ? 'true' : 'false'}
                     onClick={() => appendChar(' ', true)}
                     aria-label="Type space"
-                    className="desk-key poster-body text-[11px] tracking-[0.14em] uppercase h-8 sm:h-9 flex-[3] max-w-[220px] flex items-center justify-center cursor-pointer"
+                    className="desk-key poster-body text-[14px] font-semibold tracking-[0.1em] uppercase h-9 sm:h-10 flex-[3] max-w-[220px] flex items-center justify-center cursor-pointer"
                   >
                     Space
                   </button>
@@ -442,7 +444,7 @@ export function FirstSignalSection({ prefersReducedMotion }: FirstSignalSectionP
                     data-pressed={pressedKey === 'BACKSPACE' ? 'true' : 'false'}
                     onClick={() => handleBackspace(true)}
                     aria-label="Backspace"
-                    className="desk-key poster-body text-[11px] tracking-[0.12em] uppercase h-8 sm:h-9 flex-1 max-w-[78px] flex items-center justify-center cursor-pointer"
+                    className="desk-key poster-body text-[14px] font-semibold tracking-[0.1em] uppercase h-9 sm:h-10 flex-1 max-w-[78px] flex items-center justify-center cursor-pointer"
                   >
                     Del
                   </button>
@@ -454,7 +456,7 @@ export function FirstSignalSection({ prefersReducedMotion }: FirstSignalSectionP
                       setHasUserTyped(true);
                       triggerRun();
                     }}
-                    className="desk-key poster-body text-[11px] tracking-[0.16em] uppercase h-8 sm:h-9 flex-[1.5] max-w-[116px] flex items-center justify-center cursor-pointer border-[#E8862E]/70 text-[#E8862E]"
+                    className="desk-key poster-body text-[14px] font-bold tracking-[0.12em] uppercase h-9 sm:h-10 flex-[1.5] max-w-[116px] flex items-center justify-center cursor-pointer border-[#F7C843] text-[#F7C843]"
                   >
                     Run
                   </button>

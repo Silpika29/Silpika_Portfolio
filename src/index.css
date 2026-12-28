@@ -1,23 +1,21 @@
 @import "tailwindcss";
 
 :root {
-  /* Core poster palette — flat spot inks only */
-  --color-night: #0e0f1a;
+  /* Core warm Indian poster palette */
+  --color-night: #15110f;
+  --color-night-lift: #1e1815;
+  --color-night-deep: #0e0b0a;
   --color-parchment: #efe6d2;
   --color-saffron: #e8862e;
+  --color-sun: #f7c843;
+  --color-red: #e0452f;
   --color-teal: #3e8c84;
 
-  /* Derived flat ink values for one continuous night world */
-  --color-night-lift: #141724;
-  --color-night-deep: #090b13;
-  --color-night-slate: #132026;
-  --color-teal-deep: #1b363a;
-  --color-parchment-soft: #d9cfb8;
-  --color-parchment-muted: rgba(239, 230, 210, 0.68);
-  --color-rule: rgba(239, 230, 210, 0.18);
-  --color-rule-strong: rgba(239, 230, 210, 0.36);
-  --color-rule-teal: rgba(62, 140, 132, 0.42);
-  --color-rule-saffron: rgba(232, 134, 46, 0.55);
+  /* Derived warm surface & hairline inks */
+  --color-parchment-soft: #dfd3ba;
+  --color-parchment-muted: rgba(239, 230, 210, 0.78);
+  --color-rule: rgba(239, 230, 210, 0.22);
+  --color-rule-strong: rgba(239, 230, 210, 0.44);
 
   /* Typography */
   --font-display: "Rozha One", Georgia, serif;
@@ -25,9 +23,7 @@
   --font-note: "Caveat", cursive;
 
   /* Focus ring */
-  --focus-ring: 1.5px solid var(--color-saffron);
-
-  /* Smooth editorial timing */
+  --focus-ring: 2px solid var(--color-sun);
   --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -36,6 +32,7 @@
     background-color: var(--color-night);
     color: var(--color-parchment);
     font-family: var(--font-body);
+    font-size: 16px;
     scroll-behavior: auto;
     overflow-x: clip;
   }
@@ -47,7 +44,8 @@
     background-color: var(--color-night);
     color: var(--color-parchment);
     font-family: var(--font-body);
-    line-height: 1.65;
+    font-size: 17px;
+    line-height: 1.62;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
@@ -63,29 +61,28 @@
 
   :focus-visible {
     outline: var(--focus-ring);
-    outline-offset: 4px;
+    outline-offset: 3px;
     border-radius: 2px;
   }
 }
 
-/* Global archival cotton-paper grain overlay spanning the entire continuous world */
+/* Global archival cotton-paper grain overlay spanning the warm near-black canvas */
 .paper-grain {
   position: fixed;
   inset: 0;
   z-index: 60;
   pointer-events: none;
-  opacity: 0.14;
+  opacity: 0.13;
   mix-blend-mode: soft-light;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260' viewBox='0 0 260 260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23n)' opacity='0.95'/%3E%3C/svg%3E");
   background-repeat: repeat;
 }
 
-/* Subtle engraved hatching backdrop helper for flat poster plates */
 .plate-hatch {
   background-image: repeating-linear-gradient(
     -38deg,
-    rgba(239, 230, 210, 0.03) 0px,
-    rgba(239, 230, 210, 0.03) 1px,
+    rgba(239, 230, 210, 0.035) 0px,
+    rgba(239, 230, 210, 0.035) 1px,
     transparent 1px,
     transparent 7px
   );
@@ -94,8 +91,8 @@
 .plate-hatch-teal {
   background-image: repeating-linear-gradient(
     36deg,
-    rgba(62, 140, 132, 0.065) 0px,
-    rgba(62, 140, 132, 0.065) 1px,
+    rgba(62, 140, 132, 0.06) 0px,
+    rgba(62, 140, 132, 0.06) 1px,
     transparent 1px,
     transparent 8px
   );
@@ -124,13 +121,14 @@
   top: -120px;
   left: 1rem;
   z-index: 140;
-  padding: 0.65rem 1.1rem;
-  background-color: var(--color-parchment);
+  padding: 0.65rem 1.15rem;
+  background-color: var(--color-sun);
   color: var(--color-night);
   border: 1px solid var(--color-night);
   font-family: var(--font-body);
-  font-size: 0.75rem;
-  letter-spacing: 0.14em;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   text-decoration: none;
   transition: top 220ms var(--ease-editorial);
@@ -140,30 +138,21 @@
   top: 1rem;
 }
 
-/* Editorial poster card plates — flat spot colors, crisp 1px hairlines, no glass or stickers */
+/* Editorial poster card plates — warm near-black, crisp hairlines */
 .poster-plate {
   border: 1px solid var(--color-rule);
   background-color: var(--color-night-lift);
   color: var(--color-parchment);
 }
 
-.poster-plate-paper {
-  border: 1px solid var(--color-night);
-  background-color: var(--color-parchment);
-  color: var(--color-night);
-}
-
-.poster-rule-top {
-  border-top: 1px solid var(--color-rule);
-}
-
+/* Minimum 14px label size across the entire site */
 .poster-eyebrow {
   font-family: var(--font-body);
-  font-size: 0.6875rem;
-  font-weight: 500;
-  letter-spacing: 0.24em;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--color-saffron);
+  color: var(--color-sun);
 }
 
 .poster-btn-primary {
@@ -171,29 +160,30 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border: 1px solid var(--color-saffron);
-  background-color: rgba(232, 134, 46, 0.14);
-  color: var(--color-parchment);
+  border: 1.5px solid var(--color-sun);
+  background-color: var(--color-sun);
+  color: var(--color-night);
   font-family: var(--font-body);
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.16em;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  padding: 0.68rem 1.25rem;
+  padding: 0.72rem 1.35rem;
   cursor: pointer;
   transition:
-    background-color 240ms var(--ease-editorial),
-    color 240ms var(--ease-editorial),
-    border-color 240ms var(--ease-editorial);
+    background-color 220ms var(--ease-editorial),
+    color 220ms var(--ease-editorial),
+    border-color 220ms var(--ease-editorial);
 }
 
 .poster-btn-primary:hover {
-  background-color: var(--color-saffron);
-  color: var(--color-night);
+  background-color: var(--color-red);
+  border-color: var(--color-red);
+  color: var(--color-parchment);
 }
 
 .poster-btn-primary:disabled {
-  opacity: 0.5;
+  opacity: 0.55;
   cursor: wait;
 }
 
@@ -202,28 +192,29 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border: 1px solid var(--color-rule-strong);
-  background-color: transparent;
+  border: 1.5px solid rgba(239, 230, 210, 0.55);
+  background-color: rgba(21, 17, 15, 0.72);
   color: var(--color-parchment);
   font-family: var(--font-body);
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.16em;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  padding: 0.68rem 1.25rem;
+  padding: 0.72rem 1.35rem;
   cursor: pointer;
   transition:
-    background-color 240ms var(--ease-editorial),
-    border-color 240ms var(--ease-editorial),
-    color 240ms var(--ease-editorial);
+    background-color 220ms var(--ease-editorial),
+    border-color 220ms var(--ease-editorial),
+    color 220ms var(--ease-editorial);
 }
 
 .poster-btn-secondary:hover {
-  border-color: var(--color-parchment);
-  background-color: rgba(239, 230, 210, 0.08);
+  border-color: var(--color-saffron);
+  color: var(--color-sun);
+  background-color: rgba(232, 134, 46, 0.14);
 }
 
-/* One continuous world: smooth vertical progression from night town through teal atmosphere into deep orbit */
+/* One continuous warm near-black night world */
 .world-canvas {
   background-color: var(--color-night);
   color: var(--color-parchment);
@@ -232,72 +223,42 @@
 .band-launchpad {
   background: linear-gradient(
     180deg,
-    #0e0f1a 0%,
-    #0f1320 34%,
-    #142029 66%,
-    #1b3438 88%,
-    #1e383c 100%
+    #15110f 0%,
+    #1b1411 32%,
+    #251914 66%,
+    #2d1d15 88%,
+    #1d1512 100%
   );
   color: var(--color-parchment);
 }
 
 .band-first-signal {
-  background: linear-gradient(
-    180deg,
-    #090c14 0%,
-    #0f1620 48%,
-    #121d24 100%
-  );
+  background: linear-gradient(180deg, #100d0b 0%, #17120f 52%, #1a1411 100%);
   color: var(--color-parchment);
 }
 
 .band-satellites {
-  background: linear-gradient(
-    180deg,
-    #121d24 0%,
-    #14252b 52%,
-    #101b22 100%
-  );
+  background: linear-gradient(180deg, #1a1411 0%, #181310 52%, #15110f 100%);
   color: var(--color-parchment);
 }
 
 .band-orbit {
-  background: linear-gradient(
-    180deg,
-    #101b22 0%,
-    #0e1520 55%,
-    #0e0f1a 100%
-  );
+  background: linear-gradient(180deg, #15110f 0%, #171412 52%, #15110f 100%);
   color: var(--color-parchment);
 }
 
 .band-payload {
-  background: linear-gradient(
-    180deg,
-    #0e0f1a 0%,
-    #111521 52%,
-    #0e0f1a 100%
-  );
+  background: linear-gradient(180deg, #15110f 0%, #191411 55%, #15110f 100%);
   color: var(--color-parchment);
 }
 
 .band-off-duty {
-  background: linear-gradient(
-    180deg,
-    #0e0f1a 0%,
-    #121420 55%,
-    #0e0f1a 100%
-  );
+  background: linear-gradient(180deg, #15110f 0%, #181311 55%, #15110f 100%);
   color: var(--color-parchment);
 }
 
 .band-ground-station {
-  background: linear-gradient(
-    180deg,
-    #0e0f1a 0%,
-    #0b0d17 65%,
-    #080a11 100%
-  );
+  background: linear-gradient(180deg, #15110f 0%, #120e0c 62%, #0d0a09 100%);
   color: var(--color-parchment);
 }
 
@@ -322,7 +283,7 @@
   width: 6px;
   height: 6px;
   border-radius: 9999px;
-  background-color: var(--color-saffron);
+  background-color: var(--color-sun);
   transform: translate(-50%, -50%);
   transition: opacity 150ms ease, scale 160ms var(--ease-editorial);
   will-change: transform;
@@ -340,13 +301,13 @@
   height: 28px;
   padding: 0;
   border-radius: 9999px;
-  border: 1px solid rgba(239, 230, 210, 0.55);
-  background-color: rgba(14, 15, 26, 0.16);
+  border: 1.5px solid rgba(247, 200, 67, 0.7);
+  background-color: rgba(21, 17, 15, 0.28);
   color: var(--color-parchment);
   font-family: var(--font-body);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.18em;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   white-space: nowrap;
   transform: translate(-50%, -50%);
@@ -361,10 +322,10 @@
 }
 
 .custom-cursor-pill[data-active='true'] {
-  height: 30px;
-  padding: 0 12px;
-  border-color: var(--color-saffron);
-  background-color: var(--color-parchment);
+  height: 32px;
+  padding: 0 14px;
+  border-color: var(--color-red);
+  background-color: var(--color-sun);
   color: var(--color-night);
 }
 
@@ -372,13 +333,13 @@
   scale: 0.92;
 }
 
-/* Tactile flat poster key styling (First Signal) */
+/* Tactile warm poster key styling (First Signal) */
 .desk-key {
-  border: 1px solid var(--color-rule-strong);
+  border: 1.5px solid rgba(239, 230, 210, 0.4);
   border-radius: 2px;
   background-color: var(--color-night-lift);
   color: var(--color-parchment);
-  box-shadow: 0 2px 0 rgba(239, 230, 210, 0.22);
+  box-shadow: 0 2px 0 rgba(239, 230, 210, 0.24);
   transform: translateY(0);
   transition:
     transform 80ms ease,
@@ -389,23 +350,23 @@
 }
 
 .desk-key:hover {
-  border-color: var(--color-saffron);
-  background-color: rgba(232, 134, 46, 0.12);
+  border-color: var(--color-sun);
+  background-color: rgba(247, 200, 67, 0.16);
 }
 
 .desk-key[data-pressed='true'],
 .desk-key:active {
   transform: translateY(2px);
   box-shadow: 0 0 0 transparent;
-  background-color: var(--color-saffron);
-  border-color: var(--color-saffron);
+  background-color: var(--color-sun);
+  border-color: var(--color-sun);
   color: var(--color-night);
 }
 
 /* Gentle reveal for phones */
 @keyframes plate-enter {
   0% {
-    opacity: 0.78;
+    opacity: 0.8;
     transform: translateY(14px);
   }
   100% {
@@ -420,11 +381,11 @@
   }
 }
 
-/* Poster Hero & shared ambient keyframes */
+/* Poster Hero & ambient keyframes */
 @keyframes poster-star-breathe {
   0%,
   100% {
-    opacity: 0.92;
+    opacity: 0.95;
   }
   50% {
     opacity: 0.36;
@@ -438,7 +399,7 @@
 @keyframes poster-lamp-flicker {
   0%,
   100% {
-    opacity: 0.92;
+    opacity: 0.96;
   }
   42% {
     opacity: 0.72;
@@ -449,7 +410,7 @@
 }
 
 .poster-lamp {
-  animation: poster-lamp-flicker 3.6s ease-in-out infinite;
+  animation: poster-lamp-flicker 3.4s ease-in-out infinite;
 }
 
 @keyframes poster-mist-east {
@@ -517,20 +478,90 @@
   animation: poster-palm-sway 9s ease-in-out infinite;
 }
 
-@keyframes poster-cue-drift {
-  0%,
-  100% {
-    transform: translateY(0);
-    opacity: 0.72;
+@keyframes sun-rays-turn {
+  from {
+    transform: rotate(0deg);
   }
-  50% {
-    transform: translateY(5px);
-    opacity: 1;
+  to {
+    transform: rotate(360deg);
   }
 }
 
-.poster-cue {
-  animation: poster-cue-drift 3s ease-in-out infinite;
+.hero-sun-rays {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sun-rays-turn 180s linear infinite;
+}
+
+/* Risograph registration offset for Hero display letters over the bright sun */
+.hero-misprint-letter {
+  position: relative;
+  display: inline-block;
+  color: #efe6d2;
+  -webkit-text-stroke: 2.5px #15110f;
+  paint-order: stroke fill;
+  text-shadow: 0 5px 0 rgba(21, 17, 15, 0.72);
+}
+
+.hero-misprint-letter::before,
+.hero-misprint-letter::after {
+  content: attr(data-char);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  -webkit-text-stroke: 0 transparent;
+  text-shadow: none;
+}
+
+.hero-misprint-letter::before {
+  color: rgba(62, 140, 132, 0.9);
+  transform: translate(-3.5px, 2px);
+}
+
+.hero-misprint-letter::after {
+  color: rgba(224, 69, 47, 0.88);
+  transform: translate(3.5px, -2px);
+}
+
+@media (max-width: 639px) {
+  .hero-misprint-letter {
+    -webkit-text-stroke: 1.8px #15110f;
+    text-shadow: 0 3px 0 rgba(21, 17, 15, 0.72);
+  }
+  .hero-misprint-letter::before {
+    transform: translate(-2px, 1px);
+  }
+  .hero-misprint-letter::after {
+    transform: translate(2px, -1px);
+  }
+}
+
+/* Pointer-lamp radial reveal mask */
+.hero-lamp-mask {
+  -webkit-mask-image: radial-gradient(
+    circle var(--lamp-r, 175px) at var(--lamp-x, 50%) var(--lamp-y, 40%),
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 0.9) 42%,
+    rgba(0, 0, 0, 0.25) 74%,
+    rgba(0, 0, 0, 0) 100%
+  );
+  mask-image: radial-gradient(
+    circle var(--lamp-r, 175px) at var(--lamp-x, 50%) var(--lamp-y, 40%),
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 0.9) 42%,
+    rgba(0, 0, 0, 0.25) 74%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+
+.hero-lamp-halo {
+  background: radial-gradient(
+    circle var(--lamp-r, 210px) at var(--lamp-x, 50%) var(--lamp-y, 40%),
+    rgba(247, 200, 67, 0.2) 0%,
+    rgba(232, 134, 46, 0.09) 44%,
+    rgba(21, 17, 15, 0) 74%
+  );
 }
 
 @keyframes cursor-blink {
@@ -552,7 +583,7 @@
   0%,
   100% {
     transform: translateY(0);
-    opacity: 0.7;
+    opacity: 0.72;
   }
   50% {
     transform: translateY(-5px);
@@ -564,83 +595,6 @@
   transform-box: fill-box;
   transform-origin: center bottom;
   animation: steam-rise 3.2s ease-in-out infinite;
-}
-
-/* Risograph misprint registration layers for Hero display letters */
-.hero-misprint-letter {
-  position: relative;
-  display: inline-block;
-}
-
-.hero-misprint-letter::before,
-.hero-misprint-letter::after {
-  content: attr(data-char);
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: -1;
-}
-
-.hero-misprint-letter::before {
-  color: rgba(62, 140, 132, 0.72);
-  transform: translate(-2.5px, 1.5px);
-}
-
-.hero-misprint-letter::after {
-  color: rgba(232, 134, 46, 0.62);
-  transform: translate(2.5px, -1.5px);
-}
-
-@media (max-width: 639px) {
-  .hero-misprint-letter::before {
-    transform: translate(-1.6px, 1px);
-  }
-  .hero-misprint-letter::after {
-    transform: translate(1.6px, -1px);
-  }
-}
-
-/* Pointer-lamp radial reveal mask (driven by --lamp-x / --lamp-y with zero React re-renders) */
-.hero-lamp-mask {
-  -webkit-mask-image: radial-gradient(
-    circle var(--lamp-r, 175px) at var(--lamp-x, 50%) var(--lamp-y, 40%),
-    rgba(0, 0, 0, 1) 0%,
-    rgba(0, 0, 0, 0.9) 42%,
-    rgba(0, 0, 0, 0.25) 74%,
-    rgba(0, 0, 0, 0) 100%
-  );
-  mask-image: radial-gradient(
-    circle var(--lamp-r, 175px) at var(--lamp-x, 50%) var(--lamp-y, 40%),
-    rgba(0, 0, 0, 1) 0%,
-    rgba(0, 0, 0, 0.9) 42%,
-    rgba(0, 0, 0, 0.25) 74%,
-    rgba(0, 0, 0, 0) 100%
-  );
-}
-
-.hero-lamp-halo {
-  background: radial-gradient(
-    circle var(--lamp-r, 210px) at var(--lamp-x, 50%) var(--lamp-y, 40%),
-    rgba(232, 134, 46, 0.2) 0%,
-    rgba(239, 230, 210, 0.08) 44%,
-    rgba(14, 15, 26, 0) 74%
-  );
-}
-
-/* Subtle ray rotation on the printed Hero moon disc */
-@keyframes moon-rays-turn {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.hero-moon-rays {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: moon-rays-turn 160s linear infinite;
 }
 
 /* Global reduced motion respect */
@@ -663,11 +617,10 @@
   .poster-mist-b,
   .poster-satellite-flight,
   .poster-palm-sway,
-  .poster-cue,
+  .hero-sun-rays,
   .terminal-cursor,
   .desk-steam,
-  .comic-pop-in,
-  .hero-moon-rays {
+  .comic-pop-in {
     animation: none !important;
   }
 }

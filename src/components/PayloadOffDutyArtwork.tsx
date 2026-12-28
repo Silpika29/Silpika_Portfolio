@@ -1,7 +1,7 @@
 /**
  * Rich full-plate engraved SVG illustrations for "Skills" (workbench) and "Off duty" cards.
  * Every card gets its own illustrated scene (no plain text cards or empty boxes).
- * Strictly flat spot inks: #0E0F1A, #EFE6D2, #E8862E, #3E8C84.
+ * Strictly flat spot inks: #15110F, #EFE6D2, #E8862E, #3E8C84.
  */
 
 export function WorkbenchRuleSvg({
@@ -74,15 +74,15 @@ export function HobbySceneVinylSvg({ deg = 0, className = 'w-full h-full' }: { d
     <svg viewBox="0 0 320 200" fill="none" className={className} aria-hidden="true">
       <rect width="320" height="200" fill="#14161F" />
       {/* Plinth deck */}
-      <rect x="34" y="28" width="252" height="148" fill="#0E0F1A" stroke="#EFE6D2" strokeOpacity="0.45" strokeWidth="1.2" />
+      <rect x="34" y="28" width="252" height="148" fill="#15110F" stroke="#EFE6D2" strokeOpacity="0.45" strokeWidth="1.2" />
       {/* Rotating vinyl disc */}
       <g transform={`translate(148 102) rotate(${deg})`} style={{ transition: 'transform 0.55s cubic-bezier(0.22, 1, 0.36, 1)' }}>
         <circle cx="0" cy="0" r="58" fill="#152126" stroke="#EFE6D2" strokeOpacity="0.6" strokeWidth="1.2" />
         <circle cx="0" cy="0" r="46" stroke="#EFE6D2" strokeOpacity="0.2" strokeWidth="0.9" />
         <circle cx="0" cy="0" r="34" stroke="#3E8C84" strokeOpacity="0.45" strokeWidth="0.9" strokeDasharray="6 6" />
         <circle cx="0" cy="0" r="20" fill="#E8862E" stroke="#EFE6D2" strokeWidth="1" />
-        <circle cx="0" cy="0" r="4" fill="#0E0F1A" />
-        <line x1="0" y1="-16" x2="0" y2="-8" stroke="#0E0F1A" strokeWidth="1.6" />
+        <circle cx="0" cy="0" r="4" fill="#15110F" />
+        <line x1="0" y1="-16" x2="0" y2="-8" stroke="#15110F" strokeWidth="1.6" />
       </g>
       {/* Tonearm */}
       <circle cx="246" cy="54" r="10" fill="#172B30" stroke="#EFE6D2" strokeWidth="1.1" />

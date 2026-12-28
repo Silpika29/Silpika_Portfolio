@@ -123,20 +123,19 @@ export function GroundStationSection({
       aria-labelledby="heading-ground-station"
       className="band-ground-station relative w-full pt-24 sm:pt-32 overflow-x-clip"
     >
-      <div className="mx-auto w-full max-w-5xl pl-5 pr-12 sm:px-10 md:px-16">
-        <header className="text-center max-w-2xl mx-auto mb-12">
-          <p className="poster-eyebrow mb-3 m-0">{groundStation.chapterBadge}</p>
+      <div className="mx-auto w-full max-w-6xl px-5 sm:px-10 md:px-16">
+        <header className="max-w-2xl mb-12">
+          <span className="inline-block border border-[#E0452F] bg-[#E0452F]/18 text-[#F7C843] px-3 py-1 poster-body text-[14px] font-semibold tracking-[0.14em] uppercase mb-4">
+            400 km · Contact
+          </span>
           <h2
             id="heading-ground-station"
-            className="poster-display text-4xl sm:text-5xl md:text-6xl text-[#EFE6D2] m-0"
+            className="poster-display text-5xl sm:text-6xl md:text-7xl leading-[0.98] text-[#EFE6D2] m-0"
           >
             {groundStation.heading}
           </h2>
-          <p className="mt-3 poster-body text-base sm:text-lg text-[#EFE6D2]/82 m-0">
+          <p className="mt-3 poster-body text-[17px] sm:text-lg text-[#EFE6D2]/88 m-0">
             {groundStation.subtitle}
-          </p>
-          <p className="mt-1 poster-note text-xl text-[#E8862E] m-0">
-            {groundStation.note}
           </p>
         </header>
 
@@ -209,7 +208,7 @@ export function GroundStationSection({
                   <div>
                     <label
                       htmlFor="contact-name"
-                      className="block poster-body text-xs tracking-[0.18em] uppercase text-[#EFE6D2]/75 mb-2"
+                      className="block poster-body text-[14px] font-semibold tracking-[0.12em] uppercase text-[#F7C843] mb-2"
                     >
                       {groundStation.nameLabel}
                     </label>
@@ -227,7 +226,7 @@ export function GroundStationSection({
                       placeholder={groundStation.namePlaceholder}
                       aria-invalid={Boolean(errors.name)}
                       aria-describedby={errors.name ? 'contact-name-error' : undefined}
-                      className="w-full bg-[#0E0F1A] border border-[#EFE6D2]/25 px-3.5 py-2.5 poster-body text-sm sm:text-base text-[#EFE6D2] placeholder:text-[#EFE6D2]/30 focus:border-[#E8862E]"
+                      className="w-full bg-[#15110F] border border-[#EFE6D2]/30 px-3.5 py-2.5 poster-body text-[17px] text-[#EFE6D2] placeholder:text-[#EFE6D2]/40 focus:border-[#F7C843]"
                     />
                     {errors.name && (
                       <p id="contact-name-error" role="alert" className="mt-1.5 mb-0 poster-note text-base text-[#E8862E]">
@@ -239,7 +238,7 @@ export function GroundStationSection({
                   <div>
                     <label
                       htmlFor="contact-email"
-                      className="block poster-body text-xs tracking-[0.18em] uppercase text-[#EFE6D2]/75 mb-2"
+                      className="block poster-body text-[14px] font-semibold tracking-[0.12em] uppercase text-[#F7C843] mb-2"
                     >
                       {groundStation.emailLabel}
                     </label>
@@ -257,7 +256,7 @@ export function GroundStationSection({
                       placeholder={groundStation.emailPlaceholder}
                       aria-invalid={Boolean(errors.email)}
                       aria-describedby={errors.email ? 'contact-email-error' : undefined}
-                      className="w-full bg-[#0E0F1A] border border-[#EFE6D2]/25 px-3.5 py-2.5 poster-body text-sm sm:text-base text-[#EFE6D2] placeholder:text-[#EFE6D2]/30 focus:border-[#E8862E]"
+                      className="w-full bg-[#15110F] border border-[#EFE6D2]/30 px-3.5 py-2.5 poster-body text-[17px] text-[#EFE6D2] placeholder:text-[#EFE6D2]/40 focus:border-[#F7C843]"
                     />
                     {errors.email && (
                       <p id="contact-email-error" role="alert" className="mt-1.5 mb-0 poster-note text-base text-[#E8862E]">
@@ -269,7 +268,7 @@ export function GroundStationSection({
                   <div>
                     <label
                       htmlFor="contact-message"
-                      className="block poster-body text-xs tracking-[0.18em] uppercase text-[#EFE6D2]/75 mb-2"
+                      className="block poster-body text-[14px] font-semibold tracking-[0.12em] uppercase text-[#F7C843] mb-2"
                     >
                       {groundStation.messageLabel}
                     </label>
@@ -286,7 +285,7 @@ export function GroundStationSection({
                       placeholder={groundStation.messagePlaceholder}
                       aria-invalid={Boolean(errors.message)}
                       aria-describedby={errors.message ? 'contact-message-error' : undefined}
-                      className="w-full bg-[#0E0F1A] border border-[#EFE6D2]/25 px-3.5 py-2.5 poster-body text-sm sm:text-base text-[#EFE6D2] placeholder:text-[#EFE6D2]/30 resize-y focus:border-[#E8862E]"
+                      className="w-full bg-[#15110F] border border-[#EFE6D2]/30 px-3.5 py-2.5 poster-body text-[17px] text-[#EFE6D2] placeholder:text-[#EFE6D2]/40 resize-y focus:border-[#F7C843]"
                     />
                     {errors.message && (
                       <p id="contact-message-error" role="alert" className="mt-1.5 mb-0 poster-note text-base text-[#E8862E]">
@@ -296,7 +295,7 @@ export function GroundStationSection({
                   </div>
 
                   {status === 'error' && errorNote && (
-                    <div role="alert" className="border border-[#E8862E]/65 bg-[#0E0F1A] p-3.5">
+                    <div role="alert" className="border border-[#E8862E]/65 bg-[#15110F] p-3.5">
                       <p className="poster-eyebrow text-[#E8862E] m-0">
                         {groundStation.errorTitle}
                       </p>
@@ -334,51 +333,39 @@ export function GroundStationSection({
               </p>
             )}
 
-            <ul className="list-none m-0 p-0 divide-y divide-[#EFE6D2]/14">
-              <li className="py-3 first:pt-0">
-                {isTodo(contact.email) ? (
-                  <div className="flex items-center justify-between gap-2 poster-body text-sm">
-                    <span className="text-[#EFE6D2]/85">Email</span>
-                    <span className="text-[11px] tracking-[0.18em] uppercase text-[#EFE6D2]/45">TODO</span>
-                  </div>
-                ) : (
+            <ul className="list-none m-0 p-0 divide-y divide-[#EFE6D2]/16">
+              {!isTodo(contact.email) && (
+                <li className="py-3 first:pt-0">
                   <a
                     href={`mailto:${contact.email}`}
                     data-cursor="email"
-                    className="flex items-center justify-between gap-2 poster-body text-sm text-[#EFE6D2] hover:text-[#E8862E] no-underline break-all"
+                    className="flex flex-wrap items-center justify-between gap-2 poster-body text-[17px] text-[#EFE6D2] hover:text-[#F7C843] no-underline break-all"
                   >
                     <span>Email</span>
-                    <span className="text-[#E8862E]">{contact.email}</span>
+                    <span className="text-[#F7C843]">{contact.email}</span>
                   </a>
-                )}
-              </li>
+                </li>
+              )}
 
-              {links.map((link) => {
-                const pending = isTodo(link.url);
-                return (
+              {links
+                .filter((link) => !isTodo(link.url))
+                .map((link) => (
                   <li key={link.id} className="py-3 last:pb-0">
-                    {pending ? (
-                      <div className="flex items-center justify-between gap-2 poster-body text-sm">
-                        <span className="text-[#EFE6D2]/85">{link.label}</span>
-                        <span className="text-[11px] tracking-[0.18em] uppercase text-[#EFE6D2]/45">TODO</span>
-                      </div>
-                    ) : (
-                      <a
-                        href={link.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        data-cursor="open"
-                        className="flex items-center justify-between gap-2 poster-body text-sm text-[#EFE6D2] hover:text-[#E8862E] no-underline"
-                      >
-                        <span>{link.label}</span>
-                        <span className="truncate text-[#3E8C84]">
-                          {isTodo(link.handle) ? 'open' : link.handle}
-                        </span>
-                      </a>
-                    )}
+                    <a
+                      href={link.url}
+                      target={link.url.startsWith('http') ? '_blank' : undefined}
+                      rel={link.url.startsWith('http') ? 'noreferrer' : undefined}
+                      download={link.url.endsWith('.pdf') ? true : undefined}
+                      data-cursor="open"
+                      className="flex items-center justify-between gap-2 poster-body text-[17px] text-[#EFE6D2] hover:text-[#F7C843] no-underline"
+                    >
+                      <span>{link.label}</span>
+                      <span className="truncate text-[#E8862E]">
+                        {isTodo(link.handle) ? 'Open' : link.handle}
+                      </span>
+                    </a>
                   </li>
-                );
-              })}
+                ))}
             </ul>
 
             {!isTodo(contact.responseNote) && (
