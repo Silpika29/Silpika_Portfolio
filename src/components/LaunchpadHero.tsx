@@ -162,7 +162,7 @@ export function LaunchpadHero({
       {/* Exact-diameter sun disc: 520px desktop, 320px mobile, 24 rays, centered behind name */}
       <div
         ref={sunScrollRef}
-        className="pointer-events-none absolute left-1/2 -translate-x-1/2 top-[76px] md:top-[68px] z-[3]"
+        className="pointer-events-none absolute left-1/2 -translate-x-1/2 top-[84px] md:top-[80px] z-[3]"
         aria-hidden="true"
       >
         <BrightSunDiscSvg className="w-[320px] h-[320px] md:w-[520px] md:h-[520px]" />
@@ -175,12 +175,13 @@ export function LaunchpadHero({
         </div>
       </div>
 
-      {/* Hero text block (stays strictly ABOVE the gopuram on desktop and mobile) */}
-      <div className="relative z-20 flex flex-col items-center text-center pt-5 md:pt-[2px] px-5 sm:px-8">
+      {/* Hero text block: label strictly >= 24px below the 56px top nav on BOTH 1280x800 and 375px */}
+      <div className="relative z-20 flex flex-col items-center text-center pt-7 md:pt-[26px] px-5 sm:px-8">
         <motion.p
+          data-hero-eyebrow
           initial={false}
           animate={{ opacity: 1, y: 0 }}
-          className="poster-body text-[14px] font-bold tracking-[0.16em] uppercase text-[#EFE6D2] mb-2 md:mb-0.5 m-0"
+          className="poster-body text-[14px] font-bold tracking-[0.16em] uppercase text-[#EFE6D2] mb-2 md:mb-1.5 m-0"
           style={{
             WebkitTextStroke: '0.5px rgba(21,17,15,0.65)',
             textShadow: '0 2px 10px rgba(21,17,15,0.98), 0 0 16px rgba(21,17,15,0.9), 0 1px 0 rgba(21,17,15,1)',
@@ -189,11 +190,11 @@ export function LaunchpadHero({
           TIRUPATI · ISRO RESEARCH INTERN
         </motion.p>
 
-        {/* Two centered lines: "Silpika" / "Jattimyni", 160px desktop, line-height 0.9 */}
+        {/* Two centered lines: scales cleanly down on short 800px desktop heights so label & button have breathing room */}
         <h1
           id="heading-launchpad"
           aria-label={hero.heading}
-          className="poster-display text-[clamp(56px,17vw,160px)] leading-[0.9] m-0 flex flex-col items-center isolate"
+          className="poster-display text-[clamp(56px,min(17vw,17.2vh),160px)] leading-[0.9] m-0 flex flex-col items-center isolate"
         >
           {words.map((word) => (
             <span key={word} className="block whitespace-nowrap" aria-hidden="true">
@@ -220,7 +221,7 @@ export function LaunchpadHero({
           ))}
         </h1>
 
-        <div ref={copyFadeRef} className="mt-3 md:mt-1 flex flex-col items-center gap-4 md:gap-2 w-full max-w-2xl">
+        <div ref={copyFadeRef} className="mt-3 md:mt-2 flex flex-col items-center gap-4 md:gap-2.5 w-full max-w-2xl">
           {/* One unboxed line: 28px desktop, 18px mobile */}
           <p
             data-hero-tagline
