@@ -189,9 +189,30 @@ export const EducationSupportIsland = memo(function EducationSupportIsland({
         </>
       )}
 
-      {/* Warm stone courtyard */}
+      {/* Warm stone courtyard + roadside corner with small path leading to the school */}
       {!simplified && (
-        <mesh position={[0, 0.04, 0.55]} scale={[5.9, 0.08, 3.3]} geometry={boxGeo} material={mats.courtyard} />
+        <>
+          <mesh position={[0, 0.04, 0.55]} scale={[5.9, 0.08, 3.3]} geometry={boxGeo} material={mats.courtyard} />
+          {/* Roadside corner book stall + tiny seated reader + stepping path to school */}
+          <group position={[-2.95, 0.08, 2.75]} rotation={[0, 0.35, 0]} name="edu-roadside-corner">
+            <mesh position={[0, 0.36, 0]} scale={[1.15, 0.68, 0.62]} geometry={boxGeo} material={mats.wood} />
+            <mesh position={[0, 0.74, 0]} scale={[1.32, 0.1, 0.78]} geometry={boxGeo} material={mats.schoolRoof} />
+            <mesh position={[-0.25, 0.75, 0.36]} scale={[0.24, 0.08, 0.18]} geometry={boxGeo} material={mats.bookB} />
+            <mesh position={[0.15, 0.75, 0.36]} scale={[0.22, 0.08, 0.16]} geometry={boxGeo} material={mats.bookA} />
+            <mesh position={[0.72, 0.34, 0.18]} scale={[0.24, 0.34, 0.2]} geometry={boxGeo} material={mats.volunteer} />
+            <mesh position={[0.72, 0.62, 0.18]} scale={[0.18, 0.18, 0.18]} geometry={sphereGeo} material={mats.skin} />
+            <mesh position={[0.88, 0.38, 0.32]} scale={[0.16, 0.14, 0.04]} geometry={boxGeo} material={mats.gold} />
+          </group>
+          {/* Stepping stone path leading from roadside corner to the school doorway */}
+          {[
+            [-1.75, 2.15],
+            [-1.18, 1.52],
+            [-0.65, 0.92],
+            [-0.22, 0.22],
+          ].map(([px, pz], i) => (
+            <mesh key={i} position={[px, 0.09, pz]} scale={[0.56, 0.04, 0.42]} geometry={boxGeo} material={mats.schoolWall} />
+          ))}
+        </>
       )}
 
       {/* ============ VILLAGE SCHOOL WITH BELL CUPOLA & LIT WINDOWS ============ */}
