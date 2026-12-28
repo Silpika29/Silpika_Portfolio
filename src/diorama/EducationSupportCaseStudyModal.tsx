@@ -46,45 +46,32 @@ export function EducationSupportCaseStudyModal({
               </button>
             </div>
 
-            <div className="border-l-4 border-[#F7C843] bg-[#1E1815] p-4">
-              <p className="poster-body text-[18px] font-semibold text-[#F7C843] m-0">
-                Concept demo with sample profiles
+            <section className="flex flex-col gap-2">
+              <h3 className="poster-display text-[26px] m-0">Problem</h3>
+              <p className="poster-body text-[18px] text-[#EFE6D2]/86 m-0 leading-relaxed max-w-2xl">
+                Community education efforts are often scattered across separate channels.
+                <br />
+                People who want to help need one clear place to sign in, explore roles, and view learner profiles.
               </p>
-              <p className="poster-body text-[16px] text-[#EFE6D2]/82 m-0 mt-1">
-                Aisha, Mateo, and Priya are sample profiles from <code className="text-[#F7C843]">src/lib/children-data.ts</code> — not real children.
-              </p>
-            </div>
-
-            <section className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="border border-[#3E8C84]/70 bg-[#1B1715] p-4">
-                <h3 className="poster-display text-[24px] m-0 mb-2 text-[#6CE0D4]">
-                  Exists in code today
-                </h3>
-                <ul className="poster-body text-[16px] text-[#EFE6D2]/86 pl-5 m-0 flex flex-col gap-1.5">
-                  <li>React 19, TypeScript, Vite, TanStack Start/Router, Tailwind v4</li>
-                  <li>Supabase auth + SQL tables for <code className="text-[#F7C843]">profiles</code> and <code className="text-[#F7C843]">user_roles</code> (volunteer, expert, sponsor, admin)</li>
-                  <li>Role-based dashboard (<code className="text-[#F7C843]">/dashboard</code>) and auth flow (<code className="text-[#F7C843]">/auth</code>)</li>
-                  <li>3 sample learner profiles and detail pages (<code className="text-[#F7C843]">children.$childId.tsx</code>)</li>
-                  <li>EduAI Mentor streaming chat UI + <code className="text-[#F7C843]">/api/chat</code> endpoint</li>
-                </ul>
-              </div>
-
-              <div className="border border-[#E8862E]/70 bg-[#1B1715] p-4">
-                <h3 className="poster-display text-[24px] m-0 mb-2 text-[#F7C843]">
-                  Planned (not yet built)
-                </h3>
-                <ul className="poster-body text-[16px] text-[#EFE6D2]/86 pl-5 m-0 flex flex-col gap-1.5">
-                  <li>Automated AI matching between learners and mentors/experts</li>
-                  <li>Live sponsorship payment checkout and donation ledger</li>
-                  <li>Physical supply delivery tracking (books, tablets, school bags)</li>
-                  <li>Real-time 40+ language translation &amp; literacy heatmap</li>
-                  <li>Verified mentor onboarding and emergency child SOS workflows</li>
-                </ul>
-              </div>
             </section>
 
             <section className="flex flex-col gap-2">
-              <h3 className="poster-display text-[26px] m-0">Stack (from eduforall-global)</h3>
+              <h3 className="poster-display text-[26px] m-0">What I built</h3>
+              <ul className="poster-body text-[18px] text-[#EFE6D2]/86 pl-5 m-0 flex flex-col gap-2 leading-relaxed">
+                <li>
+                  Supabase authentication with <code className="text-[#F7C843]">profiles</code> and <code className="text-[#F7C843]">user_roles</code> tables backing the role-based dashboard (<code className="text-[#F7C843]">/dashboard</code>).
+                </li>
+                <li>
+                  Landing page sections and 3 sample learner profile pages (<code className="text-[#F7C843]">children.$childId.tsx</code>) showing goals, progress, and recent lessons.
+                </li>
+                <li>
+                  EduAI Mentor chat UI connected to a streaming <code className="text-[#F7C843]">/api/chat</code> route.
+                </li>
+              </ul>
+            </section>
+
+            <section className="flex flex-col gap-2">
+              <h3 className="poster-display text-[26px] m-0">Stack</h3>
               <div className="flex flex-wrap gap-2">
                 {['React', 'TypeScript', 'Vite', 'Supabase'].map((tag) => (
                   <span key={tag} className="border border-[#E8862E]/70 bg-[#1E1815] px-3 py-1.5 poster-body text-[16px] font-semibold">
