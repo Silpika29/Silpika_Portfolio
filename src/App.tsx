@@ -24,6 +24,7 @@ import { MineMindsGameModal } from './diorama/MineMindsGameModal';
 import { NarlAnomalyModal } from './diorama/NarlAnomalyModal';
 import { NomadCareCaseStudyModal } from './diorama/NomadCareCaseStudyModal';
 import { NomadCareGameModal } from './diorama/NomadCareGameModal';
+import { OffDutyRideModal } from './diorama/OffDutyRideModal';
 import { RythuVaniCaseStudyModal } from './diorama/RythuVaniCaseStudyModal';
 import { RythuVaniGameModal } from './diorama/RythuVaniGameModal';
 import { SareeTryOnCaseStudyModal } from './diorama/SareeTryOnCaseStudyModal';
@@ -85,6 +86,7 @@ export function App() {
   const [skillsModalOpen, setSkillsModalOpen] = useState(false);
   const [skillsShowAll, setSkillsShowAll] = useState(false);
   const [activeToolboxId, setActiveToolboxId] = useState<ToolboxId | null>(null);
+  const [offDutyOpen, setOffDutyOpen] = useState(false);
   const [cityScore, setCityScore] = useState<CityScoreState>(() => loadCityScore());
   const lastFocusedElRef = useRef<HTMLElement | null>(null);
 
@@ -125,6 +127,7 @@ export function App() {
     sareeCaseStudyOpen ||
     aboutModalOpen ||
     skillsModalOpen ||
+    offDutyOpen ||
     Boolean(readMoreChapter);
 
   // Procedural intro audio engine (preserved from redesign)
@@ -351,6 +354,7 @@ export function App() {
       else if (sareeCaseStudyOpen) setSareeCaseStudyOpen(false);
       else if (aboutModalOpen) setAboutModalOpen(false);
       else if (skillsModalOpen) setSkillsModalOpen(false);
+      else if (offDutyOpen) setOffDutyOpen(false);
       else if (readMoreChapter) setReadMoreChapter(null);
     };
     window.addEventListener('keydown', onGlobalEscape, true);
@@ -366,6 +370,7 @@ export function App() {
     narlModalOpen,
     nomadCaseStudyOpen,
     nomadGameOpen,
+    offDutyOpen,
     readMoreChapter,
     rythuCaseStudyOpen,
     rythuGameOpen,
@@ -566,6 +571,7 @@ export function App() {
             onOpenSareeCaseStudy={() => setSareeCaseStudyOpen(true)}
             onOpenAboutLaptop={handleOpenAboutLaptop}
             onOpenSkillsWorkshop={handleOpenSkillsWorkshop}
+            onOpenOffDutyRide={() => setOffDutyOpen(true)}
             activeJourneyStop={activeJourneyStop}
             onJumpJourneyStop={handleJumpJourneyStop}
           />
@@ -712,6 +718,12 @@ export function App() {
             onClose={handleCloseSkillsWorkshop}
             onSelectToolbox={setActiveToolboxId}
             onJumpToChapter={handleJumpToChapter}
+          />
+
+          {/* Off duty "Night ride" interactive lane mini-game */}
+          <OffDutyRideModal
+            open={offDutyOpen}
+            onClose={() => setOffDutyOpen(false)}
           />
         </>
       )}

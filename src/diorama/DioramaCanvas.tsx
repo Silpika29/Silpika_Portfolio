@@ -9,6 +9,7 @@ import { BritishAirwaysIsland } from './islands/BritishAirwaysIsland';
 import { HomeIsland } from './islands/HomeIsland';
 import { JourneyHillIsland } from './islands/JourneyHillIsland';
 import { NarlIsland } from './islands/NarlIsland';
+import { OffDutyNightRideIsland } from './islands/OffDutyNightRideIsland';
 import { PROJECT_CITY_CENTER, ProjectCityIsland } from './islands/ProjectCityIsland';
 import { SkillsWorkshopIsland } from './islands/SkillsWorkshopIsland';
 import type { ToolboxId } from './skillsData';
@@ -304,6 +305,7 @@ function SceneRig({
           { id: 'about', fov: 74, viewOffsetFrac: 0.22 },
           { id: 'journey', fov: 76, viewOffsetFrac: 0.22 },
           { id: 'skills', fov: 76, viewOffsetFrac: 0.22 },
+          { id: 'off-duty', fov: 76, viewOffsetFrac: 0.22 },
         ];
         for (const pt of portraitTargets) {
           const st = ISLAND_STATIONS.find((s) => s.id === pt.id);
@@ -478,6 +480,8 @@ function SceneRig({
               activeToolboxId={activeToolboxId}
               onSelectToolbox={onSelectToolbox}
             />
+          ) : st.id === 'off-duty' ? (
+            <OffDutyNightRideIsland position={st.center} isMobile={isMobile} />
           ) : (
             <GreyBlockIsland id={st.id} position={st.center} isActive={st.index === activeIndex} />
           );

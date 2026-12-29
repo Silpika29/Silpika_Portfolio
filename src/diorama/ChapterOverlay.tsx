@@ -35,6 +35,7 @@ interface ChapterHudProps {
   onOpenSareeCaseStudy: () => void;
   onOpenAboutLaptop: (instant: boolean) => void;
   onOpenSkillsWorkshop: (showAll: boolean) => void;
+  onOpenOffDutyRide: () => void;
   activeJourneyStop: number;
   onJumpJourneyStop: (stopIdx: number) => void;
 }
@@ -96,6 +97,7 @@ export function ChapterHud({
   onOpenSareeCaseStudy,
   onOpenAboutLaptop,
   onOpenSkillsWorkshop,
+  onOpenOffDutyRide,
   activeJourneyStop,
   onJumpJourneyStop,
 }: ChapterHudProps) {
@@ -108,6 +110,7 @@ export function ChapterHud({
   const isAbout = chapter.id === 'about';
   const isJourney = chapter.id === 'journey';
   const isSkills = chapter.id === 'skills';
+  const isOffDuty = chapter.id === 'off-duty';
   const journeyStop = JOURNEY_COMIC_STOPS[Math.max(0, Math.min(2, activeJourneyStop))];
 
   const projectFact = isProjectArea
@@ -360,7 +363,7 @@ export function ChapterHud({
               </ul>
             )}
 
-            {!isHome && !isNarl && !isBa && !isAbout && !isSkills && (
+            {!isHome && !isNarl && !isBa && !isAbout && !isSkills && !isOffDuty && (
               <p className="poster-body text-[13px] sm:text-[15px] text-[#EFE6D2]/82 m-0 leading-snug bg-[#15110F]/72 border-l-2 border-[#E8862E] pl-3 py-1.5">
                 {chapter.activityHint}
               </p>
@@ -371,6 +374,16 @@ export function ChapterHud({
               style={{ opacity: 'var(--arrival-buttons, 1)' }}
               className="flex flex-wrap items-center gap-2.5 pt-1"
             >
+              {isOffDuty && (
+                <button
+                  type="button"
+                  data-offduty-open-btn
+                  onClick={onOpenOffDutyRide}
+                  className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-primary min-h-[56px] sm:min-h-[60px] px-6 text-[16px]`}
+                >
+                  Start night ride
+                </button>
+              )}
               {isSkills && (
                 <>
                   <button
@@ -433,7 +446,7 @@ export function ChapterHud({
                   Try it
                 </button>
               )}
-              {!isAbout && !isSkills && (
+              {!isAbout && !isSkills && !isOffDuty && (
                 <button
                   type="button"
                   data-read-more={chapter.id}

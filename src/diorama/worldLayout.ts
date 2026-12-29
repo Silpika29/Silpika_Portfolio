@@ -283,11 +283,11 @@ const RAW_LAYOUT: Array<{
   {
     id: 'off-duty',
     center: [224, 6.2, -20],
-    roadOffset: [0, 0.14, 4.6],
-    camOffset: [-0.8, 4.5, 15.6],
-    lookOffset: [-0.6, 1.2, 0],
-    mobileCamOffset: [0, 8.8, 29.0],
-    mobileLookOffset: [0, -1.4, 0],
+    roadOffset: [3.2, 0.14, 3.0],
+    camOffset: [-2.25, 3.45, 14.2],
+    lookOffset: [-2.25, 2.02, -0.45],
+    mobileCamOffset: [0, 3.6, 15.0],
+    mobileLookOffset: [0, 2.02, -0.45],
   },
   {
     id: 'contact',
