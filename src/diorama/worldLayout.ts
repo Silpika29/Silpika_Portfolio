@@ -348,13 +348,13 @@ function buildUnifiedCurves() {
         }
         roadPts.push(mid);
       } else if (isCityExit) {
-        // Exit smoothly eastward from Saree Try-On's front-right, then around north rim to About
+        // Exit smoothly eastward from Saree Try-On's front-right, around north rim, then sweep cleanly in front of About
         roadPts.push(
           new THREE.Vector3(CITY_X - 7.5, CITY_Y + 0.16, CITY_Z - 4.0),
           new THREE.Vector3(CITY_X - 5.6, CITY_Y + 0.16, CITY_Z - 12.6),
           new THREE.Vector3(CITY_X + 6.0, CITY_Y + 0.16, CITY_Z - 14.5),
           new THREE.Vector3(CITY_X + 22.8, CITY_Y + 0.18, CITY_Z - 8.5),
-          new THREE.Vector3(CITY_X + 38.0, CITY_Y + 1.3, CITY_Z + 1.5),
+          new THREE.Vector3(CITY_X + 46.5, CITY_Y + 1.12, CITY_Z + 15.6),
         );
       } else {
         const mid1 = new THREE.Vector3().lerpVectors(p, b, 0.34);
