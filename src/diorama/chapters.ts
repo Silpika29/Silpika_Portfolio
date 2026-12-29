@@ -369,7 +369,7 @@ export const DIORAMA_CHAPTERS: DioramaChapter[] = [
     shortLabel: 'Contact',
     heading: 'Ground station',
     oneLiner: 'Send a note down the line, then pull back to orbit.',
-    activityHint: 'Ground station dish, postcard form & orbital globe pull-back.',
+    activityHint: 'Dish, hut, mailbox & satellite above — send a postcard or rise to orbit.',
     readMoreTitle: 'Direct lines',
     readMoreParagraphs: [SITE_CONTENT.contact.prompt],
     readMoreBullets: [
@@ -380,7 +380,7 @@ export const DIORAMA_CHAPTERS: DioramaChapter[] = [
     ],
     readMoreTags: ['Email', 'LinkedIn', 'GitHub', 'LeetCode'],
     scrollVh: 200,
-    targetPhase: 'Later phase',
+    targetPhase: 'Step 7',
   },
 ];
 

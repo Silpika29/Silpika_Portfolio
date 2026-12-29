@@ -292,11 +292,11 @@ const RAW_LAYOUT: Array<{
   {
     id: 'contact',
     center: [250, 9.2, -32],
-    roadOffset: [0, 0.14, 4.6],
-    camOffset: [0, 4.6, 16.0],
-    lookOffset: [-0.4, 1.6, -0.8],
-    mobileCamOffset: [0, 9.2, 30.0],
-    mobileLookOffset: [0, -1.1, -0.8],
+    roadOffset: [3.2, 0.14, 3.0],
+    camOffset: [-2.25, 3.65, 14.5],
+    lookOffset: [-2.25, 2.35, -0.3],
+    mobileCamOffset: [0, 4.15, 15.8],
+    mobileLookOffset: [0, 2.35, -0.3],
   },
 ];
 

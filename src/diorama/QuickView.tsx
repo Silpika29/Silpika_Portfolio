@@ -46,13 +46,15 @@ export function QuickView({
           </p>
 
           <div className="flex flex-wrap gap-3 pt-2">
-            <a
-              href={SITE_CONTENT.profile.resumeUrl}
-              download
-              className="poster-btn-primary no-underline"
-            >
-              Download Resume
-            </a>
+            {__HAS_RESUME_PDF__ && (
+              <a
+                href={SITE_CONTENT.profile.resumeUrl}
+                download
+                className="poster-btn-primary no-underline"
+              >
+                Download Resume
+              </a>
+            )}
             <a
               href={`mailto:${SITE_CONTENT.contact.email}`}
               className="poster-btn-secondary no-underline"

@@ -17,6 +17,7 @@ import {
 import { AboutLaptopModal } from './diorama/AboutLaptopModal';
 import { BaDataCleanModal } from './diorama/BaDataCleanModal';
 import { ChapterHud, ReadMoreDrawer } from './diorama/ChapterOverlay';
+import { ContactGroundStationModal } from './diorama/ContactGroundStationModal';
 import { EducationSupportCaseStudyModal } from './diorama/EducationSupportCaseStudyModal';
 import { EducationSupportGameModal } from './diorama/EducationSupportGameModal';
 import { MineMindsCaseStudyModal } from './diorama/MineMindsCaseStudyModal';
@@ -87,6 +88,9 @@ export function App() {
   const [skillsShowAll, setSkillsShowAll] = useState(false);
   const [activeToolboxId, setActiveToolboxId] = useState<ToolboxId | null>(null);
   const [offDutyOpen, setOffDutyOpen] = useState(false);
+  const [contactOpen, setContactOpen] = useState(false);
+  const [postcardLaunched, setPostcardLaunched] = useState(false);
+  const [inOrbitEnding, setInOrbitEnding] = useState(false);
   const [cityScore, setCityScore] = useState<CityScoreState>(() => loadCityScore());
   const lastFocusedElRef = useRef<HTMLElement | null>(null);
 
@@ -128,6 +132,7 @@ export function App() {
     aboutModalOpen ||
     skillsModalOpen ||
     offDutyOpen ||
+    contactOpen ||
     Boolean(readMoreChapter);
 
   // Procedural intro audio engine (preserved from redesign)
@@ -355,6 +360,7 @@ export function App() {
       else if (aboutModalOpen) setAboutModalOpen(false);
       else if (skillsModalOpen) setSkillsModalOpen(false);
       else if (offDutyOpen) setOffDutyOpen(false);
+      else if (contactOpen) setContactOpen(false);
       else if (readMoreChapter) setReadMoreChapter(null);
     };
     window.addEventListener('keydown', onGlobalEscape, true);
@@ -363,6 +369,7 @@ export function App() {
     aboutModalOpen,
     anyModalOpen,
     baModalOpen,
+    contactOpen,
     eduCaseStudyOpen,
     eduGameOpen,
     mineCaseStudyOpen,
@@ -505,6 +512,8 @@ export function App() {
               activeJourneyStop={activeJourneyStop}
               activeToolboxId={activeToolboxId}
               onSelectToolbox={handleSelectToolbox}
+              postcardLaunched={postcardLaunched}
+              inOrbitEnding={inOrbitEnding}
               onActiveChapterChange={handleActiveChapterChange}
               onJourneyStopChange={setActiveJourneyStop}
               isHidden={isHidden || anyModalOpen}
@@ -572,6 +581,9 @@ export function App() {
             onOpenAboutLaptop={handleOpenAboutLaptop}
             onOpenSkillsWorkshop={handleOpenSkillsWorkshop}
             onOpenOffDutyRide={() => setOffDutyOpen(true)}
+            onOpenContactModal={() => setContactOpen(true)}
+            inOrbitEnding={inOrbitEnding}
+            onToggleOrbitEnding={() => setInOrbitEnding((p) => !p)}
             activeJourneyStop={activeJourneyStop}
             onJumpJourneyStop={handleJumpJourneyStop}
           />
@@ -724,6 +736,14 @@ export function App() {
           <OffDutyRideModal
             open={offDutyOpen}
             onClose={() => setOffDutyOpen(false)}
+          />
+
+          {/* Contact "Ground station" Netlify Forms postcard modal */}
+          <ContactGroundStationModal
+            open={contactOpen}
+            onClose={() => setContactOpen(false)}
+            onPostcardSent={() => setPostcardLaunched(true)}
+            onRiseToOrbit={() => setInOrbitEnding(true)}
           />
         </>
       )}

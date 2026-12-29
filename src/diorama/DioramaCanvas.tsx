@@ -6,6 +6,7 @@ import { ArchipelagoRoadAndRider } from './ArchipelagoRoadAndRider';
 import { GreyBlockIsland } from './GreyBlockIsland';
 import { AboutDeskIsland } from './islands/AboutDeskIsland';
 import { BritishAirwaysIsland } from './islands/BritishAirwaysIsland';
+import { GroundStationIsland } from './islands/GroundStationIsland';
 import { HomeIsland } from './islands/HomeIsland';
 import { JourneyHillIsland } from './islands/JourneyHillIsland';
 import { NarlIsland } from './islands/NarlIsland';
@@ -140,6 +141,8 @@ interface SceneRigProps {
   activeJourneyStop: number;
   activeToolboxId: ToolboxId | null;
   onSelectToolbox: (id: ToolboxId) => void;
+  postcardLaunched: boolean;
+  inOrbitEnding: boolean;
   onActiveChapterChange: (index: number, id: DioramaChapterId) => void;
   onJourneyStopChange: (stopIdx: number) => void;
   isMobile: boolean;
@@ -188,6 +191,8 @@ function SceneRig({
   activeJourneyStop,
   activeToolboxId,
   onSelectToolbox,
+  postcardLaunched,
+  inOrbitEnding,
   onActiveChapterChange,
   onJourneyStopChange,
   isMobile,
@@ -204,6 +209,7 @@ function SceneRig({
   const hemiLightRef = useRef<THREE.HemisphereLight>(null);
   const keyLightRef = useRef<THREE.DirectionalLight>(null);
   const rimLightRef = useRef<THREE.DirectionalLight>(null);
+  const orbitBlendRef = useRef(0);
   const fpsAccum = useRef({ frames: 0, time: 0, fps: 60 });
 
   // Gentle mouse parallax (max 3 degrees) on desktop
@@ -281,6 +287,18 @@ function SceneRig({
       targetPos.add(parallaxOffset);
     }
 
+    // Smoothly pull camera up & back to orbit when ending is active on Contact
+    const wantOrbit = inOrbitEnding && rideState.activeId === 'contact' ? 1 : 0;
+    orbitBlendRef.current = THREE.MathUtils.damp(orbitBlendRef.current, wantOrbit, 2.8, dt);
+    if (orbitBlendRef.current > 0.002) {
+      const k = orbitBlendRef.current;
+      targetPos.x += k * 0.8;
+      targetPos.y += k * 6.4;
+      targetPos.z += k * 14.5;
+      targetLook.y += k * 1.4;
+      targetLook.z -= k * 8.5;
+    }
+
     // Direct locked follow — NO second camera position lerp/damp, NO roll!
     camera.up.set(0, 1, 0);
     camera.position.copy(targetPos);
@@ -306,6 +324,7 @@ function SceneRig({
           { id: 'journey', fov: 76, viewOffsetFrac: 0.22 },
           { id: 'skills', fov: 76, viewOffsetFrac: 0.22 },
           { id: 'off-duty', fov: 76, viewOffsetFrac: 0.22 },
+          { id: 'contact', fov: 76, viewOffsetFrac: 0.22 },
         ];
         for (const pt of portraitTargets) {
           const st = ISLAND_STATIONS.find((s) => s.id === pt.id);
@@ -482,6 +501,13 @@ function SceneRig({
             />
           ) : st.id === 'off-duty' ? (
             <OffDutyNightRideIsland position={st.center} isMobile={isMobile} />
+          ) : st.id === 'contact' ? (
+            <GroundStationIsland
+              position={st.center}
+              isMobile={isMobile}
+              postcardLaunched={postcardLaunched}
+              inOrbitEnding={inOrbitEnding}
+            />
           ) : (
             <GreyBlockIsland id={st.id} position={st.center} isActive={st.index === activeIndex} />
           );
@@ -503,6 +529,8 @@ interface DioramaCanvasProps {
   activeJourneyStop: number;
   activeToolboxId: ToolboxId | null;
   onSelectToolbox: (id: ToolboxId) => void;
+  postcardLaunched: boolean;
+  inOrbitEnding: boolean;
   onActiveChapterChange: (index: number, id: DioramaChapterId) => void;
   onJourneyStopChange: (stopIdx: number) => void;
   isHidden: boolean;
@@ -519,6 +547,8 @@ export function DioramaCanvas({
   activeJourneyStop,
   activeToolboxId,
   onSelectToolbox,
+  postcardLaunched,
+  inOrbitEnding,
   onActiveChapterChange,
   onJourneyStopChange,
   isHidden,
@@ -570,6 +600,8 @@ export function DioramaCanvas({
           activeJourneyStop={activeJourneyStop}
           activeToolboxId={activeToolboxId}
           onSelectToolbox={onSelectToolbox}
+          postcardLaunched={postcardLaunched}
+          inOrbitEnding={inOrbitEnding}
           onActiveChapterChange={onActiveChapterChange}
           onJourneyStopChange={onJourneyStopChange}
           isMobile={isMobile}

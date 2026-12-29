@@ -36,6 +36,9 @@ interface ChapterHudProps {
   onOpenAboutLaptop: (instant: boolean) => void;
   onOpenSkillsWorkshop: (showAll: boolean) => void;
   onOpenOffDutyRide: () => void;
+  onOpenContactModal: () => void;
+  inOrbitEnding: boolean;
+  onToggleOrbitEnding: () => void;
   activeJourneyStop: number;
   onJumpJourneyStop: (stopIdx: number) => void;
 }
@@ -98,6 +101,9 @@ export function ChapterHud({
   onOpenAboutLaptop,
   onOpenSkillsWorkshop,
   onOpenOffDutyRide,
+  onOpenContactModal,
+  inOrbitEnding,
+  onToggleOrbitEnding,
   activeJourneyStop,
   onJumpJourneyStop,
 }: ChapterHudProps) {
@@ -111,6 +117,7 @@ export function ChapterHud({
   const isJourney = chapter.id === 'journey';
   const isSkills = chapter.id === 'skills';
   const isOffDuty = chapter.id === 'off-duty';
+  const isContact = chapter.id === 'contact';
   const journeyStop = JOURNEY_COMIC_STOPS[Math.max(0, Math.min(2, activeJourneyStop))];
 
   const projectFact = isProjectArea
@@ -363,10 +370,55 @@ export function ChapterHud({
               </ul>
             )}
 
-            {!isHome && !isNarl && !isBa && !isAbout && !isSkills && !isOffDuty && (
+            {!isHome && !isNarl && !isBa && !isAbout && !isSkills && !isOffDuty && !isContact && (
               <p className="poster-body text-[13px] sm:text-[15px] text-[#EFE6D2]/82 m-0 leading-snug bg-[#15110F]/72 border-l-2 border-[#E8862E] pl-3 py-1.5">
                 {chapter.activityHint}
               </p>
+            )}
+
+            {isContact && (
+              <div className="flex flex-wrap items-center gap-3 poster-body text-[13px] sm:text-[15px]">
+                <a
+                  href="mailto:silpikajattimyni@gmail.com"
+                  className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} text-[#F7C843] hover:text-[#EFE6D2] underline underline-offset-4 font-semibold`}
+                >
+                  Email
+                </a>
+                <a
+                  href="https://linkedin.com/in/silpika-jattimyni"
+                  target="_blank"
+                  rel="noreferrer"
+                  className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} text-[#85E2D7] hover:text-[#F7C843] underline underline-offset-4 font-semibold`}
+                >
+                  LinkedIn
+                </a>
+                <a
+                  href="https://github.com/Silpika29"
+                  target="_blank"
+                  rel="noreferrer"
+                  className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} text-[#85E2D7] hover:text-[#F7C843] underline underline-offset-4 font-semibold`}
+                >
+                  GitHub
+                </a>
+                <a
+                  href="https://leetcode.com/u/Silpika_J"
+                  target="_blank"
+                  rel="noreferrer"
+                  className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} text-[#85E2D7] hover:text-[#F7C843] underline underline-offset-4 font-semibold`}
+                >
+                  LeetCode
+                </a>
+                {__HAS_RESUME_PDF__ && (
+                  <a
+                    href="/resume.pdf"
+                    download
+                    data-contact-resume
+                    className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} text-[#F7C843] hover:text-[#EFE6D2] underline underline-offset-4 font-semibold`}
+                  >
+                    Resume
+                  </a>
+                )}
+              </div>
             )}
 
             <div
@@ -374,6 +426,42 @@ export function ChapterHud({
               style={{ opacity: 'var(--arrival-buttons, 1)' }}
               className="flex flex-wrap items-center gap-2.5 pt-1"
             >
+              {isContact && (
+                <>
+                  <button
+                    type="button"
+                    data-contact-open-btn
+                    onClick={onOpenContactModal}
+                    className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-primary min-h-[56px] sm:min-h-[60px] px-5 text-[15px]`}
+                  >
+                    Send a postcard
+                  </button>
+                  {inOrbitEnding ? (
+                    <button
+                      type="button"
+                      data-orbit-ride-again
+                      onClick={() => {
+                        onToggleOrbitEnding();
+                        onJumpToChapter('home');
+                      }}
+                      className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-secondary min-h-[56px] sm:min-h-[60px] px-5 text-[15px]`}
+                      style={{ backgroundColor: 'rgba(21, 17, 15, 0.9)' }}
+                    >
+                      Ride again
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      data-orbit-ending-btn
+                      onClick={onToggleOrbitEnding}
+                      className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-secondary min-h-[56px] sm:min-h-[60px] px-5 text-[15px]`}
+                      style={{ backgroundColor: 'rgba(21, 17, 15, 0.9)' }}
+                    >
+                      Rise to orbit
+                    </button>
+                  )}
+                </>
+              )}
               {isOffDuty && (
                 <button
                   type="button"
@@ -446,7 +534,7 @@ export function ChapterHud({
                   Try it
                 </button>
               )}
-              {!isAbout && !isSkills && !isOffDuty && (
+              {!isAbout && !isSkills && !isOffDuty && !isContact && (
                 <button
                   type="button"
                   data-read-more={chapter.id}

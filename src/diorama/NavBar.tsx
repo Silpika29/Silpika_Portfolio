@@ -49,14 +49,16 @@ export function NavBar({
             >
               Projects
             </button>
-            <a
-              href={SITE_CONTENT.profile.resumeUrl}
-              download
-              data-nav-resume
-              className="poster-body text-[12px] sm:text-[14px] font-semibold text-[#F7C843] hover:text-[#E8862E] no-underline transition-colors whitespace-nowrap"
-            >
-              Resume
-            </a>
+            {__HAS_RESUME_PDF__ && (
+              <a
+                href={SITE_CONTENT.profile.resumeUrl}
+                download
+                data-nav-resume
+                className="poster-body text-[12px] sm:text-[14px] font-semibold text-[#F7C843] hover:text-[#E8862E] no-underline transition-colors whitespace-nowrap"
+              >
+                Resume
+              </a>
+            )}
             <button
               type="button"
               data-nav-jump="contact"
