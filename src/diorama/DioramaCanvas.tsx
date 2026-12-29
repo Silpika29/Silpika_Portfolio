@@ -6,6 +6,7 @@ import { ArchipelagoRoadAndRider } from './ArchipelagoRoadAndRider';
 import { GreyBlockIsland } from './GreyBlockIsland';
 import { AboutDeskIsland } from './islands/AboutDeskIsland';
 import { HomeIsland } from './islands/HomeIsland';
+import { JourneyHillIsland } from './islands/JourneyHillIsland';
 import { NarlIsland } from './islands/NarlIsland';
 import { PROJECT_CITY_CENTER, ProjectCityIsland } from './islands/ProjectCityIsland';
 import { PROJECT_AREA_IDS } from './chapters';
@@ -127,7 +128,9 @@ interface SceneRigProps {
   bikeTagRef: React.RefObject<HTMLDivElement | null>;
   panelWrapRef: React.RefObject<HTMLDivElement | null>;
   activeIndex: number;
+  activeJourneyStop: number;
   onActiveChapterChange: (index: number, id: DioramaChapterId) => void;
+  onJourneyStopChange: (stopIdx: number) => void;
   isMobile: boolean;
   isModalOpen: boolean;
 }
@@ -137,7 +140,9 @@ function SceneRig({
   bikeTagRef,
   panelWrapRef,
   activeIndex,
+  activeJourneyStop,
   onActiveChapterChange,
+  onJourneyStopChange,
   isMobile,
   isModalOpen,
 }: SceneRigProps) {
@@ -147,6 +152,8 @@ function SceneRig({
   const parallaxOffset = useMemo(() => new THREE.Vector3(), []);
   const mouseRef = useRef({ x: 0, y: 0 });
   const prevChapterRef = useRef<DioramaChapterId>('home');
+  const prevJourneyStopRef = useRef(0);
+  const journeyProgressRef = useRef(0);
   const fpsAccum = useRef({ frames: 0, time: 0, fps: 60 });
 
   // Gentle mouse parallax (max 3 degrees) on desktop
@@ -245,6 +252,7 @@ function SceneRig({
             ...PROJECT_AREA_MOBILE_FRAMING[areaId as keyof typeof PROJECT_AREA_MOBILE_FRAMING],
           })),
           { id: 'about', fov: 74, viewOffsetFrac: 0.22 },
+          { id: 'journey', fov: 76, viewOffsetFrac: 0.22 },
         ];
         for (const pt of portraitTargets) {
           const st = ISLAND_STATIONS.find((s) => s.id === pt.id);
@@ -284,6 +292,24 @@ function SceneRig({
       panelEl.style.opacity = alpha.toFixed(3);
       panelEl.style.transform = `translate3d(0, ${((1 - alpha) * 14).toFixed(1)}px, 0)`;
       panelEl.dataset.clickable = alpha > 0.25 ? 'true' : 'false';
+    }
+
+    // Track local scroll progress inside Journey's calm reading zone so camera stays
+    // locked on the hill while the tiny bike rides stop 0 -> 4 and lights each lamp!
+    const jStation = ISLAND_STATIONS.find((s) => s.id === 'journey');
+    if (jStation) {
+      const bandHalf = 0.022;
+      const uStart = jStation.roadU - bandHalf;
+      const uEnd = jStation.roadU + bandHalf;
+      const localT = Math.max(0, Math.min(1, (u - uStart) / (uEnd - uStart)));
+      journeyProgressRef.current = localT;
+      if (rideState.activeId === 'journey') {
+        const stopIdx = Math.min(4, Math.floor(localT * 5));
+        if (stopIdx !== prevJourneyStopRef.current) {
+          prevJourneyStopRef.current = stopIdx;
+          onJourneyStopChange(stopIdx);
+        }
+      }
     }
 
     // Notify React ONLY when discrete chapter id changes (zero per-frame React state updates!)
@@ -386,6 +412,17 @@ function SceneRig({
             />
           );
         }
+        if (st.id === 'journey') {
+          return (
+            <JourneyHillIsland
+              key={st.id}
+              position={st.center}
+              isMobile={isMobile}
+              activeStop={activeJourneyStop}
+              journeyProgressRef={journeyProgressRef}
+            />
+          );
+        }
         return (
           <GreyBlockIsland
             key={st.id}
@@ -404,7 +441,9 @@ interface DioramaCanvasProps {
   bikeTagRef: React.RefObject<HTMLDivElement | null>;
   panelWrapRef: React.RefObject<HTMLDivElement | null>;
   activeIndex: number;
+  activeJourneyStop: number;
   onActiveChapterChange: (index: number, id: DioramaChapterId) => void;
+  onJourneyStopChange: (stopIdx: number) => void;
   isHidden: boolean;
   isModalOpen: boolean;
   isMobile: boolean;
@@ -416,7 +455,9 @@ export function DioramaCanvas({
   bikeTagRef,
   panelWrapRef,
   activeIndex,
+  activeJourneyStop,
   onActiveChapterChange,
+  onJourneyStopChange,
   isHidden,
   isModalOpen,
   isMobile,
@@ -463,7 +504,9 @@ export function DioramaCanvas({
           bikeTagRef={bikeTagRef}
           panelWrapRef={panelWrapRef}
           activeIndex={activeIndex}
+          activeJourneyStop={activeJourneyStop}
           onActiveChapterChange={onActiveChapterChange}
+          onJourneyStopChange={onJourneyStopChange}
           isMobile={isMobile}
           isModalOpen={isModalOpen}
         />

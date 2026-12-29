@@ -62,6 +62,7 @@ export function App() {
   const [quickViewManual, setQuickViewManual] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [activeId, setActiveId] = useState<DioramaChapterId>('home');
+  const [activeJourneyStop, setActiveJourneyStop] = useState(0);
   const [inIntro, setInIntro] = useState(true);
   const [readMoreChapter, setReadMoreChapter] = useState<DioramaChapter | null>(null);
   const [narlModalOpen, setNarlModalOpen] = useState(false);
@@ -382,6 +383,27 @@ export function App() {
     setInIntro(false);
   }, []);
 
+  const handleJumpJourneyStop = useCallback((stopIdx: number) => {
+    const jStation = ISLAND_STATIONS.find((s) => s.id === 'journey');
+    const track = trackRef.current;
+    if (!jStation || !track) return;
+    setActiveJourneyStop(stopIdx);
+    const bandHalf = 0.022;
+    const p0 = jStation.bestProgress - bandHalf;
+    const p1 = jStation.bestProgress + bandHalf;
+    const frac = (stopIdx + 0.5) / 5;
+    const targetP = p0 + (p1 - p0) * frac;
+    const trackTop = track.getBoundingClientRect().top + window.scrollY;
+    const scrollable = Math.max(0, track.offsetHeight - window.innerHeight);
+    const targetY = trackTop + targetP * scrollable;
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(targetY, { duration: 0.7 });
+    } else {
+      window.scrollTo({ top: targetY, behavior: 'smooth' });
+    }
+    setInIntro(false);
+  }, []);
+
   const handleNextFromMine = useCallback(() => {
     setMineGameOpen(false);
     window.setTimeout(() => handleJumpToChapter('rythuvani'), 60);
@@ -451,7 +473,9 @@ export function App() {
               bikeTagRef={bikeTagRef}
               panelWrapRef={panelWrapRef}
               activeIndex={activeIndex}
+              activeJourneyStop={activeJourneyStop}
               onActiveChapterChange={handleActiveChapterChange}
+              onJourneyStopChange={setActiveJourneyStop}
               isHidden={isHidden || anyModalOpen}
               isModalOpen={anyModalOpen}
               isMobile={isMobile}
@@ -514,6 +538,8 @@ export function App() {
             onOpenSareeGame={() => setSareeGameOpen(true)}
             onOpenSareeCaseStudy={() => setSareeCaseStudyOpen(true)}
             onOpenAboutLaptop={handleOpenAboutLaptop}
+            activeJourneyStop={activeJourneyStop}
+            onJumpJourneyStop={handleJumpJourneyStop}
           />
 
           {/* Chapters 1–9 scroll track driving the damped CatmullRom camera spline */}

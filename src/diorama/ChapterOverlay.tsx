@@ -33,7 +33,43 @@ interface ChapterHudProps {
   onOpenSareeGame: () => void;
   onOpenSareeCaseStudy: () => void;
   onOpenAboutLaptop: (instant: boolean) => void;
+  activeJourneyStop: number;
+  onJumpJourneyStop: (stopIdx: number) => void;
 }
+
+/** Exact verified Journey milestone panels from src/content.ts */
+const JOURNEY_COMIC_STOPS = [
+  {
+    year: '2020–21',
+    title: 'Class X – Secondary Education',
+    line1: 'Bharatiya Vidya Bhavan, SV Vidyalaya',
+    line2: 'Secondary Education · Score: 84%.',
+  },
+  {
+    year: '2022–23',
+    title: 'Class XII – Higher Secondary',
+    line1: 'Viswasai Jr. College',
+    line2: 'Higher Secondary Education · Score: 91.6%.',
+  },
+  {
+    year: '2023–27',
+    title: 'B.Tech – AI & ML',
+    line1: 'Panimalar Engineering College, Chennai',
+    line2: 'CGPA: 8.86/10 · Co-founder & VP, GLITCH Club.',
+  },
+  {
+    year: 'Dec 2024',
+    title: 'British Airways Virtual Program',
+    line1: 'British Airways (Forage)',
+    line2: 'Cleaned and analyzed 1,000+ records with Python & Pandas.',
+  },
+  {
+    year: 'Jun–Jul 2025',
+    title: 'AI/ML Research Intern',
+    line1: 'NARL, ISRO',
+    line2: '18 FastAPI endpoints, rule-based anomaly prototype, 10,000+ HPC records.',
+  },
+];
 
 const AREA_DOTS: Array<{ id: DioramaChapterId; label: string }> = [
   { id: 'mine-minds', label: 'Mine Minds' },
@@ -68,6 +104,8 @@ export function ChapterHud({
   onOpenSareeGame,
   onOpenSareeCaseStudy,
   onOpenAboutLaptop,
+  activeJourneyStop,
+  onJumpJourneyStop,
 }: ChapterHudProps) {
   const isProjectsOverview = chapter.id === 'projects';
   const isProjectArea = PROJECT_AREA_IDS.includes(chapter.id);
@@ -75,6 +113,8 @@ export function ChapterHud({
   const isNarl = chapter.id === 'narl';
   const isHome = chapter.id === 'home';
   const isAbout = chapter.id === 'about';
+  const isJourney = chapter.id === 'journey';
+  const journeyStop = JOURNEY_COMIC_STOPS[Math.max(0, Math.min(4, activeJourneyStop))];
 
   const projectFact = isProjectArea
     ? VERIFIED_PROJECTS.find((p) => p.id === chapter.id)
@@ -106,7 +146,84 @@ export function ChapterHud({
         style={{ opacity: 1, willChange: 'opacity, transform' }}
         className="w-full md:max-w-[35%] lg:max-w-[440px] flex flex-col gap-2.5 sm:gap-3.5 [&[data-clickable=false]_button]:pointer-events-none [&[data-clickable=false]_a]:pointer-events-none"
       >
-        {isProjectArea && projectFact ? (
+        {isJourney ? (
+          <div className="flex flex-col gap-3 pointer-events-auto">
+            <p className="poster-eyebrow text-[12px] sm:text-[14px] text-[#F7C843] m-0 drop-shadow-[0_2px_6px_rgba(21,17,15,0.92)]">
+              06 · Journey · Road so far
+            </p>
+            <AnimatePresence mode="wait">
+              <motion.article
+                key={journeyStop.year}
+                data-journey-panel={activeJourneyStop}
+                initial={{ opacity: 0, clipPath: 'inset(0 100% 0 0)' }}
+                animate={{ opacity: 1, clipPath: 'inset(0 0% 0 0)' }}
+                exit={{ opacity: 0, transition: { duration: 0.12 } }}
+                transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                style={{
+                  backgroundImage:
+                    'radial-gradient(rgba(239,230,210,0.09) 1.25px, transparent 1.25px)',
+                  backgroundSize: '10px 10px',
+                }}
+                className="border-4 border-[#EFE6D2] bg-[#171311] p-4 sm:p-5 shadow-[6px_6px_0_#E8862E] flex flex-col gap-1.5"
+              >
+                <p
+                  data-journey-year
+                  className="poster-display text-[40px] sm:text-[64px] leading-[0.95] text-[#F7C843] m-0"
+                >
+                  {journeyStop.year}
+                </p>
+                <h2
+                  id={`heading-${chapter.id}`}
+                  className="poster-display text-[22px] sm:text-[28px] leading-[1.1] text-[#EFE6D2] m-0"
+                >
+                  {journeyStop.title}
+                </h2>
+                <p className="poster-body text-[15px] sm:text-[18px] text-[#EFE6D2]/90 m-0 leading-snug">
+                  {journeyStop.line1}
+                  <br />
+                  {journeyStop.line2}
+                </p>
+              </motion.article>
+            </AnimatePresence>
+
+            {/* 5 milestone jump dots */}
+            <div
+              data-journey-dots
+              aria-label="Journey milestones"
+              className="flex flex-wrap items-center gap-2 pt-1"
+            >
+              {JOURNEY_COMIC_STOPS.map((stop, idx) => {
+                const active = idx === activeJourneyStop;
+                const passed = idx <= activeJourneyStop;
+                return (
+                  <button
+                    key={stop.year}
+                    type="button"
+                    data-journey-dot={idx}
+                    aria-label={`Jump to ${stop.year}: ${stop.title}`}
+                    aria-current={active ? 'step' : undefined}
+                    onClick={() => onJumpJourneyStop(idx)}
+                    className={`inline-flex items-center gap-1.5 border px-2.5 py-1.5 poster-body text-[12px] font-bold cursor-pointer transition-colors ${
+                      active
+                        ? 'border-[#F7C843] bg-[#F7C843] text-[#15110F]'
+                        : passed
+                          ? 'border-[#F7C843]/70 bg-[#251E19] text-[#F7C843]'
+                          : 'border-[#EFE6D2]/30 bg-[#15110F]/86 text-[#EFE6D2]'
+                    }`}
+                  >
+                    <span
+                      className={`w-2 h-2 rounded-full ${
+                        active ? 'bg-[#15110F]' : passed ? 'bg-[#F7C843]' : 'bg-[#EFE6D2]/40'
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <span className="hidden sm:inline">{stop.year}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : isProjectArea && projectFact ? (
           <>
             <div>
               <p className="poster-eyebrow text-[12px] sm:text-[14px] text-[#F7C843] m-0 mb-1 drop-shadow-[0_2px_6px_rgba(21,17,15,0.92)]">

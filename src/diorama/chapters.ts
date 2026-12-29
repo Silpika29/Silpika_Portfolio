@@ -319,9 +319,9 @@ export const DIORAMA_CHAPTERS: DioramaChapter[] = [
     readMoreBullets: SITE_CONTENT.journey.map(
       (item) => `${item.period} · ${item.title} — ${item.organization} (${item.summary})`,
     ),
-    readMoreTags: ['2020–2021', '2022–2023', '2023–2027', 'Dec 2024', 'Jun–Jul 2025'],
-    scrollVh: 165,
-    targetPhase: 'Later phase',
+    readMoreTags: ['2020–21', '2022–23', '2023–27', 'Dec 2024', 'Jun–Jul 2025'],
+    scrollVh: 340,
+    targetPhase: 'Part 4',
   },
   {
     id: 'skills',
