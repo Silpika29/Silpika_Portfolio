@@ -10,6 +10,8 @@ import { HomeIsland } from './islands/HomeIsland';
 import { JourneyHillIsland } from './islands/JourneyHillIsland';
 import { NarlIsland } from './islands/NarlIsland';
 import { PROJECT_CITY_CENTER, ProjectCityIsland } from './islands/ProjectCityIsland';
+import { SkillsWorkshopIsland } from './islands/SkillsWorkshopIsland';
+import type { ToolboxId } from './skillsData';
 import { PROJECT_AREA_IDS } from './chapters';
 import {
   CAMERA_LOOK_CURVE,
@@ -135,6 +137,8 @@ interface SceneRigProps {
   panelWrapRef: React.RefObject<HTMLDivElement | null>;
   activeIndex: number;
   activeJourneyStop: number;
+  activeToolboxId: ToolboxId | null;
+  onSelectToolbox: (id: ToolboxId) => void;
   onActiveChapterChange: (index: number, id: DioramaChapterId) => void;
   onJourneyStopChange: (stopIdx: number) => void;
   isMobile: boolean;
@@ -181,6 +185,8 @@ function SceneRig({
   panelWrapRef,
   activeIndex,
   activeJourneyStop,
+  activeToolboxId,
+  onSelectToolbox,
   onActiveChapterChange,
   onJourneyStopChange,
   isMobile,
@@ -297,6 +303,7 @@ function SceneRig({
           { id: 'ba', fov: 76, viewOffsetFrac: 0.22 },
           { id: 'about', fov: 74, viewOffsetFrac: 0.22 },
           { id: 'journey', fov: 76, viewOffsetFrac: 0.22 },
+          { id: 'skills', fov: 76, viewOffsetFrac: 0.22 },
         ];
         for (const pt of portraitTargets) {
           const st = ISLAND_STATIONS.find((s) => s.id === pt.id);
@@ -464,6 +471,13 @@ function SceneRig({
               activeStop={activeJourneyStop}
               journeyProgressRef={journeyProgressRef}
             />
+          ) : st.id === 'skills' ? (
+            <SkillsWorkshopIsland
+              position={st.center}
+              isMobile={isMobile}
+              activeToolboxId={activeToolboxId}
+              onSelectToolbox={onSelectToolbox}
+            />
           ) : (
             <GreyBlockIsland id={st.id} position={st.center} isActive={st.index === activeIndex} />
           );
@@ -483,6 +497,8 @@ interface DioramaCanvasProps {
   panelWrapRef: React.RefObject<HTMLDivElement | null>;
   activeIndex: number;
   activeJourneyStop: number;
+  activeToolboxId: ToolboxId | null;
+  onSelectToolbox: (id: ToolboxId) => void;
   onActiveChapterChange: (index: number, id: DioramaChapterId) => void;
   onJourneyStopChange: (stopIdx: number) => void;
   isHidden: boolean;
@@ -497,6 +513,8 @@ export function DioramaCanvas({
   panelWrapRef,
   activeIndex,
   activeJourneyStop,
+  activeToolboxId,
+  onSelectToolbox,
   onActiveChapterChange,
   onJourneyStopChange,
   isHidden,
@@ -546,6 +564,8 @@ export function DioramaCanvas({
           panelWrapRef={panelWrapRef}
           activeIndex={activeIndex}
           activeJourneyStop={activeJourneyStop}
+          activeToolboxId={activeToolboxId}
+          onSelectToolbox={onSelectToolbox}
           onActiveChapterChange={onActiveChapterChange}
           onJourneyStopChange={onJourneyStopChange}
           isMobile={isMobile}

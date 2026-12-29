@@ -328,9 +328,9 @@ export const DIORAMA_CHAPTERS: DioramaChapter[] = [
     number: '07',
     eyebrow: '07 · Workshop',
     shortLabel: 'Skills',
-    heading: 'Skills',
+    heading: 'Workshop',
     oneLiner: 'Five toolboxes on the workbench — only the tools I actually reach for.',
-    activityHint: 'Workshop wall with five toolboxes arriving in a later phase.',
+    activityHint: 'Click a toolbox to open its lid and jump to projects using each tool.',
     readMoreTitle: 'Confirmed Technical Skills',
     readMoreParagraphs: [
       'Grouped from src/content.ts across languages, machine learning, LLMs, data processing, backend, testing, and hardware.',
@@ -340,7 +340,7 @@ export const DIORAMA_CHAPTERS: DioramaChapter[] = [
     ),
     readMoreTags: ['Python', 'Java', 'SQL', 'FastAPI', 'React', 'ChromaDB', 'ESP32'],
     scrollVh: 155,
-    targetPhase: 'Later phase',
+    targetPhase: 'Step 5',
   },
   {
     id: 'off-duty',

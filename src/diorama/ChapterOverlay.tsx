@@ -34,6 +34,7 @@ interface ChapterHudProps {
   onOpenSareeGame: () => void;
   onOpenSareeCaseStudy: () => void;
   onOpenAboutLaptop: (instant: boolean) => void;
+  onOpenSkillsWorkshop: (showAll: boolean) => void;
   activeJourneyStop: number;
   onJumpJourneyStop: (stopIdx: number) => void;
 }
@@ -94,6 +95,7 @@ export function ChapterHud({
   onOpenSareeGame,
   onOpenSareeCaseStudy,
   onOpenAboutLaptop,
+  onOpenSkillsWorkshop,
   activeJourneyStop,
   onJumpJourneyStop,
 }: ChapterHudProps) {
@@ -105,6 +107,7 @@ export function ChapterHud({
   const isHome = chapter.id === 'home';
   const isAbout = chapter.id === 'about';
   const isJourney = chapter.id === 'journey';
+  const isSkills = chapter.id === 'skills';
   const journeyStop = JOURNEY_COMIC_STOPS[Math.max(0, Math.min(2, activeJourneyStop))];
 
   const projectFact = isProjectArea
@@ -357,7 +360,7 @@ export function ChapterHud({
               </ul>
             )}
 
-            {!isHome && !isNarl && !isBa && !isAbout && (
+            {!isHome && !isNarl && !isBa && !isAbout && !isSkills && (
               <p className="poster-body text-[13px] sm:text-[15px] text-[#EFE6D2]/82 m-0 leading-snug bg-[#15110F]/72 border-l-2 border-[#E8862E] pl-3 py-1.5">
                 {chapter.activityHint}
               </p>
@@ -368,6 +371,27 @@ export function ChapterHud({
               style={{ opacity: 'var(--arrival-buttons, 1)' }}
               className="flex flex-wrap items-center gap-2.5 pt-1"
             >
+              {isSkills && (
+                <>
+                  <button
+                    type="button"
+                    data-skills-open-btn
+                    onClick={() => onOpenSkillsWorkshop(false)}
+                    className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-primary min-h-[56px] sm:min-h-[60px] px-5 text-[15px]`}
+                  >
+                    Open toolboxes
+                  </button>
+                  <button
+                    type="button"
+                    data-skills-show-all-btn
+                    onClick={() => onOpenSkillsWorkshop(true)}
+                    className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-secondary min-h-[56px] sm:min-h-[60px] px-5 text-[15px]`}
+                    style={{ backgroundColor: 'rgba(21, 17, 15, 0.9)' }}
+                  >
+                    Show all
+                  </button>
+                </>
+              )}
               {isBa && (
                 <button
                   type="button"
@@ -409,7 +433,7 @@ export function ChapterHud({
                   Try it
                 </button>
               )}
-              {!isAbout && (
+              {!isAbout && !isSkills && (
                 <button
                   type="button"
                   data-read-more={chapter.id}

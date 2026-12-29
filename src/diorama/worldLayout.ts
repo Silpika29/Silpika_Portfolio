@@ -274,11 +274,11 @@ const RAW_LAYOUT: Array<{
   {
     id: 'skills',
     center: [200, 3.8, -28],
-    roadOffset: [0, 0.14, 4.6],
-    camOffset: [0.4, 4.6, 15.5],
-    lookOffset: [-0.6, 1.0, 0],
-    mobileCamOffset: [0, 8.8, 29.0],
-    mobileLookOffset: [0, -1.5, 0],
+    roadOffset: [3.2, 0.14, 3.2],
+    camOffset: [-2.25, 3.45, 13.8],
+    lookOffset: [-2.25, 2.02, -0.35],
+    mobileCamOffset: [0, 3.55, 14.8],
+    mobileLookOffset: [0, 2.02, -0.35],
   },
   {
     id: 'off-duty',

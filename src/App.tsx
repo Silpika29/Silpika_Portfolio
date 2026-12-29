@@ -28,6 +28,8 @@ import { RythuVaniCaseStudyModal } from './diorama/RythuVaniCaseStudyModal';
 import { RythuVaniGameModal } from './diorama/RythuVaniGameModal';
 import { SareeTryOnCaseStudyModal } from './diorama/SareeTryOnCaseStudyModal';
 import { SareeTryOnGameModal } from './diorama/SareeTryOnGameModal';
+import { SkillsWorkshopModal } from './diorama/SkillsWorkshopModal';
+import type { ToolboxId } from './diorama/skillsData';
 import {
   DIORAMA_CHAPTERS,
   type DioramaChapter,
@@ -80,6 +82,9 @@ export function App() {
   const [sareeCaseStudyOpen, setSareeCaseStudyOpen] = useState(false);
   const [aboutModalOpen, setAboutModalOpen] = useState(false);
   const [aboutInstantReveal, setAboutInstantReveal] = useState(false);
+  const [skillsModalOpen, setSkillsModalOpen] = useState(false);
+  const [skillsShowAll, setSkillsShowAll] = useState(false);
+  const [activeToolboxId, setActiveToolboxId] = useState<ToolboxId | null>(null);
   const [cityScore, setCityScore] = useState<CityScoreState>(() => loadCityScore());
   const lastFocusedElRef = useRef<HTMLElement | null>(null);
 
@@ -119,6 +124,7 @@ export function App() {
     sareeGameOpen ||
     sareeCaseStudyOpen ||
     aboutModalOpen ||
+    skillsModalOpen ||
     Boolean(readMoreChapter);
 
   // Procedural intro audio engine (preserved from redesign)
@@ -166,6 +172,17 @@ export function App() {
     setAboutModalOpen(true);
   }, []);
   const handleCloseAboutLaptop = useCallback(() => setAboutModalOpen(false), []);
+  const handleOpenSkillsWorkshop = useCallback((showAll: boolean) => {
+    setSkillsShowAll(showAll);
+    setActiveToolboxId((prev) => prev ?? 'languages');
+    setSkillsModalOpen(true);
+  }, []);
+  const handleSelectToolbox = useCallback((id: ToolboxId) => {
+    setActiveToolboxId(id);
+    setSkillsShowAll(false);
+    setSkillsModalOpen(true);
+  }, []);
+  const handleCloseSkillsWorkshop = useCallback(() => setSkillsModalOpen(false), []);
 
   // Save & restore trigger focus across modal open/close for keyboard accessibility
   useEffect(() => {
@@ -333,6 +350,7 @@ export function App() {
       else if (eduCaseStudyOpen) setEduCaseStudyOpen(false);
       else if (sareeCaseStudyOpen) setSareeCaseStudyOpen(false);
       else if (aboutModalOpen) setAboutModalOpen(false);
+      else if (skillsModalOpen) setSkillsModalOpen(false);
       else if (readMoreChapter) setReadMoreChapter(null);
     };
     window.addEventListener('keydown', onGlobalEscape, true);
@@ -353,6 +371,7 @@ export function App() {
     rythuGameOpen,
     sareeCaseStudyOpen,
     sareeGameOpen,
+    skillsModalOpen,
   ]);
 
   const handleSkipIntro = useCallback(() => {
@@ -479,6 +498,8 @@ export function App() {
               panelWrapRef={panelWrapRef}
               activeIndex={activeIndex}
               activeJourneyStop={activeJourneyStop}
+              activeToolboxId={activeToolboxId}
+              onSelectToolbox={handleSelectToolbox}
               onActiveChapterChange={handleActiveChapterChange}
               onJourneyStopChange={setActiveJourneyStop}
               isHidden={isHidden || anyModalOpen}
@@ -544,6 +565,7 @@ export function App() {
             onOpenSareeGame={() => setSareeGameOpen(true)}
             onOpenSareeCaseStudy={() => setSareeCaseStudyOpen(true)}
             onOpenAboutLaptop={handleOpenAboutLaptop}
+            onOpenSkillsWorkshop={handleOpenSkillsWorkshop}
             activeJourneyStop={activeJourneyStop}
             onJumpJourneyStop={handleJumpJourneyStop}
           />
@@ -680,6 +702,16 @@ export function App() {
             open={aboutModalOpen}
             instantReveal={aboutInstantReveal}
             onClose={handleCloseAboutLaptop}
+          />
+
+          {/* Skills Workshop 5 toolboxes modal (1000px desktop, fullscreen mobile) */}
+          <SkillsWorkshopModal
+            open={skillsModalOpen}
+            initialToolboxId={activeToolboxId}
+            initialShowAll={skillsShowAll}
+            onClose={handleCloseSkillsWorkshop}
+            onSelectToolbox={setActiveToolboxId}
+            onJumpToChapter={handleJumpToChapter}
           />
         </>
       )}
