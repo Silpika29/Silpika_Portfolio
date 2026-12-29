@@ -27,6 +27,153 @@ const CITY_X = PROJECT_CITY_CENTER[0]; // 98
 const CITY_Y = PROJECT_CITY_CENTER[1]; // 1.6
 const CITY_Z = PROJECT_CITY_CENTER[2]; // -24
 
+export const SHARED_AREA_PITCH_DEG = 6.2; // Saree's approved ~6° eye-level pitch
+export const SHARED_AREA_FOV_DESKTOP = 44;
+export const SHARED_AREA_FOV_MOBILE_BASE = 52;
+const DESKTOP_WORST_ASPECT = 1280 / 800; // 1.60 — guarantees 1280×800 AND 1280×720 fit cleanly
+const MOBILE_ASPECT = 375 / 812;         // 0.4618
+
+export interface ProjectAreaBounds {
+  id: 'mine-minds' | 'rythuvani' | 'nomadcare' | 'education-support' | 'saree-try-on';
+  /** Center of the model + foreground props in area-local space */
+  modelCenter: [number, number, number];
+  /** Full bounding box including props & parked bike horizontal breathing room */
+  width: number;
+  height: number;
+  depth: number;
+  /** Optional front distance cap so camera never moves behind a neighbouring area */
+  maxFrontDist?: number;
+  /** Vertical share of screen height the model fills on desktop (default 0.65) */
+  fillHeightFrac?: number;
+  /** Standardized front-right bike parking offset in area-local space */
+  roadOffset: [number, number, number];
+}
+
+export const PROJECT_AREA_BOUNDS: Record<ProjectAreaBounds['id'], ProjectAreaBounds> = {
+  'mine-minds': {
+    id: 'mine-minds',
+    modelCenter: [0.3, 2.75, -0.35],
+    width: 9.2,
+    height: 5.75,
+    depth: 3.1,
+    fillHeightFrac: 0.64,
+    roadOffset: [3.25, 0.04, 1.65],
+  },
+  rythuvani: {
+    id: 'rythuvani',
+    modelCenter: [0.25, 1.38, -0.1],
+    width: 8.4,
+    height: 2.75,
+    depth: 4.5,
+    fillHeightFrac: 0.54,
+    roadOffset: [2.85, 0.04, 1.85],
+  },
+  nomadcare: {
+    id: 'nomadcare',
+    modelCenter: [0.05, 1.85, -0.2],
+    width: 8.0,
+    height: 3.65,
+    depth: 4.2,
+    fillHeightFrac: 0.60,
+    roadOffset: [2.65, 0.04, 1.75],
+  },
+  'education-support': {
+    id: 'education-support',
+    modelCenter: [-0.05, 1.50, -0.2],
+    width: 8.2,
+    height: 2.95,
+    depth: 3.8,
+    fillHeightFrac: 0.56,
+    maxFrontDist: 11.4,
+    roadOffset: [2.55, 0.04, 1.65],
+  },
+  'saree-try-on': {
+    id: 'saree-try-on',
+    modelCenter: [0.05, 1.48, -0.15],
+    width: 6.8,
+    height: 2.80,
+    depth: 3.5,
+    fillHeightFrac: 0.54,
+    maxFrontDist: 8.85,
+    roadOffset: [1.85, 0.04, 1.55],
+  },
+};
+
+export interface ComputedAreaCamera {
+  camOffset: [number, number, number];
+  lookOffset: [number, number, number];
+  mobileCamOffset: [number, number, number];
+  mobileLookOffset: [number, number, number];
+  mobileFov: number;
+  mobileViewOffsetFrac: number;
+}
+
+/**
+ * ONE shared camera function for all 5 Project City areas.
+ * Uses Saree's approved eye-level pitch (6.2°), yaw 0° (straight on), and shared lens.
+ * Distance is derived directly from each model's bounding box and viewport aspect.
+ */
+export function computeProjectAreaCamera(bounds: ProjectAreaBounds): ComputedAreaCamera {
+  const pitchRad = (SHARED_AREA_PITCH_DEG * Math.PI) / 180;
+  const tanPitch = Math.tan(pitchRad);
+
+  // ---- DESKTOP (computed at 1280×800 worst-case aspect 1.60 so 1280×720 fits too) ----
+  const halfTanV = Math.tan(((SHARED_AREA_FOV_DESKTOP * 0.5) * Math.PI) / 180);
+  const fillH = bounds.fillHeightFrac ?? 0.65;
+  const dFromH = (bounds.height / fillH) / (2 * halfTanV);
+  // Fit model + bike comfortably inside right ~52% (leaving left 40% dark & >= 24px right margin on 1280×800!)
+  const dFromW = ((bounds.width + 0.85) / 0.52) / (2 * halfTanV * DESKTOP_WORST_ASPECT);
+  const rawD = Math.max(dFromH, dFromW) + bounds.depth * 0.5;
+  const dDesk = Math.min(rawD, bounds.maxFrontDist ?? 24);
+  const visW = 2 * dDesk * halfTanV * DESKTOP_WORST_ASPECT;
+  // Center the model+bike cleanly inside the right 60% (screen X ≈ 0.655) with YAW = 0°
+  const shiftLeft = 0.155 * visW;
+  const deskX = Number((bounds.modelCenter[0] - shiftLeft).toFixed(2));
+  const deskLookY = Number(bounds.modelCenter[1].toFixed(2));
+  const deskCamY = Number((bounds.modelCenter[1] + dDesk * tanPitch).toFixed(2));
+  const deskCamZ = Number((bounds.modelCenter[2] + dDesk).toFixed(2));
+  const deskLookZ = Number(bounds.modelCenter[2].toFixed(2));
+
+  // ---- PORTRAIT PHONE (375×812): same 6.2° pitch & yaw 0°, model + low signboard in top 55% ----
+  const mDistBase = bounds.maxFrontDist ? Math.min(bounds.maxFrontDist, 9.6) : 12.2;
+  const neededWidth = bounds.width * 1.05;
+  const neededVisH = neededWidth / MOBILE_ASPECT;
+  const mobileFovRaw = (2 * Math.atan(neededVisH / (2 * mDistBase)) * 180) / Math.PI;
+  const mobileFov = Math.round(Math.max(58, Math.min(86, mobileFovRaw)));
+  const mobX = Number(bounds.modelCenter[0].toFixed(2));
+  const mobLookY = Number(bounds.modelCenter[1].toFixed(2));
+  const mobCamY = Number((bounds.modelCenter[1] + mDistBase * tanPitch).toFixed(2));
+  const mobCamZ = Number((bounds.modelCenter[2] + mDistBase).toFixed(2));
+
+  return {
+    camOffset: [deskX, deskCamY, deskCamZ],
+    lookOffset: [deskX, deskLookY, deskLookZ],
+    mobileCamOffset: [mobX, mobCamY, mobCamZ],
+    mobileLookOffset: [mobX, mobLookY, deskLookZ],
+    mobileFov,
+    mobileViewOffsetFrac: 0.23,
+  };
+}
+
+const AREA_CAMERAS = {
+  'mine-minds': computeProjectAreaCamera(PROJECT_AREA_BOUNDS['mine-minds']),
+  rythuvani: computeProjectAreaCamera(PROJECT_AREA_BOUNDS.rythuvani),
+  nomadcare: computeProjectAreaCamera(PROJECT_AREA_BOUNDS.nomadcare),
+  'education-support': computeProjectAreaCamera(PROJECT_AREA_BOUNDS['education-support']),
+  'saree-try-on': computeProjectAreaCamera(PROJECT_AREA_BOUNDS['saree-try-on']),
+};
+
+export const PROJECT_AREA_MOBILE_FRAMING: Record<
+  ProjectAreaBounds['id'],
+  { fov: number; viewOffsetFrac: number }
+> = {
+  'mine-minds': { fov: AREA_CAMERAS['mine-minds'].mobileFov, viewOffsetFrac: AREA_CAMERAS['mine-minds'].mobileViewOffsetFrac },
+  rythuvani: { fov: AREA_CAMERAS.rythuvani.mobileFov, viewOffsetFrac: AREA_CAMERAS.rythuvani.mobileViewOffsetFrac },
+  nomadcare: { fov: AREA_CAMERAS.nomadcare.mobileFov, viewOffsetFrac: AREA_CAMERAS.nomadcare.mobileViewOffsetFrac },
+  'education-support': { fov: AREA_CAMERAS['education-support'].mobileFov, viewOffsetFrac: AREA_CAMERAS['education-support'].mobileViewOffsetFrac },
+  'saree-try-on': { fov: AREA_CAMERAS['saree-try-on'].mobileFov, viewOffsetFrac: AREA_CAMERAS['saree-try-on'].mobileViewOffsetFrac },
+};
+
 const RAW_LAYOUT: Array<{
   id: DioramaChapterId;
   center: [number, number, number];
@@ -73,55 +220,40 @@ const RAW_LAYOUT: Array<{
     mobileCamOffset: [0, 26.5, 58.0],
     mobileLookOffset: [0, -7.2, -0.5],
   },
-  // Area 1: Mine Minds (shifted cleanly right so PROJECTS gate stays off-screen left)
+  // Area 1: Mine Minds (shared eye-level straight-on camera from bounding box)
   {
     id: 'mine-minds',
     center: [CITY_X - 12.5, CITY_Y + 0.12, CITY_Z + 5.2],
-    roadOffset: [0.0, 0.04, 5.8],
-    camOffset: [1.8, 4.7, 13.4],
-    lookOffset: [-2.8, 1.75, -0.3],
-    mobileCamOffset: [0, 7.6, 22.8],
-    mobileLookOffset: [0, -2.6, -0.3],
+    roadOffset: PROJECT_AREA_BOUNDS['mine-minds'].roadOffset,
+    ...AREA_CAMERAS['mine-minds'],
   },
-  // Area 2: RythuVani (signboard & bike cleared completely from left panel)
+  // Area 2: RythuVani (shared eye-level straight-on camera from bounding box)
   {
     id: 'rythuvani',
     center: [CITY_X + 4.2, CITY_Y + 0.12, CITY_Z + 6.2],
-    roadOffset: [0.0, 0.04, 5.4],
-    camOffset: [-2.2, 4.6, 13.6],
-    lookOffset: [-3.6, 1.25, -0.2],
-    mobileCamOffset: [0, 7.6, 22.6],
-    mobileLookOffset: [0, -2.7, -0.2],
+    roadOffset: PROJECT_AREA_BOUNDS.rythuvani.roadOffset,
+    ...AREA_CAMERAS.rythuvani,
   },
-  // Area 3: NomadCare (signboard clear of traveller/clinic/pharmacy; whole bike + tag inside 1280px & 375px)
+  // Area 3: NomadCare (shared eye-level straight-on camera from bounding box)
   {
     id: 'nomadcare',
     center: [CITY_X + 14.6, CITY_Y + 0.12, CITY_Z - 3.6],
-    roadOffset: [5.4, 0.04, 1.8],
-    camOffset: [2.2, 5.6, 16.8],
-    lookOffset: [-1.2, 1.2, -0.2],
-    mobileCamOffset: [1.8, 8.6, 27.6],
-    mobileLookOffset: [0.8, -2.6, -0.2],
+    roadOffset: PROJECT_AREA_BOUNDS.nomadcare.roadOffset,
+    ...AREA_CAMERAS.nomadcare,
   },
-  // Area 4: Education Support (road skirts north perimeter)
+  // Area 4: Education Support (shared eye-level straight-on camera from bounding box)
   {
     id: 'education-support',
     center: [CITY_X + 1.0, CITY_Y + 0.12, CITY_Z - 8.2],
-    roadOffset: [0.0, 0.04, -5.2],
-    camOffset: [-2.2, 4.6, 13.4],
-    lookOffset: [-3.5, 1.05, -0.2],
-    mobileCamOffset: [0, 7.6, 22.0],
-    mobileLookOffset: [0, -2.6, -0.2],
+    roadOffset: PROJECT_AREA_BOUNDS['education-support'].roadOffset,
+    ...AREA_CAMERAS['education-support'],
   },
-  // Area 5: Saree Try-On (eye-level straight-on front view: yaw 0°, pitch 6.56°, road & bike front-right)
+  // Area 5: Saree Try-On (shared eye-level straight-on camera from bounding box)
   {
     id: 'saree-try-on',
     center: [CITY_X - 13.6, CITY_Y + 0.12, CITY_Z - 6.2],
-    roadOffset: [2.25, 0.04, 2.40],
-    camOffset: [-0.95, 2.32, 7.65],
-    lookOffset: [-0.95, 1.44, 0.0],
-    mobileCamOffset: [-0.20, 2.42, 8.45],
-    mobileLookOffset: [-0.20, 1.44, 0.0],
+    roadOffset: PROJECT_AREA_BOUNDS['saree-try-on'].roadOffset,
+    ...AREA_CAMERAS['saree-try-on'],
   },
   {
     id: 'about',
@@ -202,19 +334,19 @@ function buildUnifiedCurves() {
       const isCityExit = i === PROJECT_CITY_END_IDX;
 
       if (insideCity) {
-        // Flat paved road hugging the perimeter of Project City (never floats or cuts across pads!)
+        // Flat paved road hugging the front-perimeter of Project City (never crosses behind text or across pads!)
         const mid = new THREE.Vector3().lerpVectors(p, b, 0.5);
         mid.y = CITY_Y + 0.16;
-        // Gently push corners outward along the oval rim so road clears every area pad
-        const dx = mid.x - CITY_X;
-        const dz = mid.z - CITY_Z;
-        const len = Math.hypot(dx, dz) || 1;
-        if (r.id === 'rythuvani' || r.id === 'nomadcare') {
-          mid.x += (dx / len) * 2.2;
-          mid.z += (dz / len) * 1.4;
+        if (r.id === 'projects') {
+          mid.set(CITY_X - 16.5, CITY_Y + 0.16, CITY_Z + 12.2);
+        } else if (r.id === 'mine-minds') {
+          mid.set(CITY_X - 0.8, CITY_Y + 0.16, CITY_Z + 11.4);
+        } else if (r.id === 'rythuvani') {
+          mid.set(CITY_X + 15.8, CITY_Y + 0.16, CITY_Z + 5.6);
+        } else if (r.id === 'nomadcare') {
+          mid.set(CITY_X + 10.2, CITY_Y + 0.16, CITY_Z - 5.6);
         } else if (r.id === 'education-support') {
-          // Approach Saree Try-On cleanly from its east/front side without crossing behind the boutique
-          mid.set(CITY_X - 4.2, CITY_Y + 0.16, CITY_Z - 8.2);
+          mid.set(CITY_X - 4.8, CITY_Y + 0.16, CITY_Z - 6.8);
         }
         roadPts.push(mid);
       } else if (isCityExit) {

@@ -8,6 +8,7 @@ import {
   getSoftGlowTexture,
   getToonRamp,
 } from './dioramaArt';
+import { PROJECT_AREA_IDS } from './chapters';
 import {
   ISLAND_STATIONS,
   PROJECT_CITY_END_IDX,
@@ -266,20 +267,23 @@ export const ArchipelagoRoadAndRider = memo(function ArchipelagoRoadAndRider({
 
     g.position.set(tmpPos.x, tmpPos.y + 0.04, tmpPos.z);
 
-    // Keep bike slightly smaller when parked right beside the eye-level Saree Try-On boutique
-    const sareeStation = ISLAND_STATIONS.find((s) => s.id === 'saree-try-on');
-    let sareeBikeBlend = 0;
-    if (sareeStation) {
-      const d = Math.abs(u - sareeStation.roadU);
+    // Keep bike compact & parked (< 25% screen height) at ALL 5 Project City areas
+    let cityParkBlend = 0;
+    for (const areaId of PROJECT_AREA_IDS) {
+      const st = ISLAND_STATIONS.find((s) => s.id === areaId);
+      if (!st) continue;
+      const d = Math.abs(u - st.roadU);
       const span = 0.036;
       if (d < span) {
         const k = 1 - d / span;
-        sareeBikeBlend = k * k * (3 - 2 * k);
+        const b = k * k * (3 - 2 * k);
+        if (b > cityParkBlend) cityParkBlend = b;
       }
     }
     const baseScale = isMobile ? 0.72 : 1.02;
-    const parkScale = isMobile ? 0.50 : 0.62;
-    g.scale.setScalar(baseScale + (parkScale - baseScale) * sareeBikeBlend);
+    const parkScale = isMobile ? 0.48 : 0.60;
+    const currentBikeScale = baseScale + (parkScale - baseScale) * cityParkBlend;
+    g.scale.setScalar(currentBikeScale);
 
     // Track driving direction & smoothly turn around over 0.3s when reversing on scroll up
     if (Math.abs(deltaDist) > 0.0025) {
@@ -367,8 +371,7 @@ export const ArchipelagoRoadAndRider = memo(function ArchipelagoRoadAndRider({
       if (isModalOpen) {
         tagEl.style.opacity = '0';
       } else {
-        const currentScale = baseScale + (parkScale - baseScale) * sareeBikeBlend;
-        const tagHeight = (isMobile ? 1.55 : 1.95) * (currentScale / baseScale);
+        const tagHeight = (isMobile ? 1.55 : 1.95) * (currentBikeScale / baseScale);
         tmpProj.set(tmpPos.x, tmpPos.y + tagHeight, tmpPos.z);
         tmpProj.project(camera);
         const onScreen =
@@ -382,7 +385,7 @@ export const ArchipelagoRoadAndRider = memo(function ArchipelagoRoadAndRider({
           const sx = (tmpProj.x * 0.5 + 0.5) * size.width;
           const sy = (-tmpProj.y * 0.5 + 0.5) * size.height;
           const safeLeft = !isMobile && sx < 430;
-          const safeEdgeX = sx < 38 || sx > size.width - 38;
+          const safeEdgeX = sx < 44 || sx > size.width - 44;
           const safeTopBottom = sy < 72 || sy > size.height - 64;
           tagEl.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%)`;
           tagEl.style.opacity = safeLeft || safeEdgeX || safeTopBottom ? '0' : '1';

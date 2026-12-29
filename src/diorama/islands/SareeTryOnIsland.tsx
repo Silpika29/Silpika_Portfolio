@@ -322,8 +322,8 @@ export const SareeTryOnIsland = memo(function SareeTryOnIsland({
       </group>
 
       {/* ============ WARM BOUTIQUE LANTERNS & POTTED PLANTS ============ */}
-      {[-1.78, 1.78].map((lx, i) => (
-        <group key={i} position={[lx, 0.16, 2.02]}>
+      {[-3.25, 3.25].map((lx, i) => (
+        <group key={i} position={[lx, 0.16, 1.55]}>
           <mesh position={[0, 0.72, 0]} scale={[0.07, 1.44, 0.07]} geometry={cylGeo} material={mats.wood} />
           <mesh position={[0, 1.5, 0]} scale={[0.26, 0.3, 0.26]} geometry={sphereGeo} material={mats.lanternCore} />
           {!simplified && (

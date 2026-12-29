@@ -37,8 +37,8 @@ export const PROJECT_CITY_AREAS: CityAreaPlacement[] = [
     localPos: [-12.5, 0.12, 5.2],
     groundColor: '#523C2F',
     accentColor: PALETTE.sun,
-    signOffset: [-2.2, 0.05, 4.9],
-    parkOffset: [3.6, 0.06, 5.1],
+    signOffset: [-1.85, 0.05, 2.25],
+    parkOffset: [3.25, 0.06, 1.65],
   },
   {
     id: 'rythuvani',
@@ -46,8 +46,8 @@ export const PROJECT_CITY_AREAS: CityAreaPlacement[] = [
     localPos: [4.2, 0.12, 6.2],
     groundColor: '#3C6E4E',
     accentColor: PALETTE.teal,
-    signOffset: [-2.4, 0.05, 4.9],
-    parkOffset: [3.8, 0.06, 4.8],
+    signOffset: [-1.75, 0.05, 2.45],
+    parkOffset: [2.85, 0.06, 1.85],
   },
   {
     id: 'nomadcare',
@@ -55,8 +55,8 @@ export const PROJECT_CITY_AREAS: CityAreaPlacement[] = [
     localPos: [14.6, 0.12, -3.6],
     groundColor: '#3E5B63',
     accentColor: PALETTE.red,
-    signOffset: [-3.1, 0.05, 3.8],
-    parkOffset: [3.4, 0.06, 4.0],
+    signOffset: [-1.55, 0.05, 2.35],
+    parkOffset: [2.65, 0.06, 1.75],
   },
   {
     id: 'education-support',
@@ -64,8 +64,8 @@ export const PROJECT_CITY_AREAS: CityAreaPlacement[] = [
     localPos: [1.0, 0.12, -8.2],
     groundColor: '#69533E',
     accentColor: PALETTE.saffron,
-    signOffset: [-3.2, 0.05, 3.8],
-    parkOffset: [3.5, 0.06, 4.0],
+    signOffset: [-1.55, 0.05, 2.25],
+    parkOffset: [2.55, 0.06, 1.65],
   },
   {
     id: 'saree-try-on',
@@ -73,8 +73,8 @@ export const PROJECT_CITY_AREAS: CityAreaPlacement[] = [
     localPos: [-13.6, 0.12, -6.2],
     groundColor: '#6E4752',
     accentColor: PALETTE.sun,
-    signOffset: [-1.45, 0.05, 2.25],
-    parkOffset: [2.25, 0.06, 2.40],
+    signOffset: [-1.35, 0.05, 2.10],
+    parkOffset: [1.85, 0.06, 1.55],
   },
 ];
 
@@ -210,9 +210,15 @@ export const ProjectCityIsland = memo(function ProjectCityIsland({
       const rz = (0.72 + rand() * 0.22) * 14.0;
       const x = Math.cos(a) * rx;
       const z = Math.sin(a) * rz;
-      // Clear of gate entrance & all 5 areas
+      // Clear of gate entrance, all 5 areas, AND every area's straight-on front viewing corridor + left calm text zone
       if (Math.hypot(x + 21.5, z - 8.5) < 4.5) continue;
-      if (PROJECT_CITY_AREAS.some((ar) => Math.hypot(x - ar.localPos[0], z - ar.localPos[2]) < 6.4)) continue;
+      if (PROJECT_CITY_AREAS.some((ar) => {
+        if (Math.hypot(x - ar.localPos[0], z - ar.localPos[2]) < 7.2) return true;
+        // Keep the straight-on +Z sightline and left side completely free of blocking trees
+        if (Math.abs(x - ar.localPos[0]) < 6.2 && z > ar.localPos[2] - 2.0 && z < ar.localPos[2] + 11.5) return true;
+        if (x > ar.localPos[0] - 9.8 && x < ar.localPos[0] - 1.5 && z > ar.localPos[2] - 1.5 && z < ar.localPos[2] + 6.5) return true;
+        return false;
+      })) continue;
       list.push({
         x,
         z,
@@ -223,17 +229,17 @@ export const ProjectCityIsland = memo(function ProjectCityIsland({
     return list;
   }, [isMobile]);
 
-  // Warm street lamps lining Project City perimeter plazas
+  // Warm street lamps lining Project City outer rim (clear of every area's straight-on view)
   const lamps = useMemo<Array<[number, number]>>(() => {
     return [
-      [-20.5, 6.2],
-      [-17.8, 9.8],
-      [-6.8, 8.8],
-      [8.8, 9.4],
-      [18.8, 1.5],
-      [10.2, -9.8],
-      [-6.5, -10.8],
-      [-18.8, -1.8],
+      [-21.2, 6.2],
+      [-18.8, 11.2],
+      [-4.2, 12.6],
+      [11.8, 10.4],
+      [20.2, 2.2],
+      [10.2, -11.4],
+      [-6.5, -12.4],
+      [-20.8, -3.2],
     ];
   }, []);
 
@@ -287,11 +293,11 @@ export const ProjectCityIsland = memo(function ProjectCityIsland({
         const sx = area.localPos[0] + area.signOffset[0];
         const sy = area.localPos[1] + area.signOffset[1];
         const sz = area.localPos[2] + area.signOffset[2];
-        const isLowSign = area.id === 'saree-try-on';
-        const postH = isLowSign ? 0.44 : 1.44;
-        const boardY = isLowSign ? 0.34 : 1.42;
-        const boardW = isLowSign ? 1.55 : 2.35;
-        const boardH = isLowSign ? 0.40 : 0.62;
+        // Standardized low front-left signboard across ALL 5 Project City areas
+        const postH = 0.44;
+        const boardY = 0.34;
+        const boardW = 1.62;
+        const boardH = 0.40;
         dummy.position.set(sx, sy + postH * 0.5, sz);
         dummy.rotation.set(0, 0, 0);
         dummy.scale.set(0.08, postH, 0.08);
@@ -427,14 +433,10 @@ export const ProjectCityIsland = memo(function ProjectCityIsland({
         const heroActive = activeSubId === area.id;
         return (
           <group key={area.id} position={area.localPos} name={`city-area-${area.id}`}>
-            {/* Signboard label face with auto-fitted name */}
+            {/* Signboard label face with standardized low size & auto-fitted name */}
             <mesh
-              position={[
-                area.signOffset[0],
-                area.signOffset[1] + (area.id === 'saree-try-on' ? 0.34 : 1.42),
-                area.signOffset[2] + 0.048,
-              ]}
-              scale={area.id === 'saree-try-on' ? [1.45, 0.33, 1] : [2.22, 0.52, 1]}
+              position={[area.signOffset[0], area.signOffset[1] + 0.34, area.signOffset[2] + 0.048]}
+              scale={[1.52, 0.33, 1]}
               geometry={planeGeo}
             >
               <meshBasicMaterial map={areaSignTextures[idx]} color={isCurrent ? '#FFFFFF' : '#8A8078'} />

@@ -199,14 +199,14 @@ export const NomadCareIsland = memo(function NomadCareIsland({
     if (simplified) return;
     const t = state.clock.elapsedTime;
 
-    // Circling miniature airplane overhead with gentle bank angle
+    // Circling miniature airplane overhead with gentle bank angle (kept inside eye-level frame)
     if (planeGroupRef.current) {
       const a = t * 0.52;
-      const rx = 3.85;
-      const rz = 2.65;
+      const rx = 2.95;
+      const rz = 1.85;
       const x = Math.cos(a) * rx;
       const z = Math.sin(a) * rz;
-      const y = 4.45 + Math.sin(a * 2) * 0.18;
+      const y = 3.38 + Math.sin(a * 2) * 0.14;
       planeGroupRef.current.position.set(x, y, z);
       // Tangent heading & gentle inward banking roll
       const vx = -Math.sin(a) * rx;
@@ -362,7 +362,7 @@ export const NomadCareIsland = memo(function NomadCareIsland({
 
       {/* ============ CIRCLING AIRPLANE OVERHEAD ============ */}
       {!simplified && (
-        <group ref={planeGroupRef} position={[3.85, 4.45, 0]} name="nomad-airplane">
+        <group ref={planeGroupRef} position={[2.25, 3.38, 0.25]} name="nomad-airplane">
           {/* Fuselage */}
           <mesh rotation={[Math.PI / 2, 0, 0]} scale={[0.3, 1.65, 0.3]} geometry={cylGeo} material={mats.planeBody} />
           <mesh position={[0, 0, 0.92]} scale={[0.24, 0.24, 0.36]} geometry={sphereGeo} material={mats.planeAccent} />

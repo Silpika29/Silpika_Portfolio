@@ -11,6 +11,9 @@ import { PROJECT_AREA_IDS } from './chapters';
 import {
   CAMERA_LOOK_CURVE,
   ISLAND_STATIONS,
+  PROJECT_AREA_MOBILE_FRAMING,
+  SHARED_AREA_FOV_DESKTOP,
+  SHARED_AREA_FOV_MOBILE_BASE,
   evaluateCameraAtRoadU,
   rideCurve,
   sampleRideStateFromRoadU,
@@ -225,29 +228,44 @@ function SceneRig({
     camera.position.copy(targetPos);
     camera.lookAt(targetLook);
 
-    // On portrait phones at Saree Try-On, widen vertical FOV & shift frustum downward
-    // so the entire boutique + bike fits in the top 55% at true ~6° eye-level pitch
-    // without backing behind Mine Minds mountain. Smoothly blends back to 0 on neighbours.
+    // On portrait phones across ALL 5 Project City areas, smoothly blend FOV & vertical
+    // frustum shift so every area sits cleanly in the top 55% at eye-level ~6° pitch
+    // without backing behind any neighbouring area. Resets smoothly outside Project City.
     if (camera instanceof THREE.PerspectiveCamera) {
-      const sareeStation = ISLAND_STATIONS.find((s) => s.id === 'saree-try-on');
-      let sareeBlend = 0;
-      if (isPortrait && sareeStation) {
-        const d = Math.abs(u - sareeStation.roadU);
-        const span = 0.042;
-        if (d < span) {
-          const k = 1 - d / span;
-          sareeBlend = k * k * (3 - 2 * k);
+      let targetFov = isPortrait ? SHARED_AREA_FOV_MOBILE_BASE : SHARED_AREA_FOV_DESKTOP;
+      let viewOffsetFrac = 0;
+      if (isPortrait) {
+        let maxBlend = 0;
+        let weightedFov = SHARED_AREA_FOV_MOBILE_BASE;
+        let weightedShift = 0;
+        for (const areaId of PROJECT_AREA_IDS) {
+          const st = ISLAND_STATIONS.find((s) => s.id === areaId);
+          if (!st) continue;
+          const framing = PROJECT_AREA_MOBILE_FRAMING[areaId as keyof typeof PROJECT_AREA_MOBILE_FRAMING];
+          if (!framing) continue;
+          const d = Math.abs(u - st.roadU);
+          const span = 0.042;
+          if (d < span) {
+            const k = 1 - d / span;
+            const blend = k * k * (3 - 2 * k);
+            if (blend > maxBlend) {
+              maxBlend = blend;
+              weightedFov = SHARED_AREA_FOV_MOBILE_BASE + (framing.fov - SHARED_AREA_FOV_MOBILE_BASE) * blend;
+              weightedShift = framing.viewOffsetFrac * blend;
+            }
+          }
         }
+        targetFov = weightedFov;
+        viewOffsetFrac = weightedShift;
       }
-      const targetFov = isPortrait ? 52 + 28 * sareeBlend : 44;
       if (Math.abs(camera.fov - targetFov) > 0.05) {
         camera.fov = targetFov;
         camera.updateProjectionMatrix();
       }
-      if (isPortrait && sareeBlend > 0.002) {
+      if (isPortrait && viewOffsetFrac > 0.002) {
         const w = size.width;
         const h = size.height;
-        camera.setViewOffset(w, h, 0, Math.round(h * 0.21 * sareeBlend), w, h);
+        camera.setViewOffset(w, h, 0, Math.round(h * viewOffsetFrac), w, h);
       } else if (camera.view && camera.view.enabled) {
         camera.clearViewOffset();
       }

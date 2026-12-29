@@ -226,7 +226,7 @@ export const RythuVaniIsland = memo(function RythuVaniIsland({
       </group>
 
       {/* ============ FARMER ON A CHARPAI HOLDING A PHONE + SOUND WAVES ============ */}
-      <group position={[0.75, 0.08, 2.15]} rotation={[0, -0.22, 0]} name="farmer-charpai">
+      <group position={[0.25, 0.08, 2.38]} scale={1.18} rotation={[0, 0, 0]} name="farmer-charpai">
         {!simplified && (
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]} scale={[2.4, 1.8, 1]} geometry={planeGeo} material={mats.glow} />
         )}
@@ -287,7 +287,7 @@ export const RythuVaniIsland = memo(function RythuVaniIsland({
 
       {/* ============ BOREWELL + HAND-PUMP ============ */}
       {!simplified && (
-        <group position={[-0.35, 0.08, 1.25]} name="borewell">
+        <group position={[-0.65, 0.08, 0.55]} name="borewell">
           <mesh position={[0, 0.1, 0]} scale={[0.95, 0.2, 0.95]} geometry={cylGeo} material={mats.officeWall} />
           <mesh position={[0, 0.5, 0]} scale={[0.14, 0.78, 0.14]} geometry={cylGeo} material={mats.metal} />
           <mesh position={[0.18, 0.62, 0]} rotation={[0, 0, -0.5]} scale={[0.06, 0.48, 0.06]} geometry={cylGeo} material={mats.metal} />
@@ -297,7 +297,7 @@ export const RythuVaniIsland = memo(function RythuVaniIsland({
 
       {/* ============ BULLOCK CART ============ */}
       {!simplified && (
-        <group position={[2.85, 0.08, 2.05]} rotation={[0, 0.45, 0]} name="bullock-cart">
+        <group position={[2.85, 0.08, 0.85]} rotation={[0, 0.35, 0]} name="bullock-cart">
           <mesh position={[0, 0.48, 0]} scale={[1.5, 0.2, 0.98]} geometry={boxGeo} material={mats.wood} />
           <mesh position={[-0.25, 0.72, 0]} scale={[0.58, 0.36, 0.66]} geometry={sphereGeo} material={mats.sack} />
           <mesh position={[0.25, 0.68, 0.04]} scale={[0.5, 0.32, 0.6]} geometry={sphereGeo} material={mats.sack} />
