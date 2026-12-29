@@ -251,8 +251,12 @@ export function ChapterHud({
               ))}
             </div>
 
-            {/* Play button hidden cleanly until the game for that area is built */}
-            <div className="flex flex-wrap items-center gap-2 pt-1">
+            {/* Play button hidden cleanly until the game for that area is built — buttons arrive last! */}
+            <div
+              data-arrival-buttons
+              style={{ opacity: 'var(--arrival-buttons, 1)' }}
+              className="flex flex-wrap items-center gap-2 pt-1"
+            >
               {hasGame && (
                 <button
                   type="button"
@@ -359,7 +363,11 @@ export function ChapterHud({
               </p>
             )}
 
-            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+            <div
+              data-arrival-buttons
+              style={{ opacity: 'var(--arrival-buttons, 1)' }}
+              className="flex flex-wrap items-center gap-2.5 pt-1"
+            >
               {isAbout && (
                 <>
                   <button

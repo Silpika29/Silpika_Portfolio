@@ -16,6 +16,7 @@ import {
   PROJECT_AREA_MOBILE_FRAMING,
   SHARED_AREA_FOV_DESKTOP,
   SHARED_AREA_FOV_MOBILE_BASE,
+  computeIslandArrival,
   evaluateCameraAtRoadU,
   rideCurve,
   sampleRideStateFromRoadU,
@@ -44,6 +45,10 @@ interface DioramaDebugInfo {
   roadU: number;
   splineU: number;
   panelAlpha: number;
+  arrival: number;
+  lampFactor: number;
+  riseFactor: number;
+  buttonsFactor: number;
   cameraPos: [number, number, number];
   cameraLook: [number, number, number];
 }
@@ -135,6 +140,40 @@ interface SceneRigProps {
   isModalOpen: boolean;
 }
 
+/**
+ * Shared zero-re-render arrival animation wrapper used by EVERY island.
+ * While riding: island sits slightly lower as a dim silhouette.
+ * Within reach: model rises gently into place (riseFactor) tied strictly to rideCurve.
+ */
+function ArrivalIslandGroup({
+  stationIndex,
+  scrollStateRef,
+  keepGroundFlush = false,
+  children,
+}: {
+  stationIndex: number;
+  scrollStateRef: React.MutableRefObject<ScrollStateRef>;
+  keepGroundFlush?: boolean;
+  children: React.ReactNode;
+}) {
+  const groupRef = useRef<THREE.Group>(null);
+  useFrame(() => {
+    const g = groupRef.current;
+    if (!g) return;
+    if (keepGroundFlush) {
+      g.position.y = 0;
+      g.scale.setScalar(1);
+      return;
+    }
+    const state = computeIslandArrival(scrollStateRef.current.smoothedRoadU, stationIndex);
+    // Gentle vertical rise into resting position (-0.55 -> 0) and subtle scale settle
+    g.position.y = -(1 - state.riseFactor) * 0.55;
+    const s = 0.96 + state.riseFactor * 0.04;
+    g.scale.setScalar(s);
+  });
+  return <group ref={groupRef}>{children}</group>;
+}
+
 function SceneRig({
   scrollStateRef,
   bikeTagRef,
@@ -154,6 +193,9 @@ function SceneRig({
   const prevChapterRef = useRef<DioramaChapterId>('home');
   const prevJourneyStopRef = useRef(0);
   const journeyProgressRef = useRef(0);
+  const hemiLightRef = useRef<THREE.HemisphereLight>(null);
+  const keyLightRef = useRef<THREE.DirectionalLight>(null);
+  const rimLightRef = useRef<THREE.DirectionalLight>(null);
   const fpsAccum = useRef({ frames: 0, time: 0, fps: 60 });
 
   // Gentle mouse parallax (max 3 degrees) on desktop
@@ -285,13 +327,23 @@ function SceneRig({
       }
     }
 
-    // Continuous progress-tied panel fade (zero React re-renders per frame!)
+    // Unified staggered arrival reveal (zero React re-renders per frame!):
+    //   1. Lamps & ambient warm up first (lampFactor)
+    //   2. Model rises smoothly into resting height (riseFactor in ArrivalIslandGroup)
+    //   3. Panel text fades & slides in (panelFactor)
+    //   4. Action buttons appear last (buttonsFactor)
+    const ar = rideState.arrival;
+    if (hemiLightRef.current) hemiLightRef.current.intensity = 0.55 + ar.lampFactor * 0.9;
+    if (keyLightRef.current) keyLightRef.current.intensity = 0.42 + ar.lampFactor * 1.33;
+    if (rimLightRef.current) rimLightRef.current.intensity = 0.45 + ar.lampFactor * 0.5;
+
     const panelEl = panelWrapRef.current;
     if (panelEl) {
-      const alpha = rideState.panelAlpha;
-      panelEl.style.opacity = alpha.toFixed(3);
-      panelEl.style.transform = `translate3d(0, ${((1 - alpha) * 14).toFixed(1)}px, 0)`;
-      panelEl.dataset.clickable = alpha > 0.25 ? 'true' : 'false';
+      panelEl.style.opacity = ar.panelFactor.toFixed(3);
+      panelEl.style.transform = `translate3d(0, ${((1 - ar.panelFactor) * 18).toFixed(1)}px, 0)`;
+      panelEl.style.setProperty('--arrival-buttons', ar.buttonsFactor.toFixed(3));
+      panelEl.dataset.clickable = ar.buttonsFactor > 0.2 ? 'true' : 'false';
+      panelEl.dataset.arrival = ar.arrival.toFixed(2);
     }
 
     // Track local scroll progress inside Journey's calm reading zone so camera stays
@@ -341,6 +393,10 @@ function SceneRig({
       roadU: Number(u.toFixed(5)),
       splineU: Number(u.toFixed(5)),
       panelAlpha: Number(rideState.panelAlpha.toFixed(3)),
+      arrival: Number(ar.arrival.toFixed(3)),
+      lampFactor: Number(ar.lampFactor.toFixed(3)),
+      riseFactor: Number(ar.riseFactor.toFixed(3)),
+      buttonsFactor: Number(ar.buttonsFactor.toFixed(3)),
       cameraPos: [
         Number(camera.position.x.toFixed(2)),
         Number(camera.position.y.toFixed(2)),
@@ -359,10 +415,10 @@ function SceneRig({
       <color attach="background" args={['#15110F']} />
       <fog attach="fog" args={['#15110F', 58, 135]} />
 
-      {/* Warm night miniature lighting */}
-      <hemisphereLight args={['#EFE6D2', '#443228', 1.45]} />
-      <directionalLight position={[18, 28, 22]} intensity={1.75} color="#FFE09A" />
-      <directionalLight position={[-14, 14, -18]} intensity={0.95} color="#5BB0A6" />
+      {/* Warm night miniature lighting — dims to silhouette while riding, lights up on arrival */}
+      <hemisphereLight ref={hemiLightRef} args={['#EFE6D2', '#443228', 1.45]} />
+      <directionalLight ref={keyLightRef} position={[18, 28, 22]} intensity={1.75} color="#FFE09A" />
+      <directionalLight ref={rimLightRef} position={[-14, 14, -18]} intensity={0.95} color="#5BB0A6" />
 
       <InstancedStarfield isMobile={isMobile} />
       <ArchipelagoRoadAndRider
@@ -373,63 +429,44 @@ function SceneRig({
       />
       {!isCityActive && <SplinePathGuide />}
 
-      {/* Project City — ONE giant island holding all 5 project areas */}
+      {/* Project City — ONE giant island holding all 5 project areas, sharing the arrival signal */}
       {isCityActive && (
-        <ProjectCityIsland
-          position={PROJECT_CITY_CENTER}
-          activeSubId={activeSubId}
-          isMobile={isMobile}
-        />
+        <ArrivalIslandGroup
+          stationIndex={activeIndex}
+          scrollStateRef={scrollStateRef}
+          keepGroundFlush={activeSubId !== null}
+        >
+          <ProjectCityIsland
+            position={PROJECT_CITY_CENTER}
+            activeSubId={activeSubId}
+            isMobile={isMobile}
+          />
+        </ArrivalIslandGroup>
       )}
 
-      {/* Only mount active chapter + immediate neighbours */}
+      {/* Only mount active chapter + immediate neighbours, wrapped in unified ArrivalIslandGroup */}
       {mountedStations.map((st) => {
-        if (st.id === 'home') {
-          return (
-            <HomeIsland
-              key={st.id}
-              position={st.center}
-              isActive={st.index === activeIndex}
-              isMobile={isMobile}
-            />
-          );
-        }
-        if (st.id === 'narl') {
-          return (
-            <NarlIsland
-              key={st.id}
-              position={st.center}
-              isMobile={isMobile}
-            />
-          );
-        }
-        if (st.id === 'about') {
-          return (
-            <AboutDeskIsland
-              key={st.id}
-              position={st.center}
-              isMobile={isMobile}
-            />
-          );
-        }
-        if (st.id === 'journey') {
-          return (
+        const inner =
+          st.id === 'home' ? (
+            <HomeIsland position={st.center} isActive={st.index === activeIndex} isMobile={isMobile} />
+          ) : st.id === 'narl' ? (
+            <NarlIsland position={st.center} isMobile={isMobile} />
+          ) : st.id === 'about' ? (
+            <AboutDeskIsland position={st.center} isMobile={isMobile} />
+          ) : st.id === 'journey' ? (
             <JourneyHillIsland
-              key={st.id}
               position={st.center}
               isMobile={isMobile}
               activeStop={activeJourneyStop}
               journeyProgressRef={journeyProgressRef}
             />
+          ) : (
+            <GreyBlockIsland id={st.id} position={st.center} isActive={st.index === activeIndex} />
           );
-        }
         return (
-          <GreyBlockIsland
-            key={st.id}
-            id={st.id}
-            position={st.center}
-            isActive={st.index === activeIndex}
-          />
+          <ArrivalIslandGroup key={st.id} stationIndex={st.index} scrollStateRef={scrollStateRef}>
+            {inner}
+          </ArrivalIslandGroup>
         );
       })}
     </>

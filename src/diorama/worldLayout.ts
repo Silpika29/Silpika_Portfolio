@@ -680,16 +680,65 @@ export function evaluateCameraAtRoadU(
   }
 }
 
+export interface IslandArrivalState {
+  /** Unified arrival progress ∈ [0, 1] from rideCurve: 0 = far away riding, 1 = fully arrived */
+  arrival: number;
+  /** 0..1: island lamps light first (0.00 -> 0.35) */
+  lampFactor: number;
+  /** 0..1: model rises smoothly into place (0.05 -> 0.55) */
+  riseFactor: number;
+  /** 0..1: panel text fades & slides in (0.35 -> 0.85) */
+  panelFactor: number;
+  /** 0..1: buttons arrive last (0.65 -> 1.00) */
+  buttonsFactor: number;
+}
+
+function smoothstepRange(x: number, edge0: number, edge1: number): number {
+  const t = Math.max(0, Math.min(1, (x - edge0) / Math.max(1e-5, edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
+/**
+ * ONE single arrival signal per island derived from rideCurve (via roadU).
+ * Shared by every island, lighting rig, HUD panel, and button stagger.
+ * Reverses smoothly on scroll up and never blocks scrolling.
+ */
+export function computeIslandArrival(roadU: number, stationIndex: number): IslandArrivalState {
+  const idx = Math.max(0, Math.min(ISLAND_STATIONS.length - 1, stationIndex));
+  const u = Math.max(0, Math.min(1, roadU));
+  const st = ISLAND_STATIONS[idx];
+  const prevDist = idx > 0 ? Math.abs(st.roadU - ISLAND_STATIONS[idx - 1].roadU) : 0.12;
+  const nextDist = idx < ISLAND_STATIONS.length - 1 ? Math.abs(ISLAND_STATIONS[idx + 1].roadU - st.roadU) : 0.12;
+  const span = Math.min(prevDist, nextDist);
+
+  // Journey keeps a slightly wider reading zone so all 5 hill stops stay fully revealed
+  const arrivedDist = st.id === 'journey' ? span * 0.38 : span * 0.22;
+  const farDist = st.id === 'journey' ? span * 0.56 : span * 0.45;
+  const d = Math.abs(u - st.roadU);
+
+  const arrival = d <= arrivedDist ? 1 : d >= farDist ? 0 : 1 - smoothstepRange(d, arrivedDist, farDist);
+
+  return {
+    arrival,
+    lampFactor: smoothstepRange(arrival, 0.0, 0.35),
+    riseFactor: smoothstepRange(arrival, 0.05, 0.55),
+    panelFactor: smoothstepRange(arrival, 0.35, 0.85),
+    buttonsFactor: smoothstepRange(arrival, 0.65, 1.0),
+  };
+}
+
 export interface RideState {
   roadU: number;
   activeIndex: number;
   activeId: DioramaChapterId;
-  /** Continuous panel visibility ∈ [0, 1] — 1 across the island's slow zone, fades out leaving */
+  /** Continuous panel visibility ∈ [0, 1] — derived directly from computeIslandArrival */
   panelAlpha: number;
+  /** Full staggered arrival reveal factors shared across 3D scene & HTML overlay */
+  arrival: IslandArrivalState;
 }
 
 /**
- * Finds the nearest island stop & smooth panel fade alpha for any roadU.
+ * Finds the nearest island stop & unified arrival reveal state for any roadU.
  */
 export function sampleRideStateFromRoadU(roadU: number): RideState {
   const u = Math.max(0, Math.min(1, roadU));
@@ -703,26 +752,13 @@ export function sampleRideStateFromRoadU(roadU: number): RideState {
     }
   }
 
-  // Determine spacing to nearest neighbour so every panel stays 100% opaque
-  // across the entire slow zone around its island and fades smoothly between islands.
-  const prevDist = bestIdx > 0 ? Math.abs(ISLAND_STATIONS[bestIdx].roadU - ISLAND_STATIONS[bestIdx - 1].roadU) : 0.12;
-  const nextDist = bestIdx < ISLAND_STATIONS.length - 1 ? Math.abs(ISLAND_STATIONS[bestIdx + 1].roadU - ISLAND_STATIONS[bestIdx].roadU) : 0.12;
-  const span = Math.min(prevDist, nextDist);
-
-  // Full opacity across the slow zone around each island; fades smoothly to 0 across mid-bridge
-  const fullZone = span * 0.24;
-  const fadeEnd = span * 0.44;
-  let panelAlpha = 1;
-  if (bestDist > fullZone) {
-    const t = Math.min(1, (bestDist - fullZone) / Math.max(1e-5, fadeEnd - fullZone));
-    panelAlpha = 1 - t * t * (3 - 2 * t);
-  }
-
+  const arrival = computeIslandArrival(u, bestIdx);
   return {
     roadU: u,
     activeIndex: bestIdx,
     activeId: ISLAND_STATIONS[bestIdx].id,
-    panelAlpha,
+    panelAlpha: arrival.panelFactor,
+    arrival,
   };
 }
 
