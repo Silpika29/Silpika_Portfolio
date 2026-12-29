@@ -30,6 +30,8 @@ interface ChapterHudProps {
   onOpenNomadCaseStudy: () => void;
   onOpenEduGame: () => void;
   onOpenEduCaseStudy: () => void;
+  onOpenSareeGame: () => void;
+  onOpenSareeCaseStudy: () => void;
 }
 
 const AREA_DOTS: Array<{ id: DioramaChapterId; label: string }> = [
@@ -62,6 +64,8 @@ export function ChapterHud({
   onOpenNomadCaseStudy,
   onOpenEduGame,
   onOpenEduCaseStudy,
+  onOpenSareeGame,
+  onOpenSareeCaseStudy,
 }: ChapterHudProps) {
   const isProjectsOverview = chapter.id === 'projects';
   const isProjectArea = PROJECT_AREA_IDS.includes(chapter.id);
@@ -76,12 +80,14 @@ export function ChapterHud({
     chapter.id === 'mine-minds' ||
     chapter.id === 'rythuvani' ||
     chapter.id === 'nomadcare' ||
-    chapter.id === 'education-support';
+    chapter.id === 'education-support' ||
+    chapter.id === 'saree-try-on';
   const hasCaseStudy =
     chapter.id === 'mine-minds' ||
     chapter.id === 'rythuvani' ||
     chapter.id === 'nomadcare' ||
-    chapter.id === 'education-support';
+    chapter.id === 'education-support' ||
+    chapter.id === 'saree-try-on';
 
   return (
     <div
@@ -135,6 +141,7 @@ export function ChapterHud({
                   data-rythu-play-btn={chapter.id === 'rythuvani' ? '' : undefined}
                   data-nomad-play-btn={chapter.id === 'nomadcare' ? '' : undefined}
                   data-edu-play-btn={chapter.id === 'education-support' ? '' : undefined}
+                  data-saree-play-btn={chapter.id === 'saree-try-on' ? '' : undefined}
                   onClick={
                     chapter.id === 'mine-minds'
                       ? onOpenMineGame
@@ -142,7 +149,9 @@ export function ChapterHud({
                         ? onOpenRythuGame
                         : chapter.id === 'nomadcare'
                           ? onOpenNomadGame
-                          : onOpenEduGame
+                          : chapter.id === 'education-support'
+                            ? onOpenEduGame
+                            : onOpenSareeGame
                   }
                   className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-primary min-h-[50px] sm:min-h-[58px] px-5 sm:px-6 text-[15px]`}
                 >
@@ -157,6 +166,7 @@ export function ChapterHud({
                   data-rythu-case-study-btn={chapter.id === 'rythuvani' ? '' : undefined}
                   data-nomad-case-study-btn={chapter.id === 'nomadcare' ? '' : undefined}
                   data-edu-case-study-btn={chapter.id === 'education-support' ? '' : undefined}
+                  data-saree-case-study-btn={chapter.id === 'saree-try-on' ? '' : undefined}
                   onClick={
                     chapter.id === 'mine-minds'
                       ? onOpenMineCaseStudy
@@ -164,7 +174,9 @@ export function ChapterHud({
                         ? onOpenRythuCaseStudy
                         : chapter.id === 'nomadcare'
                           ? onOpenNomadCaseStudy
-                          : onOpenEduCaseStudy
+                          : chapter.id === 'education-support'
+                            ? onOpenEduCaseStudy
+                            : onOpenSareeCaseStudy
                   }
                   className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-secondary min-h-[50px] sm:min-h-[58px] px-4 sm:px-5 text-[14px]`}
                   style={{ backgroundColor: 'rgba(21, 17, 15, 0.9)' }}
@@ -265,7 +277,8 @@ export function ChapterHud({
                   dot.id === 'mine-minds' ||
                   dot.id === 'rythuvani' ||
                   dot.id === 'nomadcare' ||
-                  dot.id === 'education-support';
+                  dot.id === 'education-support' ||
+                  dot.id === 'saree-try-on';
                 const stars = isScored ? cityScore[dot.id as ScoredProjectId] : 0;
                 return (
                   <button

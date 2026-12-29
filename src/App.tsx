@@ -10,6 +10,7 @@ import {
   type CityScoreState,
   type ScoredProjectId,
   clearCityScore,
+  getTotalCityStars,
   loadCityScore,
   saveCityScore,
 } from './diorama/cityScore';
@@ -23,6 +24,8 @@ import { NomadCareCaseStudyModal } from './diorama/NomadCareCaseStudyModal';
 import { NomadCareGameModal } from './diorama/NomadCareGameModal';
 import { RythuVaniCaseStudyModal } from './diorama/RythuVaniCaseStudyModal';
 import { RythuVaniGameModal } from './diorama/RythuVaniGameModal';
+import { SareeTryOnCaseStudyModal } from './diorama/SareeTryOnCaseStudyModal';
+import { SareeTryOnGameModal } from './diorama/SareeTryOnGameModal';
 import {
   DIORAMA_CHAPTERS,
   type DioramaChapter,
@@ -69,7 +72,10 @@ export function App() {
   const [nomadCaseStudyOpen, setNomadCaseStudyOpen] = useState(false);
   const [eduGameOpen, setEduGameOpen] = useState(false);
   const [eduCaseStudyOpen, setEduCaseStudyOpen] = useState(false);
+  const [sareeGameOpen, setSareeGameOpen] = useState(false);
+  const [sareeCaseStudyOpen, setSareeCaseStudyOpen] = useState(false);
   const [cityScore, setCityScore] = useState<CityScoreState>(() => loadCityScore());
+  const lastFocusedElRef = useRef<HTMLElement | null>(null);
 
   const [soundChoice, setSoundChoice] = useState<'pending' | 'sound' | 'silent'>(() =>
     prefersReducedMotion ? 'silent' : 'pending',
@@ -103,6 +109,8 @@ export function App() {
     nomadCaseStudyOpen ||
     eduGameOpen ||
     eduCaseStudyOpen ||
+    sareeGameOpen ||
+    sareeCaseStudyOpen ||
     Boolean(readMoreChapter);
 
   // Procedural intro audio engine (preserved from redesign)
@@ -143,6 +151,23 @@ export function App() {
   const handleCloseRythuGame = useCallback(() => setRythuGameOpen(false), []);
   const handleCloseNomadGame = useCallback(() => setNomadGameOpen(false), []);
   const handleCloseEduGame = useCallback(() => setEduGameOpen(false), []);
+  const handleCloseSareeGame = useCallback(() => setSareeGameOpen(false), []);
+  const handleCloseSareeCase = useCallback(() => setSareeCaseStudyOpen(false), []);
+
+  // Save & restore trigger focus across modal open/close for keyboard accessibility
+  useEffect(() => {
+    if (anyModalOpen && !lastFocusedElRef.current) {
+      if (document.activeElement instanceof HTMLElement) {
+        lastFocusedElRef.current = document.activeElement;
+      }
+    } else if (!anyModalOpen && lastFocusedElRef.current) {
+      const target = lastFocusedElRef.current;
+      lastFocusedElRef.current = null;
+      window.setTimeout(() => {
+        if (target.isConnected) target.focus({ preventScroll: true });
+      }, 30);
+    }
+  }, [anyModalOpen]);
 
   const handleRecordCityStars = useCallback((id: ScoredProjectId, stars: number) => {
     setCityScore((prev) => {
@@ -167,6 +192,10 @@ export function App() {
   );
   const handleRecordEduStars = useCallback(
     (stars: number) => handleRecordCityStars('education-support', stars),
+    [handleRecordCityStars],
+  );
+  const handleRecordSareeStars = useCallback(
+    (stars: number) => handleRecordCityStars('saree-try-on', stars),
     [handleRecordCityStars],
   );
 
@@ -282,11 +311,13 @@ export function App() {
       else if (rythuGameOpen) setRythuGameOpen(false);
       else if (nomadGameOpen) setNomadGameOpen(false);
       else if (eduGameOpen) setEduGameOpen(false);
+      else if (sareeGameOpen) setSareeGameOpen(false);
       else if (narlModalOpen) setNarlModalOpen(false);
       else if (mineCaseStudyOpen) setMineCaseStudyOpen(false);
       else if (rythuCaseStudyOpen) setRythuCaseStudyOpen(false);
       else if (nomadCaseStudyOpen) setNomadCaseStudyOpen(false);
       else if (eduCaseStudyOpen) setEduCaseStudyOpen(false);
+      else if (sareeCaseStudyOpen) setSareeCaseStudyOpen(false);
       else if (readMoreChapter) setReadMoreChapter(null);
     };
     window.addEventListener('keydown', onGlobalEscape, true);
@@ -303,6 +334,8 @@ export function App() {
     readMoreChapter,
     rythuCaseStudyOpen,
     rythuGameOpen,
+    sareeCaseStudyOpen,
+    sareeGameOpen,
   ]);
 
   const handleSkipIntro = useCallback(() => {
@@ -356,6 +389,11 @@ export function App() {
   const handleNextFromEdu = useCallback(() => {
     setEduGameOpen(false);
     window.setTimeout(() => handleJumpToChapter('saree-try-on'), 60);
+  }, [handleJumpToChapter]);
+
+  const handleNextFromSaree = useCallback(() => {
+    setSareeGameOpen(false);
+    window.setTimeout(() => handleJumpToChapter('about'), 60);
   }, [handleJumpToChapter]);
 
   const handleToggleQuickView = useCallback(() => {
@@ -462,6 +500,8 @@ export function App() {
             onOpenNomadCaseStudy={() => setNomadCaseStudyOpen(true)}
             onOpenEduGame={() => setEduGameOpen(true)}
             onOpenEduCaseStudy={() => setEduCaseStudyOpen(true)}
+            onOpenSareeGame={() => setSareeGameOpen(true)}
+            onOpenSareeCaseStudy={() => setSareeCaseStudyOpen(true)}
           />
 
           {/* Chapters 1–9 scroll track driving the damped CatmullRom camera spline */}
@@ -562,6 +602,26 @@ export function App() {
             onPlay={() => {
               setEduCaseStudyOpen(false);
               setEduGameOpen(true);
+            }}
+          />
+
+          {/* Saree Try-On Drape Studio game (demo illustration, drag/tap/1-5) */}
+          <SareeTryOnGameModal
+            open={sareeGameOpen}
+            onClose={handleCloseSareeGame}
+            bestStars={cityScore['saree-try-on']}
+            totalCityStars={getTotalCityStars(cityScore)}
+            onRecordStars={handleRecordSareeStars}
+            onNextProject={handleNextFromSaree}
+          />
+
+          {/* Saree Try-On full-screen case study panel */}
+          <SareeTryOnCaseStudyModal
+            open={sareeCaseStudyOpen}
+            onClose={handleCloseSareeCase}
+            onPlay={() => {
+              setSareeCaseStudyOpen(false);
+              setSareeGameOpen(true);
             }}
           />
         </>
