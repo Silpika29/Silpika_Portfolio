@@ -202,11 +202,11 @@ const RAW_LAYOUT: Array<{
   {
     id: 'ba',
     center: [48, 0.8, -14],
-    roadOffset: [0, 0.14, 4.3],
-    camOffset: [0.6, 4.8, 15.0],
-    lookOffset: [-0.6, 1.0, 0],
-    mobileCamOffset: [0, 8.8, 28.0],
-    mobileLookOffset: [0, -1.6, 0],
+    roadOffset: [3.2, 0.14, 3.0],
+    camOffset: [-2.65, 3.45, 15.2],
+    lookOffset: [-2.65, 1.82, -0.2],
+    mobileCamOffset: [0, 3.65, 15.8],
+    mobileLookOffset: [0, 1.82, -0.2],
   },
   // ==== PROJECT CITY OVERVIEW: bike enters west "PROJECTS" gate; ~1.5-1.6× larger overview framing ====
   {

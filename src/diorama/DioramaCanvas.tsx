@@ -5,6 +5,7 @@ import type { DioramaChapterId } from './chapters';
 import { ArchipelagoRoadAndRider } from './ArchipelagoRoadAndRider';
 import { GreyBlockIsland } from './GreyBlockIsland';
 import { AboutDeskIsland } from './islands/AboutDeskIsland';
+import { BritishAirwaysIsland } from './islands/BritishAirwaysIsland';
 import { HomeIsland } from './islands/HomeIsland';
 import { JourneyHillIsland } from './islands/JourneyHillIsland';
 import { NarlIsland } from './islands/NarlIsland';
@@ -293,6 +294,7 @@ function SceneRig({
             id: areaId,
             ...PROJECT_AREA_MOBILE_FRAMING[areaId as keyof typeof PROJECT_AREA_MOBILE_FRAMING],
           })),
+          { id: 'ba', fov: 76, viewOffsetFrac: 0.22 },
           { id: 'about', fov: 74, viewOffsetFrac: 0.22 },
           { id: 'journey', fov: 76, viewOffsetFrac: 0.22 },
         ];
@@ -451,6 +453,8 @@ function SceneRig({
             <HomeIsland position={st.center} isActive={st.index === activeIndex} isMobile={isMobile} />
           ) : st.id === 'narl' ? (
             <NarlIsland position={st.center} isMobile={isMobile} />
+          ) : st.id === 'ba' ? (
+            <BritishAirwaysIsland position={st.center} isMobile={isMobile} />
           ) : st.id === 'about' ? (
             <AboutDeskIsland position={st.center} isMobile={isMobile} />
           ) : st.id === 'journey' ? (

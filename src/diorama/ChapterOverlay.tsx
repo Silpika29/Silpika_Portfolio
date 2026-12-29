@@ -22,6 +22,7 @@ interface ChapterHudProps {
   onJumpToChapter: (id: DioramaChapterId) => void;
   onOpenReadMore: (chapter: DioramaChapter) => void;
   onOpenNarlActivity: () => void;
+  onOpenBaActivity: () => void;
   onOpenMineGame: () => void;
   onOpenMineCaseStudy: () => void;
   onOpenRythuGame: () => void;
@@ -93,6 +94,7 @@ export function ChapterHud({
   onJumpToChapter,
   onOpenReadMore,
   onOpenNarlActivity,
+  onOpenBaActivity,
   onOpenMineGame,
   onOpenMineCaseStudy,
   onOpenRythuGame,
@@ -111,6 +113,7 @@ export function ChapterHud({
   const isProjectArea = PROJECT_AREA_IDS.includes(chapter.id);
   const inProjectCity = isProjectsOverview || isProjectArea;
   const isNarl = chapter.id === 'narl';
+  const isBa = chapter.id === 'ba';
   const isHome = chapter.id === 'home';
   const isAbout = chapter.id === 'about';
   const isJourney = chapter.id === 'journey';
@@ -357,7 +360,14 @@ export function ChapterHud({
               </p>
             </div>
 
-            {!isHome && !isNarl && !isAbout && (
+            {isBa && (
+              <ul className="m-0 pl-5 list-disc marker:text-[#F7C843] flex flex-col gap-1.5 poster-body text-[15px] sm:text-[18px] leading-[1.35] text-[#EFE6D2]/92 drop-shadow-[0_2px_8px_rgba(21,17,15,0.95)]">
+                <li>Cleaned and preprocessed 1,000+ records using Python and Pandas.</li>
+                <li>Performed exploratory data analysis to profile data and patterns.</li>
+              </ul>
+            )}
+
+            {!isHome && !isNarl && !isBa && !isAbout && (
               <p className="poster-body text-[13px] sm:text-[15px] text-[#EFE6D2]/82 m-0 leading-snug bg-[#15110F]/72 border-l-2 border-[#E8862E] pl-3 py-1.5">
                 {chapter.activityHint}
               </p>
@@ -368,6 +378,16 @@ export function ChapterHud({
               style={{ opacity: 'var(--arrival-buttons, 1)' }}
               className="flex flex-wrap items-center gap-2.5 pt-1"
             >
+              {isBa && (
+                <button
+                  type="button"
+                  data-ba-clean-btn
+                  onClick={onOpenBaActivity}
+                  className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-primary min-h-[56px] sm:min-h-[60px] px-5 text-[15px]`}
+                >
+                  Clean the data
+                </button>
+              )}
               {isAbout && (
                 <>
                   <button
@@ -404,7 +424,7 @@ export function ChapterHud({
                   type="button"
                   data-read-more={chapter.id}
                   onClick={() => onOpenReadMore(chapter)}
-                  className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-secondary min-h-[44px] sm:min-h-[48px] px-5 text-[14px]`}
+                  className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-secondary ${isBa ? 'min-h-[56px] sm:min-h-[60px] text-[15px]' : 'min-h-[44px] sm:min-h-[48px] text-[14px]'} px-5`}
                   style={{ backgroundColor: 'rgba(21, 17, 15, 0.9)' }}
                 >
                   Read more

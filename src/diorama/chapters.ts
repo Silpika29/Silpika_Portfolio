@@ -178,7 +178,7 @@ export const DIORAMA_CHAPTERS: DioramaChapter[] = [
     shortLabel: 'BA Forage',
     heading: 'British Airways',
     oneLiner: 'Machine Learning Virtual Experience Program (Forage).',
-    activityHint: 'Small runway & data desk — remove-bad-rows activity arrives in Phase C.',
+    activityHint: 'Airfield & data desk — remove 4 bad rows to sharpen the booking trend chart.',
     readMoreTitle: 'Data Cleaning & Exploratory Data Analysis',
     readMoreParagraphs: [
       'Completed a structured, task-based industry simulation focused on profiling and preparing tabular datasets before modeling.',
@@ -186,7 +186,7 @@ export const DIORAMA_CHAPTERS: DioramaChapter[] = [
     readMoreBullets: BA_BULLETS,
     readMoreTags: ['Python', 'Pandas', 'EDA', 'Data Cleaning'],
     scrollVh: 155,
-    targetPhase: 'Phase C',
+    targetPhase: 'Step 2',
   },
   {
     id: 'projects',

@@ -15,6 +15,7 @@ import {
   saveCityScore,
 } from './diorama/cityScore';
 import { AboutLaptopModal } from './diorama/AboutLaptopModal';
+import { BaDataCleanModal } from './diorama/BaDataCleanModal';
 import { ChapterHud, ReadMoreDrawer } from './diorama/ChapterOverlay';
 import { EducationSupportCaseStudyModal } from './diorama/EducationSupportCaseStudyModal';
 import { EducationSupportGameModal } from './diorama/EducationSupportGameModal';
@@ -66,6 +67,7 @@ export function App() {
   const [inIntro, setInIntro] = useState(true);
   const [readMoreChapter, setReadMoreChapter] = useState<DioramaChapter | null>(null);
   const [narlModalOpen, setNarlModalOpen] = useState(false);
+  const [baModalOpen, setBaModalOpen] = useState(false);
   const [mineGameOpen, setMineGameOpen] = useState(false);
   const [mineCaseStudyOpen, setMineCaseStudyOpen] = useState(false);
   const [rythuGameOpen, setRythuGameOpen] = useState(false);
@@ -105,6 +107,7 @@ export function App() {
 
   const anyModalOpen =
     narlModalOpen ||
+    baModalOpen ||
     mineGameOpen ||
     mineCaseStudyOpen ||
     rythuGameOpen ||
@@ -323,6 +326,7 @@ export function App() {
       else if (eduGameOpen) setEduGameOpen(false);
       else if (sareeGameOpen) setSareeGameOpen(false);
       else if (narlModalOpen) setNarlModalOpen(false);
+      else if (baModalOpen) setBaModalOpen(false);
       else if (mineCaseStudyOpen) setMineCaseStudyOpen(false);
       else if (rythuCaseStudyOpen) setRythuCaseStudyOpen(false);
       else if (nomadCaseStudyOpen) setNomadCaseStudyOpen(false);
@@ -336,6 +340,7 @@ export function App() {
   }, [
     aboutModalOpen,
     anyModalOpen,
+    baModalOpen,
     eduCaseStudyOpen,
     eduGameOpen,
     mineCaseStudyOpen,
@@ -527,6 +532,7 @@ export function App() {
             onJumpToChapter={handleJumpToChapter}
             onOpenReadMore={setReadMoreChapter}
             onOpenNarlActivity={() => setNarlModalOpen(true)}
+            onOpenBaActivity={() => setBaModalOpen(true)}
             onOpenMineGame={() => setMineGameOpen(true)}
             onOpenMineCaseStudy={() => setMineCaseStudyOpen(true)}
             onOpenRythuGame={() => setRythuGameOpen(true)}
@@ -577,6 +583,12 @@ export function App() {
           <NarlAnomalyModal
             open={narlModalOpen}
             onClose={() => setNarlModalOpen(false)}
+          />
+
+          {/* British Airways Forage "Clean the data" interactive panel (1000px desktop, fullscreen mobile) */}
+          <BaDataCleanModal
+            open={baModalOpen}
+            onClose={() => setBaModalOpen(false)}
           />
 
           {/* Mine Minds interactive rescue game (1000x600 desktop, fullscreen mobile) */}
