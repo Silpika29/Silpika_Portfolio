@@ -296,7 +296,7 @@ export const DIORAMA_CHAPTERS: DioramaChapter[] = [
     shortLabel: 'About',
     heading: 'About me',
     oneLiner: 'A quiet desk looking toward Tirumala.',
-    activityHint: 'Night desk & laptop — type-and-Run activity arrives in a later phase.',
+    activityHint: 'Night desk & laptop looking toward Tirumala.',
     readMoreTitle: 'Silpika Jattimyni',
     readMoreParagraphs: SITE_CONTENT.profile.longBio,
     readMoreBullets: SITE_CONTENT.leadershipAndAwards,

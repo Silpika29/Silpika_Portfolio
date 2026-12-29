@@ -32,6 +32,7 @@ interface ChapterHudProps {
   onOpenEduCaseStudy: () => void;
   onOpenSareeGame: () => void;
   onOpenSareeCaseStudy: () => void;
+  onOpenAboutLaptop: (instant: boolean) => void;
 }
 
 const AREA_DOTS: Array<{ id: DioramaChapterId; label: string }> = [
@@ -66,12 +67,14 @@ export function ChapterHud({
   onOpenEduCaseStudy,
   onOpenSareeGame,
   onOpenSareeCaseStudy,
+  onOpenAboutLaptop,
 }: ChapterHudProps) {
   const isProjectsOverview = chapter.id === 'projects';
   const isProjectArea = PROJECT_AREA_IDS.includes(chapter.id);
   const inProjectCity = isProjectsOverview || isProjectArea;
   const isNarl = chapter.id === 'narl';
   const isHome = chapter.id === 'home';
+  const isAbout = chapter.id === 'about';
 
   const projectFact = isProjectArea
     ? VERIFIED_PROJECTS.find((p) => p.id === chapter.id)
@@ -233,13 +236,34 @@ export function ChapterHud({
               </p>
             </div>
 
-            {!isHome && !isNarl && (
+            {!isHome && !isNarl && !isAbout && (
               <p className="poster-body text-[13px] sm:text-[15px] text-[#EFE6D2]/82 m-0 leading-snug bg-[#15110F]/72 border-l-2 border-[#E8862E] pl-3 py-1.5">
                 {chapter.activityHint}
               </p>
             )}
 
             <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              {isAbout && (
+                <>
+                  <button
+                    type="button"
+                    data-about-hello-btn
+                    onClick={() => onOpenAboutLaptop(false)}
+                    className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-primary min-h-[60px] px-5 text-[15px]`}
+                  >
+                    Say hello to my laptop
+                  </button>
+                  <button
+                    type="button"
+                    data-about-just-show-btn
+                    onClick={() => onOpenAboutLaptop(true)}
+                    className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-secondary min-h-[60px] px-5 text-[15px]`}
+                    style={{ backgroundColor: 'rgba(21, 17, 15, 0.9)' }}
+                  >
+                    Just show me
+                  </button>
+                </>
+              )}
               {isNarl && (
                 <button
                   type="button"
@@ -250,15 +274,17 @@ export function ChapterHud({
                   Try it
                 </button>
               )}
-              <button
-                type="button"
-                data-read-more={chapter.id}
-                onClick={() => onOpenReadMore(chapter)}
-                className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-secondary min-h-[44px] sm:min-h-[48px] px-5 text-[14px]`}
-                style={{ backgroundColor: 'rgba(21, 17, 15, 0.9)' }}
-              >
-                Read more
-              </button>
+              {!isAbout && (
+                <button
+                  type="button"
+                  data-read-more={chapter.id}
+                  onClick={() => onOpenReadMore(chapter)}
+                  className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-secondary min-h-[44px] sm:min-h-[48px] px-5 text-[14px]`}
+                  style={{ backgroundColor: 'rgba(21, 17, 15, 0.9)' }}
+                >
+                  Read more
+                </button>
+              )}
             </div>
           </>
         )}

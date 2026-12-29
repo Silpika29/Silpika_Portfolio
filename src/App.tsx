@@ -14,6 +14,7 @@ import {
   loadCityScore,
   saveCityScore,
 } from './diorama/cityScore';
+import { AboutLaptopModal } from './diorama/AboutLaptopModal';
 import { ChapterHud, ReadMoreDrawer } from './diorama/ChapterOverlay';
 import { EducationSupportCaseStudyModal } from './diorama/EducationSupportCaseStudyModal';
 import { EducationSupportGameModal } from './diorama/EducationSupportGameModal';
@@ -74,6 +75,8 @@ export function App() {
   const [eduCaseStudyOpen, setEduCaseStudyOpen] = useState(false);
   const [sareeGameOpen, setSareeGameOpen] = useState(false);
   const [sareeCaseStudyOpen, setSareeCaseStudyOpen] = useState(false);
+  const [aboutModalOpen, setAboutModalOpen] = useState(false);
+  const [aboutInstantReveal, setAboutInstantReveal] = useState(false);
   const [cityScore, setCityScore] = useState<CityScoreState>(() => loadCityScore());
   const lastFocusedElRef = useRef<HTMLElement | null>(null);
 
@@ -111,6 +114,7 @@ export function App() {
     eduCaseStudyOpen ||
     sareeGameOpen ||
     sareeCaseStudyOpen ||
+    aboutModalOpen ||
     Boolean(readMoreChapter);
 
   // Procedural intro audio engine (preserved from redesign)
@@ -153,6 +157,11 @@ export function App() {
   const handleCloseEduGame = useCallback(() => setEduGameOpen(false), []);
   const handleCloseSareeGame = useCallback(() => setSareeGameOpen(false), []);
   const handleCloseSareeCase = useCallback(() => setSareeCaseStudyOpen(false), []);
+  const handleOpenAboutLaptop = useCallback((instant: boolean) => {
+    setAboutInstantReveal(instant);
+    setAboutModalOpen(true);
+  }, []);
+  const handleCloseAboutLaptop = useCallback(() => setAboutModalOpen(false), []);
 
   // Save & restore trigger focus across modal open/close for keyboard accessibility
   useEffect(() => {
@@ -318,11 +327,13 @@ export function App() {
       else if (nomadCaseStudyOpen) setNomadCaseStudyOpen(false);
       else if (eduCaseStudyOpen) setEduCaseStudyOpen(false);
       else if (sareeCaseStudyOpen) setSareeCaseStudyOpen(false);
+      else if (aboutModalOpen) setAboutModalOpen(false);
       else if (readMoreChapter) setReadMoreChapter(null);
     };
     window.addEventListener('keydown', onGlobalEscape, true);
     return () => window.removeEventListener('keydown', onGlobalEscape, true);
   }, [
+    aboutModalOpen,
     anyModalOpen,
     eduCaseStudyOpen,
     eduGameOpen,
@@ -502,6 +513,7 @@ export function App() {
             onOpenEduCaseStudy={() => setEduCaseStudyOpen(true)}
             onOpenSareeGame={() => setSareeGameOpen(true)}
             onOpenSareeCaseStudy={() => setSareeCaseStudyOpen(true)}
+            onOpenAboutLaptop={handleOpenAboutLaptop}
           />
 
           {/* Chapters 1–9 scroll track driving the damped CatmullRom camera spline */}
@@ -623,6 +635,13 @@ export function App() {
               setSareeCaseStudyOpen(false);
               setSareeGameOpen(true);
             }}
+          />
+
+          {/* About My desk interactive laptop typing modal (900x600 desktop, fullscreen mobile) */}
+          <AboutLaptopModal
+            open={aboutModalOpen}
+            instantReveal={aboutInstantReveal}
+            onClose={handleCloseAboutLaptop}
           />
         </>
       )}

@@ -4,6 +4,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import type { DioramaChapterId } from './chapters';
 import { ArchipelagoRoadAndRider } from './ArchipelagoRoadAndRider';
 import { GreyBlockIsland } from './GreyBlockIsland';
+import { AboutDeskIsland } from './islands/AboutDeskIsland';
 import { HomeIsland } from './islands/HomeIsland';
 import { NarlIsland } from './islands/NarlIsland';
 import { PROJECT_CITY_CENTER, ProjectCityIsland } from './islands/ProjectCityIsland';
@@ -238,11 +239,16 @@ function SceneRig({
         let maxBlend = 0;
         let weightedFov = SHARED_AREA_FOV_MOBILE_BASE;
         let weightedShift = 0;
-        for (const areaId of PROJECT_AREA_IDS) {
-          const st = ISLAND_STATIONS.find((s) => s.id === areaId);
+        const portraitTargets: Array<{ id: DioramaChapterId; fov: number; viewOffsetFrac: number }> = [
+          ...PROJECT_AREA_IDS.map((areaId) => ({
+            id: areaId,
+            ...PROJECT_AREA_MOBILE_FRAMING[areaId as keyof typeof PROJECT_AREA_MOBILE_FRAMING],
+          })),
+          { id: 'about', fov: 74, viewOffsetFrac: 0.22 },
+        ];
+        for (const pt of portraitTargets) {
+          const st = ISLAND_STATIONS.find((s) => s.id === pt.id);
           if (!st) continue;
-          const framing = PROJECT_AREA_MOBILE_FRAMING[areaId as keyof typeof PROJECT_AREA_MOBILE_FRAMING];
-          if (!framing) continue;
           const d = Math.abs(u - st.roadU);
           const span = 0.042;
           if (d < span) {
@@ -250,8 +256,8 @@ function SceneRig({
             const blend = k * k * (3 - 2 * k);
             if (blend > maxBlend) {
               maxBlend = blend;
-              weightedFov = SHARED_AREA_FOV_MOBILE_BASE + (framing.fov - SHARED_AREA_FOV_MOBILE_BASE) * blend;
-              weightedShift = framing.viewOffsetFrac * blend;
+              weightedFov = SHARED_AREA_FOV_MOBILE_BASE + (pt.fov - SHARED_AREA_FOV_MOBILE_BASE) * blend;
+              weightedShift = pt.viewOffsetFrac * blend;
             }
           }
         }
@@ -365,6 +371,15 @@ function SceneRig({
         if (st.id === 'narl') {
           return (
             <NarlIsland
+              key={st.id}
+              position={st.center}
+              isMobile={isMobile}
+            />
+          );
+        }
+        if (st.id === 'about') {
+          return (
+            <AboutDeskIsland
               key={st.id}
               position={st.center}
               isMobile={isMobile}
