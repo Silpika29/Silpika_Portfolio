@@ -111,6 +111,7 @@ export function App() {
   const audioRef = useRef<IntroAudioEngine | null>(null);
   const scrollStateRef = useRef<ScrollStateRef>({
     rawProgress: 0,
+    smoothedProgress: 0,
     smoothedRoadU: 0,
     activeIndex: 0,
     activeId: 'home',
@@ -424,11 +425,8 @@ export function App() {
     const track = trackRef.current;
     if (!jStation || !track) return;
     setActiveJourneyStop(stopIdx);
-    const bandHalf = 0.022;
-    const p0 = jStation.bestProgress - bandHalf;
-    const p1 = jStation.bestProgress + bandHalf;
     const frac = (stopIdx + 0.5) / 3;
-    const targetP = p0 + (p1 - p0) * frac;
+    const targetP = jStation.parkStart + (jStation.parkEnd - jStation.parkStart) * frac;
     const trackTop = track.getBoundingClientRect().top + window.scrollY;
     const scrollable = Math.max(0, track.offsetHeight - window.innerHeight);
     const targetY = trackTop + targetP * scrollable;

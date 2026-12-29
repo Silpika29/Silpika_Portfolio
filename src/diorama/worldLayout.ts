@@ -11,13 +11,21 @@ export interface IslandStation {
   /** Mobile camera framing offset relative to island center */
   mobileCamPos: [number, number, number];
   mobileLookAt: [number, number, number];
-  /** Scroll progress where the island's best view sits (dead center of its slow zone) */
+  /** Start of stationary PARK window ∈ [0, 1] */
+  parkStart: number;
+  /** End of stationary PARK window ∈ [0, 1] */
+  parkEnd: number;
+  /** Front-edge road arc-length parameter at parkStart */
+  parkRoadUStart: number;
+  /** Front-edge road arc-length parameter at parkEnd */
+  parkRoadUEnd: number;
+  /** Scroll progress center of this stop's PARK window */
   bestProgress: number;
-  /** Half-width of the slow zone around bestProgress (normalized 0..1) */
+  /** Half-width of the PARK window around bestProgress (normalized 0..1) */
   slowRadius: number;
   /** Exact normalized arc-length parameter (0..1) of this island along ROAD_CURVE */
   roadU: number;
-  /** Alias used by nav jumps — lands directly at bestProgress */
+  /** Alias used by nav jumps — lands dead center inside PARK */
   jumpProgress: number;
 }
 
@@ -496,16 +504,31 @@ export const MOBILE_CAMERA_LOOK_CURVE = WORLD.mobileCamLookCurve;
 export const TOTAL_TRACK_VH = DIORAMA_CHAPTERS.reduce((sum, ch) => sum + ch.scrollVh, 0);
 
 /**
- * Station layout where bestProgress sits dead center of each island's slow zone.
- * Zero plateaus anywhere!
+ * ONE unified timeline table (Phase 2 & 3):
+ *   - PARK (~57% of each stop): camera pos & look target IDENTICAL every frame (0px drift, zero parallax);
+ *     bike still glides strictly forward along the island's front-edge road segment on every wheel notch.
+ *   - TRAVEL (~43% between stops): single easeInOutCubic transition with gentle upward lift arc,
+ *     no roll, no passing through models; bike crosses the connecting road smoothly.
+ *   - Pure function of scroll progress p ∈ [0, 1]: same progress, same view, up or down.
  */
 export const ISLAND_STATIONS: IslandStation[] = (() => {
+  const N = DIORAMA_CHAPTERS.length; // 14 stops
+  const parkWidth = 0.042; // 14 * 0.042 = 0.588 (~57% PARK, ~43% TRAVEL)
+  const travelWidth = (1 - N * parkWidth) / Math.max(1, N - 1); // ~0.03169
+
   return DIORAMA_CHAPTERS.map((ch, idx) => {
     const raw = RAW_LAYOUT[idx];
-    // Align bestProgress directly with real arc-length roadU so every segment
-    // has uniform travel speed and EXACTLY 0.35× slow speed at every island center!
-    const bestProgress = STATION_ROAD_U[idx];
-    const slowRadius = 0.032;
+    const parkStart = idx === 0 ? 0 : idx * (parkWidth + travelWidth);
+    const parkEnd = idx === N - 1 ? 1 : parkStart + parkWidth;
+    const bestProgress = (parkStart + parkEnd) * 0.5;
+    const roadU = STATION_ROAD_U[idx];
+    const prevGap = idx > 0 ? Math.abs(roadU - STATION_ROAD_U[idx - 1]) : 0.04;
+    const nextGap = idx < N - 1 ? Math.abs(STATION_ROAD_U[idx + 1] - roadU) : 0.04;
+    const maxHalf = Math.min(prevGap, nextGap) * 0.18;
+    const halfSpan = Math.min(0.0022, maxHalf);
+    const parkRoadUStart = idx === 0 ? 0 : Math.max(0, roadU - halfSpan);
+    const parkRoadUEnd = idx === N - 1 ? 1 : Math.min(1, roadU + halfSpan);
+
     return {
       id: ch.id,
       index: idx,
@@ -514,83 +537,148 @@ export const ISLAND_STATIONS: IslandStation[] = (() => {
       lookAt: addV(raw.center, raw.lookOffset),
       mobileCamPos: addV(raw.center, raw.mobileCamOffset),
       mobileLookAt: addV(raw.center, raw.mobileLookOffset),
+      parkStart,
+      parkEnd,
+      parkRoadUStart,
+      parkRoadUEnd,
       bestProgress,
-      slowRadius,
-      roadU: STATION_ROAD_U[idx],
+      slowRadius: parkWidth * 0.5,
+      roadU,
       jumpProgress: bestProgress,
     };
   });
 })();
 
+function easeInOutCubic(t: number): number {
+  const x = Math.max(0, Math.min(1, t));
+  return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+}
+
+export interface TimelineSample {
+  progress: number;
+  phase: 'park' | 'travel';
+  activeIndex: number;
+  activeId: DioramaChapterId;
+  parkStart: number;
+  parkEnd: number;
+  /** Strictly increasing bike road parameter ∈ [0, 1] — advances on EVERY wheel notch even while PARK! */
+  roadU: number;
+  /** 1 inside PARK, smoothly fades out in TRAVEL */
+  panelAlpha: number;
+  /** Travel factor 0 inside PARK, sin(π*t) arc peaking at mid-bridge */
+  travelArc: number;
+  arrival: IslandArrivalState;
+}
+
 /**
- * Builds a strictly increasing C¹-smooth monotone mapping from scroll progress [0..1]
- * to road arc-length position u [0..1] using an integrated smooth speed profile:
- *   - Between islands: full travel speed (1.0×)
- *   - Near every island center (bestProgress): glides down smoothly to ~0.35× of travel speed
- *   - Strictly positive everywhere (never below 0.25×, never freezes, zero plateaus!)
- *   - Passes EXACTLY through every (station.bestProgress, station.roadU) knot.
+ * Pure function mapping scroll progress p ∈ [0, 1] to exact bike roadU, PARK/TRAVEL phase,
+ * and camera state. Strictly increasing roadU everywhere (zero plateaus, zero jumps).
  */
-function buildMonotoneRideLookup() {
-  const N = 2000;
-  const pGrid = new Float64Array(N + 1);
-  const uGrid = new Float64Array(N + 1);
-  const cumRaw = new Float64Array(N + 1);
+export function evaluateTimelineAtProgress(
+  rawProgress: number,
+  isPortrait: boolean,
+  outPos?: THREE.Vector3,
+  outLook?: THREE.Vector3,
+): TimelineSample {
+  const p = Math.max(0, Math.min(1, rawProgress));
+  const N = ISLAND_STATIONS.length;
 
-  // For each segment between consecutive island centers, integrate a strictly positive
-  // smooth cosine-dip speed profile so:
-  //   - speed at every island center is ~0.35 × segment mean travel speed
-  //   - speed in open air between islands rises smoothly to peak travel speed
-  //   - minimum speed ratio is guaranteed strictly >= 0.28 (> 0.25 required!)
-  const stations = ISLAND_STATIONS;
-  for (let s = 0; s < stations.length - 1; s++) {
-    const p0 = stations[s].bestProgress;
-    const p1 = stations[s + 1].bestProgress;
-    const u0 = stations[s].roadU;
-    const u1 = stations[s + 1].roadU;
-
-    const i0 = Math.round(p0 * N);
-    const i1 = Math.round(p1 * N);
-    const steps = Math.max(1, i1 - i0);
-
-    // Smooth speed shape on local t ∈ [0, 1]:
-    // 0.35 at endpoints (island centers) rising smoothly via sin^2(πt) to ~1.65 in mid-bridge.
-    // Because min = 0.35 and integral(0.35 + 1.3 * sin^2(πt)) dt = 0.35 + 0.65 = 1.00,
-    // exact speed at every island center is literally 35% of mean travel speed!
-    cumRaw[i0] = 0;
-    for (let k = 1; k <= steps; k++) {
-      const tMid = (k - 0.5) / steps;
-      const sinT = Math.sin(Math.PI * tMid);
-      const v = 0.35 + 1.3 * (sinT * sinT);
-      cumRaw[i0 + k] = cumRaw[i0 + k - 1] + v;
+  for (let i = 0; i < N; i++) {
+    const st = ISLAND_STATIONS[i];
+    // 1. Inside PARK window: IDENTICAL camera every frame, bike glides gently along front road
+    if (p >= st.parkStart && p <= st.parkEnd) {
+      const localT = (p - st.parkStart) / Math.max(1e-6, st.parkEnd - st.parkStart);
+      const roadU = st.parkRoadUStart + (st.parkRoadUEnd - st.parkRoadUStart) * localT;
+      if (outPos && outLook) {
+        const cp = isPortrait ? st.mobileCamPos : st.camPos;
+        const cl = isPortrait ? st.mobileLookAt : st.lookAt;
+        outPos.set(cp[0], cp[1], cp[2]);
+        outLook.set(cl[0], cl[1], cl[2]);
+      }
+      return {
+        progress: p,
+        phase: 'park',
+        activeIndex: st.index,
+        activeId: st.id,
+        parkStart: st.parkStart,
+        parkEnd: st.parkEnd,
+        roadU,
+        panelAlpha: 1,
+        travelArc: 0,
+        arrival: { arrival: 1, lampFactor: 1, riseFactor: 1, panelFactor: 1, buttonsFactor: 1 },
+      };
     }
-    const segTotal = cumRaw[i1];
-    for (let k = 0; k <= steps; k++) {
-      const idx = i0 + k;
-      pGrid[idx] = idx / N;
-      uGrid[idx] = u0 + (u1 - u0) * (cumRaw[idx] / segTotal);
+
+    // 2. Inside TRAVEL window between stop i and stop i+1
+    if (i < N - 1) {
+      const next = ISLAND_STATIONS[i + 1];
+      if (p > st.parkEnd && p < next.parkStart) {
+        const t = (p - st.parkEnd) / Math.max(1e-6, next.parkStart - st.parkEnd);
+        const e = easeInOutCubic(t);
+        const arc = Math.sin(Math.PI * t);
+        const roadU = st.parkRoadUEnd + (next.parkRoadUStart - st.parkRoadUEnd) * t;
+        const insideCity = i >= PROJECT_CITY_START_IDX && i < PROJECT_CITY_END_IDX;
+        const liftY = insideCity ? 1.35 * arc : 3.2 * arc;
+
+        if (outPos && outLook) {
+          const aPos = isPortrait ? st.mobileCamPos : st.camPos;
+          const bPos = isPortrait ? next.mobileCamPos : next.camPos;
+          const aLook = isPortrait ? st.mobileLookAt : st.lookAt;
+          const bLook = isPortrait ? next.mobileLookAt : next.lookAt;
+          outPos.set(
+            aPos[0] + (bPos[0] - aPos[0]) * e,
+            aPos[1] + (bPos[1] - aPos[1]) * e + liftY,
+            aPos[2] + (bPos[2] - aPos[2]) * e + (insideCity ? 0.9 * arc : 2.1 * arc),
+          );
+          outLook.set(
+            aLook[0] + (bLook[0] - aLook[0]) * e,
+            aLook[1] + (bLook[1] - aLook[1]) * e,
+            aLook[2] + (bLook[2] - aLook[2]) * e,
+          );
+        }
+
+        const nearStop = t < 0.5 ? st : next;
+        return {
+          progress: p,
+          phase: 'travel',
+          activeIndex: nearStop.index,
+          activeId: nearStop.id,
+          parkStart: nearStop.parkStart,
+          parkEnd: nearStop.parkEnd,
+          roadU,
+          panelAlpha: 0,
+          travelArc: arc,
+          arrival: { arrival: 0, lampFactor: 1, riseFactor: 1, panelFactor: 0, buttonsFactor: 0 },
+        };
+      }
     }
   }
 
-  // Enforce exact endpoints
-  uGrid[0] = 0;
-  uGrid[N] = 1;
-
-  // Monotone Hermite-like smooth derivative check via linear interpolation over dense 2000-step grid
-  return { N, pGrid, uGrid };
+  // Fallback clamp to final stop
+  const last = ISLAND_STATIONS[N - 1];
+  if (outPos && outLook) {
+    const cp = isPortrait ? last.mobileCamPos : last.camPos;
+    const cl = isPortrait ? last.mobileLookAt : last.lookAt;
+    outPos.set(cp[0], cp[1], cp[2]);
+    outLook.set(cl[0], cl[1], cl[2]);
+  }
+  return {
+    progress: 1,
+    phase: 'park',
+    activeIndex: last.index,
+    activeId: last.id,
+    parkStart: last.parkStart,
+    parkEnd: last.parkEnd,
+    roadU: 1,
+    panelAlpha: 1,
+    travelArc: 0,
+    arrival: { arrival: 1, lampFactor: 1, riseFactor: 1, panelFactor: 1, buttonsFactor: 1 },
+  };
 }
 
-const RIDE_LUT = buildMonotoneRideLookup();
-
-/**
- * ONE unified scroll-to-road mapping used by BOTH bike AND camera.
- * Strictly increasing, C¹-smooth, ~35% travel speed at islands, never below 25%, zero plateaus.
- */
+/** Strictly increasing scroll-to-road mapping derived directly from the single PARK/TRAVEL timeline table. */
 export function rideCurve(progress: number): number {
-  const p = Math.max(0, Math.min(1, progress));
-  const scaled = p * RIDE_LUT.N;
-  const i = Math.min(RIDE_LUT.N - 1, Math.floor(scaled));
-  const frac = scaled - i;
-  return RIDE_LUT.uGrid[i] + (RIDE_LUT.uGrid[i + 1] - RIDE_LUT.uGrid[i]) * frac;
+  return evaluateTimelineAtProgress(progress, false).roadU;
 }
 
 /**

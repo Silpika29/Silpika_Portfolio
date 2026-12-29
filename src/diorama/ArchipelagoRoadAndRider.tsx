@@ -17,7 +17,7 @@ import {
   ROAD_TOTAL_LENGTH,
   STATION_ROAD_U,
 } from './worldLayout';
-import type { ScrollStateRef } from './DioramaCanvas';
+import type { ScreenRect, ScrollStateRef } from './DioramaCanvas';
 
 const WHEEL_RADIUS = 0.24;
 const MAX_LEAN_RAD = Math.PI / 12; // max 15 degrees
@@ -128,6 +128,7 @@ const DUST_COUNT = 16;
 interface ArchipelagoRoadAndRiderProps {
   scrollStateRef: React.MutableRefObject<ScrollStateRef>;
   bikeTagRef: React.RefObject<HTMLDivElement | null>;
+  bikeMetricsRef?: React.MutableRefObject<{ heightPct: number; rect: ScreenRect | null }>;
   isMobile: boolean;
   isModalOpen: boolean;
 }
@@ -135,6 +136,7 @@ interface ArchipelagoRoadAndRiderProps {
 export const ArchipelagoRoadAndRider = memo(function ArchipelagoRoadAndRider({
   scrollStateRef,
   bikeTagRef,
+  bikeMetricsRef,
   isMobile,
   isModalOpen,
 }: ArchipelagoRoadAndRiderProps) {
@@ -280,8 +282,8 @@ export const ArchipelagoRoadAndRider = memo(function ArchipelagoRoadAndRider({
         if (b > cityParkBlend) cityParkBlend = b;
       }
     }
-    const baseScale = isMobile ? 0.72 : 1.02;
-    const parkScale = isMobile ? 0.42 : 0.54;
+    const baseScale = isMobile ? 0.36 : 0.48;
+    const parkScale = isMobile ? 0.32 : 0.42;
     const currentBikeScale = baseScale + (parkScale - baseScale) * cityParkBlend;
     g.scale.setScalar(currentBikeScale);
 
@@ -365,13 +367,37 @@ export const ArchipelagoRoadAndRider = memo(function ArchipelagoRoadAndRider({
       dustInstRef.current.instanceMatrix.needsUpdate = true;
     }
 
+    // Measure projected screen rect & height % of the bike + rider for verification (< 20%)
+    if (bikeMetricsRef) {
+      const halfW = 0.85 * currentBikeScale;
+      const topY = 1.65 * currentBikeScale;
+      const pBot = tmpProj.set(tmpPos.x, tmpPos.y, tmpPos.z).project(camera);
+      const syBot = (-pBot.y * 0.5 + 0.5) * size.height;
+      const sxCenter = (pBot.x * 0.5 + 0.5) * size.width;
+      const pTop = tmpProj.set(tmpPos.x, tmpPos.y + topY, tmpPos.z).project(camera);
+      const syTop = (-pTop.y * 0.5 + 0.5) * size.height;
+      const pRight = tmpProj.set(tmpPos.x + halfW, tmpPos.y + topY * 0.5, tmpPos.z).project(camera);
+      const sxRight = (pRight.x * 0.5 + 0.5) * size.width;
+      const pxH = Math.max(0, syBot - syTop);
+      const pxHalfW = Math.max(8, Math.abs(sxRight - sxCenter));
+      bikeMetricsRef.current.heightPct = Number(((pxH / Math.max(1, size.height)) * 100).toFixed(2));
+      bikeMetricsRef.current.rect = {
+        left: Number((sxCenter - pxHalfW).toFixed(1)),
+        top: Number(syTop.toFixed(1)),
+        right: Number((sxCenter + pxHalfW).toFixed(1)),
+        bottom: Number(syBot.toFixed(1)),
+        width: Number((pxHalfW * 2).toFixed(1)),
+        height: Number(pxH.toFixed(1)),
+      };
+    }
+
     // Project small "Silpika" real-HTML name tag position cleanly onto DOM ref (zero React re-renders!)
     const tagEl = bikeTagRef.current;
     if (tagEl) {
       if (isModalOpen) {
         tagEl.style.opacity = '0';
       } else {
-        const tagHeight = (isMobile ? 1.55 : 1.95) * (currentBikeScale / baseScale);
+        const tagHeight = 1.85 * currentBikeScale;
         tmpProj.set(tmpPos.x, tmpPos.y + tagHeight, tmpPos.z);
         tmpProj.project(camera);
         const onScreen =
@@ -384,7 +410,7 @@ export const ArchipelagoRoadAndRider = memo(function ArchipelagoRoadAndRider({
         if (onScreen) {
           const sx = (tmpProj.x * 0.5 + 0.5) * size.width;
           const sy = (-tmpProj.y * 0.5 + 0.5) * size.height;
-          const safeLeft = !isMobile && sx < 430;
+          const safeLeft = !isMobile && sx < 440;
           const safeEdgeX = sx < 44 || sx > size.width - 44;
           const safeTopBottom = sy < 72 || sy > size.height - 64;
           tagEl.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%)`;
@@ -396,7 +422,7 @@ export const ArchipelagoRoadAndRider = memo(function ArchipelagoRoadAndRider({
     }
   });
 
-  const bikeScale = isMobile ? 0.72 : 1.02;
+  const bikeScale = isMobile ? 0.36 : 0.48;
 
   return (
     <group name="archipelago-road-and-rider">

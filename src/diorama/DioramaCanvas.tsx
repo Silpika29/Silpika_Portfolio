@@ -16,26 +16,33 @@ import { SkillsWorkshopIsland } from './islands/SkillsWorkshopIsland';
 import type { ToolboxId } from './skillsData';
 import { PROJECT_AREA_IDS } from './chapters';
 import {
-  CAMERA_LOOK_CURVE,
   ISLAND_STATIONS,
   PROJECT_AREA_MOBILE_FRAMING,
   SHARED_AREA_FOV_DESKTOP,
-  // Remove unused ArrivalIslandGroup import warning cleanly
   SHARED_AREA_FOV_MOBILE_BASE,
-  evaluateCameraAtRoadU,
-  rideCurve,
-  sampleRideStateFromRoadU,
+  evaluateTimelineAtProgress,
 } from './worldLayout';
 
 export interface ScrollStateRef {
   /** Normalized scroll progress along the diorama track (0..1) */
   rawProgress: number;
-  /** Single shared damped road position (0..1) used by BOTH bike AND camera */
+  /** Single shared damped scroll progress (0..1, τ < 150ms) driving BOTH camera & bike */
+  smoothedProgress: number;
+  /** Derived strictly increasing bike road position (0..1) */
   smoothedRoadU: number;
-  /** Active chapter index (0..9) */
+  /** Active chapter index */
   activeIndex: number;
   /** Active chapter id */
   activeId: DioramaChapterId;
+}
+
+export interface ScreenRect {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+  width: number;
+  height: number;
 }
 
 interface DioramaDebugInfo {
@@ -43,6 +50,9 @@ interface DioramaDebugInfo {
   drawCalls: number;
   triangles: number;
   geometries: number;
+  phase: 'park' | 'travel';
+  parkStart: number;
+  parkEnd: number;
   activeChapter: DioramaChapterId;
   activeIndex: number;
   mountedChapters: DioramaChapterId[];
@@ -54,6 +64,9 @@ interface DioramaDebugInfo {
   lampFactor: number;
   riseFactor: number;
   buttonsFactor: number;
+  islandScreenPos: [number, number];
+  bikeHeightPct: number;
+  bikeRect: ScreenRect | null;
   cameraPos: [number, number, number];
   cameraLook: [number, number, number];
 }
@@ -107,30 +120,6 @@ function InstancedStarfield({ isMobile }: { isMobile: boolean }) {
   }, [count, geo, mat]);
 
   return <instancedMesh ref={meshRef} args={[geo, mat, count]} frustumCulled={false} />;
-}
-
-function SplinePathGuide() {
-  const line = useMemo(() => {
-    const pts = CAMERA_LOOK_CURVE.getPoints(160).map(
-      (p) => new THREE.Vector3(p.x, p.y - 1.5, p.z + 2.0),
-    );
-    const geo = new THREE.BufferGeometry().setFromPoints(pts);
-    const mat = new THREE.LineBasicMaterial({
-      color: '#E8862E',
-      transparent: true,
-      opacity: 0.22,
-    });
-    return new THREE.Line(geo, mat);
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      line.geometry.dispose();
-      (line.material as THREE.Material).dispose();
-    };
-  }, [line]);
-
-  return <primitive object={line} />;
 }
 
 interface SceneRigProps {
@@ -196,24 +185,16 @@ function SceneRig({
   const { camera, gl, size } = useThree();
   const targetPos = useMemo(() => new THREE.Vector3(), []);
   const targetLook = useMemo(() => new THREE.Vector3(), []);
-  const parallaxOffset = useMemo(() => new THREE.Vector3(), []);
-  const mouseRef = useRef({ x: 0, y: 0 });
+  const projTmp = useMemo(() => new THREE.Vector3(), []);
+  const bikeMetricsRef = useRef<{ heightPct: number; rect: ScreenRect | null }>({
+    heightPct: 0,
+    rect: null,
+  });
   const prevChapterRef = useRef<DioramaChapterId>('home');
   const prevJourneyStopRef = useRef(0);
   const journeyProgressRef = useRef(0);
   const orbitBlendRef = useRef(0);
   const fpsAccum = useRef({ frames: 0, time: 0, fps: 60 });
-
-  // Gentle mouse parallax (max 3 degrees) on desktop
-  useEffect(() => {
-    if (isMobile) return;
-    const onMove = (e: PointerEvent) => {
-      mouseRef.current.x = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
-      mouseRef.current.y = (e.clientY / Math.max(1, window.innerHeight)) * 2 - 1;
-    };
-    window.addEventListener('pointermove', onMove, { passive: true });
-    return () => window.removeEventListener('pointermove', onMove);
-  }, [isMobile]);
 
   const activeSubId = useMemo(() => {
     const st = ISLAND_STATIONS[activeIndex];
@@ -237,7 +218,7 @@ function SceneRig({
   // Sync camera immediately to start station on first mount
   useEffect(() => {
     const isPortrait = size.width / Math.max(1, size.height) < 0.9;
-    evaluateCameraAtRoadU(scrollStateRef.current.smoothedRoadU, isPortrait, targetPos, targetLook);
+    evaluateTimelineAtProgress(scrollStateRef.current.smoothedProgress, isPortrait, targetPos, targetLook);
     camera.up.set(0, 1, 0);
     camera.position.copy(targetPos);
     camera.lookAt(targetLook);
@@ -246,33 +227,24 @@ function SceneRig({
   useFrame((_, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
 
-    // ONE SINGLE SHARED DAMPING (τ = 62.5ms, ~86% settled in 125ms < 150ms, frame-rate independent).
-    // Both the bike AND the camera read scrollStateRef.current.smoothedRoadU directly — zero drift!
-    const targetRoadU = rideCurve(scrollStateRef.current.rawProgress);
+    // ONE SINGLE DAMPING (τ = 55.5ms, ~90% settled in 128ms < 150ms, frame-rate independent).
+    // Pure function of smoothedProgress — same progress, same view, up or down, ZERO parallax!
     if (!isModalOpen) {
-      scrollStateRef.current.smoothedRoadU = THREE.MathUtils.damp(
-        scrollStateRef.current.smoothedRoadU,
-        targetRoadU,
-        16.0,
+      scrollStateRef.current.smoothedProgress = THREE.MathUtils.damp(
+        scrollStateRef.current.smoothedProgress,
+        scrollStateRef.current.rawProgress,
+        18.0,
         dt,
       );
     }
-    const u = Math.max(0, Math.min(1, scrollStateRef.current.smoothedRoadU));
-    const rideState = sampleRideStateFromRoadU(u);
-
+    const p = Math.max(0, Math.min(1, scrollStateRef.current.smoothedProgress));
     const isPortrait = size.width / Math.max(1, size.height) < 0.9;
-    evaluateCameraAtRoadU(u, isPortrait, targetPos, targetLook);
-
-    if (!isPortrait) {
-      // Gentle mouse parallax (max 3 degrees) on desktop
-      const dist = targetPos.distanceTo(targetLook);
-      const maxShift = Math.tan((3 * Math.PI) / 180) * dist * 0.85;
-      parallaxOffset.set(mouseRef.current.x * maxShift, -mouseRef.current.y * maxShift * 0.65, 0);
-      targetPos.add(parallaxOffset);
-    }
+    const timeline = evaluateTimelineAtProgress(p, isPortrait, targetPos, targetLook);
+    const u = timeline.roadU;
+    scrollStateRef.current.smoothedRoadU = u;
 
     // Smoothly pull camera up & back to orbit when ending is active on Contact
-    const wantOrbit = inOrbitEnding && rideState.activeId === 'contact' ? 1 : 0;
+    const wantOrbit = inOrbitEnding && timeline.activeId === 'contact' ? 1 : 0;
     orbitBlendRef.current = THREE.MathUtils.damp(orbitBlendRef.current, wantOrbit, 2.8, dt);
     if (orbitBlendRef.current > 0.002) {
       const k = orbitBlendRef.current;
@@ -283,7 +255,7 @@ function SceneRig({
       targetLook.z -= k * 8.5;
     }
 
-    // Direct locked follow — NO second camera position lerp/damp, NO roll!
+    // Identical camera every frame inside PARK — NO mouse parallax, NO roll!
     camera.up.set(0, 1, 0);
     camera.position.copy(targetPos);
     camera.lookAt(targetLook);
@@ -341,8 +313,8 @@ function SceneRig({
       }
     }
 
-    // Panel HUD reveal (islands themselves stay permanently lit at fixed full scale/position)
-    const ar = rideState.arrival;
+    // Panel HUD reveal (islands stay permanently lit & fixed at full scale/position)
+    const ar = timeline.arrival;
     const panelEl = panelWrapRef.current;
     if (panelEl) {
       panelEl.style.opacity = ar.panelFactor.toFixed(3);
@@ -352,16 +324,16 @@ function SceneRig({
       panelEl.dataset.arrival = ar.arrival.toFixed(2);
     }
 
-    // Track local scroll progress inside Journey's calm reading zone so camera stays
-    // locked on the hill while the tiny bike rides stop 0 -> 4 and lights each lamp!
+    // Track local scroll progress inside Journey's PARK window so camera stays
+    // locked on the hill while the tiny bike rides stops 0 -> 2 and lights each lamp!
     const jStation = ISLAND_STATIONS.find((s) => s.id === 'journey');
     if (jStation) {
-      const bandHalf = 0.022;
-      const uStart = jStation.roadU - bandHalf;
-      const uEnd = jStation.roadU + bandHalf;
-      const localT = Math.max(0, Math.min(1, (u - uStart) / (uEnd - uStart)));
+      const localT = Math.max(
+        0,
+        Math.min(1, (p - jStation.parkStart) / Math.max(1e-6, jStation.parkEnd - jStation.parkStart)),
+      );
       journeyProgressRef.current = localT;
-      if (rideState.activeId === 'journey') {
+      if (timeline.activeId === 'journey') {
         const stopIdx = Math.min(2, Math.floor(localT * 3));
         if (stopIdx !== prevJourneyStopRef.current) {
           prevJourneyStopRef.current = stopIdx;
@@ -371,12 +343,19 @@ function SceneRig({
     }
 
     // Notify React ONLY when discrete chapter id changes (zero per-frame React state updates!)
-    scrollStateRef.current.activeIndex = rideState.activeIndex;
-    scrollStateRef.current.activeId = rideState.activeId;
-    if (rideState.activeId !== prevChapterRef.current) {
-      prevChapterRef.current = rideState.activeId;
-      onActiveChapterChange(rideState.activeIndex, rideState.activeId);
+    scrollStateRef.current.activeIndex = timeline.activeIndex;
+    scrollStateRef.current.activeId = timeline.activeId;
+    if (timeline.activeId !== prevChapterRef.current) {
+      prevChapterRef.current = timeline.activeId;
+      onActiveChapterChange(timeline.activeIndex, timeline.activeId);
     }
+
+    // Project active island's world center onto viewport pixels for drift verification
+    const activeStation = ISLAND_STATIONS[timeline.activeIndex];
+    projTmp.set(activeStation.center[0], activeStation.center[1], activeStation.center[2]);
+    projTmp.project(camera);
+    const islX = Number(((projTmp.x * 0.5 + 0.5) * size.width).toFixed(2));
+    const islY = Number(((-projTmp.y * 0.5 + 0.5) * size.height).toFixed(2));
 
     // Read-only telemetry for verification
     fpsAccum.current.frames += 1;
@@ -392,17 +371,23 @@ function SceneRig({
       drawCalls: gl.info.render.calls,
       triangles: gl.info.render.triangles,
       geometries: gl.info.memory.geometries,
-      activeChapter: rideState.activeId,
-      activeIndex: rideState.activeIndex,
+      phase: timeline.phase,
+      parkStart: Number(timeline.parkStart.toFixed(5)),
+      parkEnd: Number(timeline.parkEnd.toFixed(5)),
+      activeChapter: timeline.activeId,
+      activeIndex: timeline.activeIndex,
       mountedChapters: mountedIds,
-      scrollProgress: Number(scrollStateRef.current.rawProgress.toFixed(4)),
+      scrollProgress: Number(p.toFixed(5)),
       roadU: Number(u.toFixed(5)),
       splineU: Number(u.toFixed(5)),
-      panelAlpha: Number(rideState.panelAlpha.toFixed(3)),
+      panelAlpha: Number(timeline.panelAlpha.toFixed(3)),
       arrival: Number(ar.arrival.toFixed(3)),
       lampFactor: Number(ar.lampFactor.toFixed(3)),
       riseFactor: Number(ar.riseFactor.toFixed(3)),
       buttonsFactor: Number(ar.buttonsFactor.toFixed(3)),
+      islandScreenPos: [islX, islY],
+      bikeHeightPct: bikeMetricsRef.current.heightPct,
+      bikeRect: bikeMetricsRef.current.rect,
       cameraPos: [
         Number(camera.position.x.toFixed(2)),
         Number(camera.position.y.toFixed(2)),
@@ -431,10 +416,10 @@ function SceneRig({
       <ArchipelagoRoadAndRider
         scrollStateRef={scrollStateRef}
         bikeTagRef={bikeTagRef}
+        bikeMetricsRef={bikeMetricsRef}
         isMobile={isMobile}
         isModalOpen={isModalOpen}
       />
-      <SplinePathGuide />
 
       {/* Project City — ALWAYS mounted at fixed world position; ALL 5 areas stay visible */}
       <ProjectCityIsland
