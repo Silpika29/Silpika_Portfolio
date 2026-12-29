@@ -396,7 +396,7 @@ export function App() {
     const bandHalf = 0.022;
     const p0 = jStation.bestProgress - bandHalf;
     const p1 = jStation.bestProgress + bandHalf;
-    const frac = (stopIdx + 0.5) / 5;
+    const frac = (stopIdx + 0.5) / 3;
     const targetP = p0 + (p1 - p0) * frac;
     const trackTop = track.getBoundingClientRect().top + window.scrollY;
     const scrollable = Math.max(0, track.offsetHeight - window.innerHeight);

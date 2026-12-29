@@ -41,14 +41,14 @@ function hillHeight(x: number, z: number): number {
   return 0.14 + climb * 3.15 + ridge * climb;
 }
 
-/** Strictly increasing monotone curve slowing smoothly near each of the 5 stops without freezing. */
+/** Strictly increasing monotone curve slowing smoothly near each of the 3 education stops. */
 export function journeyHillCurve(t: number): number {
   const x = Math.max(0, Math.min(1, t));
-  // 5 stops at u ≈ 0.08, 0.28, 0.49, 0.70, 0.90; gentle wave derivative strictly >= 0.45
-  return x - Math.sin(x * Math.PI * 10) * 0.012;
+  // 3 stops at u ≈ 0.16, 0.50, 0.84; derivative stays strictly positive
+  return x - Math.sin(x * Math.PI * 6) * 0.015;
 }
 
-const STOP_U = [0.09, 0.29, 0.50, 0.71, 0.91];
+const STOP_U = [0.16, 0.5, 0.84];
 
 interface JourneyHillIslandProps {
   position: [number, number, number];
@@ -57,6 +57,13 @@ interface JourneyHillIslandProps {
   journeyProgressRef: React.MutableRefObject<number>;
 }
 
+/**
+ * Journey hill diorama (EDUCATION ONLY — 3 stops):
+ *   1. Class X (2020-21, 84%) — school & flag
+ *   2. Class XII (2022-23, 91.6%) — college block & books
+ *   3. B.Tech AI & ML, Panimalar (2023-27, CGPA 8.86/10) — campus gate, laptop & graduation cap
+ * Plus 3 progressive roadside lamps, tiny green bike climbing the hill, and "What's next" summit flag.
+ */
 export const JourneyHillIsland = memo(function JourneyHillIsland({
   position,
   isMobile,
@@ -64,9 +71,9 @@ export const JourneyHillIsland = memo(function JourneyHillIsland({
   journeyProgressRef,
 }: JourneyHillIslandProps) {
   const bikeRef = useRef<THREE.Group>(null);
-  const dishRef = useRef<THREE.Group>(null);
   const flagRef = useRef<THREE.Mesh>(null);
   const schoolFlagRef = useRef<THREE.Mesh>(null);
+  const tasselRef = useRef<THREE.Mesh>(null);
   const lampBulbRefs = useRef<Array<THREE.Mesh | null>>([]);
   const lampGlowRefs = useRef<Array<THREE.Mesh | null>>([]);
 
@@ -85,18 +92,9 @@ export const JourneyHillIsland = memo(function JourneyHillIsland({
   const cylGeo = useMemo(() => new THREE.CylinderGeometry(0.5, 0.5, 1, 10), []);
   const sphereGeo = useMemo(() => new THREE.IcosahedronGeometry(0.5, 1), []);
   const planeGeo = useMemo(() => new THREE.PlaneGeometry(1, 1), []);
-  const dishGeo = useMemo(() => {
-    const pts: THREE.Vector2[] = [];
-    for (let i = 0; i <= 8; i++) {
-      const r = (i / 8) * 0.62;
-      pts.push(new THREE.Vector2(r, r * r * 0.65));
-    }
-    return new THREE.LatheGeometry(pts, 14);
-  }, []);
 
   // Build sloped winding hill terrain + CatmullRom uphill road spline
   const { hillGeo, roadCurve, roadGeo, stopCoords } = useMemo(() => {
-    // Low-poly stepped terraced hill wedges rising from left (-X) to right (+X)
     const hg = new THREE.BoxGeometry(10.8, 3.6, 7.0, 14, 1, 8);
     const pos = hg.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < pos.count; i++) {
@@ -112,20 +110,20 @@ export const JourneyHillIsland = memo(function JourneyHillIsland({
     }
     hg.computeVertexNormals();
 
-    // Winding uphill road climbing past all 5 stops
+    // Winding uphill road climbing past all 3 education stops
     const pts: THREE.Vector3[] = [
-      new THREE.Vector3(-4.1, hillHeight(-4.1, 2.0) + 0.08, 2.0),
-      new THREE.Vector3(-2.5, hillHeight(-2.5, 1.35) + 0.08, 1.35),
-      new THREE.Vector3(-1.3, hillHeight(-1.3, 0.25) + 0.08, 0.25),
-      new THREE.Vector3(0.3, hillHeight(0.3, -0.45) + 0.08, -0.45),
-      new THREE.Vector3(1.8, hillHeight(1.8, 0.65) + 0.08, 0.65),
-      new THREE.Vector3(3.3, hillHeight(3.3, -0.35) + 0.08, -0.35),
+      new THREE.Vector3(-4.2, hillHeight(-4.2, 1.95) + 0.08, 1.95),
+      new THREE.Vector3(-2.6, hillHeight(-2.6, 1.25) + 0.08, 1.25),
+      new THREE.Vector3(-1.1, hillHeight(-1.1, 0.25) + 0.08, 0.25),
+      new THREE.Vector3(0.4, hillHeight(0.4, -0.35) + 0.08, -0.35),
+      new THREE.Vector3(2.0, hillHeight(2.0, 0.55) + 0.08, 0.55),
+      new THREE.Vector3(3.45, hillHeight(3.45, -0.35) + 0.08, -0.35),
       new THREE.Vector3(4.35, hillHeight(4.35, -0.95) + 0.08, -0.95),
     ];
     const rc = new THREE.CatmullRomCurve3(pts, false, 'centripetal', 0.45);
 
     const segs = 64;
-    const hw = 0.34;
+    const hw = 0.36;
     const rPos: number[] = [];
     const rIdx: number[] = [];
     const up = new THREE.Vector3(0, 1, 0);
@@ -165,10 +163,10 @@ export const JourneyHillIsland = memo(function JourneyHillIsland({
     saffron: new THREE.MeshToonMaterial({ color: PALETTE.saffron, gradientMap: ramp }),
     sun: new THREE.MeshToonMaterial({ color: PALETTE.sun, gradientMap: ramp }),
     red: new THREE.MeshToonMaterial({ color: PALETTE.red, gradientMap: ramp }),
-    wood: new THREE.MeshToonMaterial({ color: '#613D23', gradientMap: ramp }),
+    navy: new THREE.MeshToonMaterial({ color: '#1F2B3D', gradientMap: ramp }),
     metal: new THREE.MeshToonMaterial({ color: '#2E2926', gradientMap: ramp }),
     white: new THREE.MeshToonMaterial({ color: '#EFE6D2', gradientMap: ramp }),
-    dish: new THREE.MeshToonMaterial({ color: '#DCE3E2', gradientMap: ramp, side: THREE.DoubleSide }),
+    winLit: new THREE.MeshBasicMaterial({ color: '#FFE39C' }),
     screen: new THREE.MeshBasicMaterial({ color: '#6CF0E2' }),
     flag: new THREE.MeshToonMaterial({ map: nextFlagTex, gradientMap: ramp, side: THREE.DoubleSide }),
     bikeGreen: new THREE.MeshToonMaterial({ color: '#46C93A', gradientMap: ramp }),
@@ -195,18 +193,17 @@ export const JourneyHillIsland = memo(function JourneyHillIsland({
       cylGeo.dispose();
       sphereGeo.dispose();
       planeGeo.dispose();
-      dishGeo.dispose();
       nextFlagTex.dispose();
       Object.values(mats).forEach((m) => m.dispose());
     };
-  }, [baseGeo, boxEdges, boxGeo, cylGeo, dishGeo, hillGeo, mats, nextFlagTex, planeGeo, roadGeo, sphereGeo]);
+  }, [baseGeo, boxEdges, boxGeo, cylGeo, hillGeo, mats, nextFlagTex, planeGeo, roadGeo, sphereGeo]);
 
   const tmpPos = useMemo(() => new THREE.Vector3(), []);
   const tmpTan = useMemo(() => new THREE.Vector3(), []);
 
   useFrame((state) => {
     const t = state.clock.elapsedTime;
-    // Animate tiny green bike climbing the hill smoothly from stop 1 to summit
+    // Animate tiny green bike climbing the hill smoothly from Stop 1 -> Stop 3
     if (bikeRef.current) {
       const localU = journeyHillCurve(journeyProgressRef.current);
       roadCurve.getPointAt(localU, tmpPos);
@@ -214,13 +211,10 @@ export const JourneyHillIsland = memo(function JourneyHillIsland({
       bikeRef.current.position.set(tmpPos.x, tmpPos.y + 0.14, tmpPos.z);
       bikeRef.current.rotation.y = Math.atan2(tmpTan.x, tmpTan.z);
     }
-    // Rotating NARL radar dish on stop 5
-    if (dishRef.current) {
-      dishRef.current.rotation.y = Math.sin(t * 0.7) * 0.55;
-    }
-    // Flags gently flutter
+    // Flags & tassel gently flutter
     if (flagRef.current) flagRef.current.rotation.y = Math.sin(t * 2.4) * 0.12;
     if (schoolFlagRef.current) schoolFlagRef.current.rotation.y = Math.sin(t * 3.1) * 0.18;
+    if (tasselRef.current) tasselRef.current.rotation.z = Math.sin(t * 2.7) * 0.16;
     // Passed lamps glow warmly
     lampBulbRefs.current.forEach((bulb, i) => {
       if (!bulb) return;
@@ -251,80 +245,84 @@ export const JourneyHillIsland = memo(function JourneyHillIsland({
       <mesh geometry={hillGeo} material={mats.hill} />
       <mesh geometry={roadGeo} material={mats.road} />
 
-      {/* ============ 5 MILESTONE STOP MODELS (IN DATE ORDER) ============ */}
+      {/* ============ 3 EDUCATION MILESTONE STOP MODELS ============ */}
 
-      {/* Stop 1 (2020-21): Class X — school with flag */}
-      <group position={[stopCoords[0][0] - 0.15, stopCoords[0][1] - 0.14, stopCoords[0][2] - 1.0]} name="stop-class-x">
-        <mesh position={[0, 0.42, 0]} scale={[1.2, 0.84, 0.82]} geometry={boxGeo} material={mats.wall} />
-        <lineSegments position={[0, 0.42, 0]} scale={[1.2, 0.84, 0.82]} geometry={boxEdges} material={edgeMat} />
-        <mesh position={[0, 0.9, 0]} scale={[1.34, 0.14, 0.96]} geometry={boxGeo} material={mats.roof} />
-        <mesh position={[0.45, 1.25, 0.1]} scale={[0.05, 0.65, 0.05]} geometry={cylGeo} material={mats.metal} />
-        <mesh ref={schoolFlagRef} position={[0.64, 1.48, 0.1]} scale={[0.38, 0.2, 0.03]} geometry={boxGeo} material={mats.sun} />
+      {/* Stop 1 (2020-21, 84%): Class X — school with lit windows & flag */}
+      <group position={[stopCoords[0][0] - 0.15, stopCoords[0][1] - 0.16, stopCoords[0][2] - 1.05]} name="stop-class-x">
+        <mesh position={[0, 0.52, 0]} scale={[1.5, 1.04, 0.96]} geometry={boxGeo} material={mats.wall} />
+        <lineSegments position={[0, 0.52, 0]} scale={[1.5, 1.04, 0.96]} geometry={boxEdges} material={edgeMat} />
+        <mesh position={[0, 1.1, 0]} scale={[1.66, 0.16, 1.1]} geometry={boxGeo} material={mats.roof} />
+        {/* Warm lit windows & door */}
+        <mesh position={[-0.42, 0.62, 0.49]} scale={[0.26, 0.3, 0.04]} geometry={boxGeo} material={mats.winLit} />
+        <mesh position={[0.42, 0.62, 0.49]} scale={[0.26, 0.3, 0.04]} geometry={boxGeo} material={mats.winLit} />
+        <mesh position={[0, 0.32, 0.49]} scale={[0.28, 0.58, 0.05]} geometry={boxGeo} material={mats.navy} />
+        {/* School flagpole & waving gold flag */}
+        <mesh position={[0.92, 0.85, 0.25]} scale={[0.06, 1.65, 0.06]} geometry={cylGeo} material={mats.metal} />
+        <mesh ref={schoolFlagRef} position={[1.18, 1.48, 0.25]} scale={[0.52, 0.28, 0.04]} geometry={boxGeo} material={mats.sun} />
       </group>
 
-      {/* Stop 2 (2022-23): Class XII — college block & books */}
-      <group position={[stopCoords[1][0] - 0.1, stopCoords[1][1] - 0.16, stopCoords[1][2] - 1.05]} name="stop-class-xii">
-        <mesh position={[0, 0.52, 0]} scale={[1.38, 1.04, 0.86]} geometry={boxGeo} material={mats.wall} />
-        <lineSegments position={[0, 0.52, 0]} scale={[1.38, 1.04, 0.86]} geometry={boxEdges} material={edgeMat} />
-        <mesh position={[0, 1.1, 0]} scale={[1.48, 0.14, 0.98]} geometry={boxGeo} material={mats.teal} />
-        {/* Stack of books beside block */}
-        <mesh position={[0.88, 0.12, 0.2]} scale={[0.46, 0.14, 0.34]} geometry={boxGeo} material={mats.red} />
-        <mesh position={[0.88, 0.26, 0.2]} scale={[0.42, 0.14, 0.3]} geometry={boxGeo} material={mats.sun} />
+      {/* Stop 2 (2022-23, 91.6%): Class XII — taller college block & books */}
+      <group position={[stopCoords[1][0], stopCoords[1][1] - 0.18, stopCoords[1][2] - 1.12]} name="stop-class-xii">
+        <mesh position={[0, 0.68, 0]} scale={[1.68, 1.36, 1.02]} geometry={boxGeo} material={mats.wall} />
+        <lineSegments position={[0, 0.68, 0]} scale={[1.68, 1.36, 1.02]} geometry={boxEdges} material={edgeMat} />
+        <mesh position={[0, 1.42, 0]} scale={[1.82, 0.16, 1.16]} geometry={boxGeo} material={mats.teal} />
+        {/* Upper & lower warm lit windows */}
+        {[-0.48, 0, 0.48].map((wx) => (
+          <mesh key={`u-${wx}`} position={[wx, 0.96, 0.52]} scale={[0.26, 0.26, 0.04]} geometry={boxGeo} material={mats.winLit} />
+        ))}
+        {[-0.48, 0.48].map((wx) => (
+          <mesh key={`l-${wx}`} position={[wx, 0.42, 0.52]} scale={[0.26, 0.26, 0.04]} geometry={boxGeo} material={mats.winLit} />
+        ))}
+        <mesh position={[0, 0.3, 0.52]} scale={[0.3, 0.56, 0.05]} geometry={boxGeo} material={mats.navy} />
+        {/* Stack of 3 books beside college block */}
+        <mesh position={[1.12, 0.12, 0.25]} scale={[0.56, 0.15, 0.4]} geometry={boxGeo} material={mats.red} />
+        <mesh position={[1.12, 0.27, 0.25]} scale={[0.5, 0.15, 0.36]} geometry={boxGeo} material={mats.sun} />
+        <mesh position={[1.12, 0.42, 0.25]} scale={[0.46, 0.14, 0.34]} geometry={boxGeo} material={mats.teal} />
       </group>
 
-      {/* Stop 3 (2023-27): B.Tech AI & ML — campus gate & laptop */}
-      <group position={[stopCoords[2][0], stopCoords[2][1] - 0.18, stopCoords[2][2] - 1.05]} name="stop-btech">
-        <mesh position={[-0.65, 0.62, 0]} scale={[0.24, 1.24, 0.24]} geometry={boxGeo} material={mats.saffron} />
-        <mesh position={[0.65, 0.62, 0]} scale={[0.24, 1.24, 0.24]} geometry={boxGeo} material={mats.saffron} />
-        <mesh position={[0, 1.32, 0]} scale={[1.72, 0.26, 0.3]} geometry={boxGeo} material={mats.teal} />
-        {/* Miniature laptop in front of gate */}
-        <mesh position={[0, 0.08, 0.22]} scale={[0.66, 0.08, 0.44]} geometry={boxGeo} material={mats.metal} />
-        <mesh position={[0, 0.32, 0.04]} rotation={[-0.2, 0, 0]} scale={[0.62, 0.46, 0.05]} geometry={boxGeo} material={mats.metal} />
-        <mesh position={[0, 0.32, 0.08]} rotation={[-0.2, 0, 0]} scale={[0.52, 0.34, 1]} geometry={planeGeo} material={mats.screen} />
-      </group>
+      {/* Stop 3 (2023-27, CGPA 8.86/10): B.Tech AI & ML — campus gate, laptop & graduation cap */}
+      <group position={[stopCoords[2][0] - 0.35, stopCoords[2][1] - 0.2, stopCoords[2][2] - 1.12]} name="stop-btech">
+        {/* Campus gate */}
+        <mesh position={[-0.78, 0.72, 0]} scale={[0.26, 1.44, 0.26]} geometry={boxGeo} material={mats.saffron} />
+        <mesh position={[0.78, 0.72, 0]} scale={[0.26, 1.44, 0.26]} geometry={boxGeo} material={mats.saffron} />
+        <mesh position={[0, 1.5, 0]} scale={[2.0, 0.3, 0.34]} geometry={boxGeo} material={mats.teal} />
+        <lineSegments position={[0, 1.5, 0]} scale={[2.0, 0.3, 0.34]} geometry={boxEdges} material={edgeMat} />
 
-      {/* Stop 4 (Dec 2024): British Airways virtual program — plane & data desk */}
-      <group position={[stopCoords[3][0], stopCoords[3][1] - 0.32, stopCoords[3][2] - 1.05]} name="stop-ba">
-        {/* Data desk + glowing monitor */}
-        <mesh position={[-0.35, 0.28, 0.1]} scale={[0.92, 0.08, 0.56]} geometry={boxGeo} material={mats.wood} />
-        <mesh position={[-0.35, 0.14, 0.1]} scale={[0.12, 0.28, 0.42]} geometry={boxGeo} material={mats.metal} />
-        <mesh position={[-0.35, 0.58, 0]} scale={[0.56, 0.42, 0.06]} geometry={boxGeo} material={mats.metal} />
-        <mesh position={[-0.35, 0.58, 0.04]} scale={[0.46, 0.32, 1]} geometry={planeGeo} material={mats.screen} />
-        {/* Stylized miniature airplane */}
-        <group position={[0.65, 1.18, 0]} rotation={[0.08, -0.45, 0.14]}>
-          <mesh rotation={[0, 0, Math.PI / 2]} scale={[0.2, 1.22, 0.2]} geometry={cylGeo} material={mats.white} />
-          <mesh scale={[0.3, 0.06, 1.28]} geometry={boxGeo} material={mats.white} />
-          <mesh position={[-0.48, 0.18, 0]} scale={[0.2, 0.36, 0.06]} geometry={boxGeo} material={mats.red} />
+        {/* Glowing miniature laptop in front of gate */}
+        <group position={[-0.25, 0.06, 0.28]}>
+          <mesh position={[0, 0.05, 0.2]} scale={[0.78, 0.09, 0.52]} geometry={boxGeo} material={mats.metal} />
+          <mesh position={[0, 0.36, -0.02]} rotation={[-0.22, 0, 0]} scale={[0.76, 0.56, 0.05]} geometry={boxGeo} material={mats.metal} />
+          <mesh position={[0, 0.36, 0.02]} rotation={[-0.22, 0, 0]} scale={[0.64, 0.42, 1]} geometry={planeGeo} material={mats.screen} />
+        </group>
+
+        {/* Graduation cap (mortarboard + gold button + dangling tassel) */}
+        <group position={[0.72, 0.3, 0.34]} rotation={[0.06, -0.35, -0.08]} name="graduation-cap">
+          {/* Skullcap base */}
+          <mesh position={[0, 0, 0]} scale={[0.48, 0.28, 0.48]} geometry={cylGeo} material={mats.navy} />
+          {/* Flat mortarboard diamond */}
+          <mesh position={[0, 0.18, 0]} rotation={[0, Math.PI / 4, 0]} scale={[0.76, 0.07, 0.76]} geometry={boxGeo} material={mats.navy} />
+          <lineSegments position={[0, 0.18, 0]} rotation={[0, Math.PI / 4, 0]} scale={[0.76, 0.07, 0.76]} geometry={boxEdges} material={edgeMat} />
+          {/* Gold top button & swinging tassel */}
+          <mesh position={[0, 0.23, 0]} scale={[0.1, 0.06, 0.1]} geometry={cylGeo} material={mats.sun} />
+          <mesh ref={tasselRef} position={[0.24, 0.02, 0.22]} scale={[0.05, 0.32, 0.05]} geometry={cylGeo} material={mats.sun} />
         </group>
       </group>
 
-      {/* Stop 5 (Jun-Jul 2025): NARL, ISRO internship — radar dish */}
-      <group position={[stopCoords[4][0] - 0.1, stopCoords[4][1] - 0.16, stopCoords[4][2] - 0.95]} name="stop-narl">
-        <mesh position={[0, 0.28, 0]} scale={[0.52, 0.56, 0.52]} geometry={cylGeo} material={mats.metal} />
-        <group ref={dishRef} position={[0, 0.65, 0]}>
-          <group rotation={[-0.7, 0, 0]}>
-            <mesh geometry={dishGeo} material={mats.dish} />
-            <mesh position={[0, 0.42, 0]} scale={[0.04, 0.42, 0.04]} geometry={cylGeo} material={mats.saffron} />
-            <mesh position={[0, 0.66, 0]} scale={[0.1, 0.1, 0.1]} geometry={sphereGeo} material={mats.sun} />
-          </group>
-        </group>
-      </group>
-
-      {/* ============ 5 ROADSIDE MILESTONE LAMPS (LIGHT UP AS PASSED) ============ */}
+      {/* ============ 3 ROADSIDE MILESTONE LAMPS (LIGHT UP AS PASSED) ============ */}
       {stopCoords.map(([sx, sy, sz], i) => (
-        <group key={i} position={[sx + 0.45, sy, sz + 0.45]} name={`journey-lamp-${i}`}>
-          <mesh position={[0, 0.44, 0]} scale={[0.07, 0.88, 0.07]} geometry={cylGeo} material={mats.metal} />
+        <group key={i} position={[sx + 0.5, sy, sz + 0.45]} name={`journey-lamp-${i}`}>
+          <mesh position={[0, 0.46, 0]} scale={[0.07, 0.92, 0.07]} geometry={cylGeo} material={mats.metal} />
           <mesh
             ref={(el) => { lampBulbRefs.current[i] = el; }}
-            position={[0, 0.94, 0]}
-            scale={[0.22, 0.22, 0.22]}
+            position={[0, 0.98, 0]}
+            scale={[0.24, 0.24, 0.24]}
             geometry={sphereGeo}
             material={i <= activeStop ? mats.lampLit : mats.lampOff}
           />
           <mesh
             ref={(el) => { lampGlowRefs.current[i] = el; }}
-            position={[0, 0.94, 0]}
-            scale={[0.92, 0.92, 1]}
+            position={[0, 0.98, 0]}
+            scale={[0.98, 0.98, 1]}
             geometry={planeGeo}
             material={mats.glow}
             visible={i <= activeStop}
@@ -334,10 +332,10 @@ export const JourneyHillIsland = memo(function JourneyHillIsland({
 
       {/* ============ TOP OF HILL FLAG: "What's next" ============ */}
       <group position={[summitX, summitY, summitZ]} name="journey-summit-flag">
-        <mesh position={[0, 0.95, 0]} scale={[0.08, 1.9, 0.08]} geometry={cylGeo} material={mats.metal} />
+        <mesh position={[0, 1.0, 0]} scale={[0.08, 2.0, 0.08]} geometry={cylGeo} material={mats.metal} />
         <mesh
           ref={flagRef}
-          position={[0.76, 1.56, 0]}
+          position={[0.76, 1.62, 0]}
           scale={[1.48, 0.56, 1]}
           geometry={planeGeo}
           material={mats.flag}
@@ -345,7 +343,7 @@ export const JourneyHillIsland = memo(function JourneyHillIsland({
       </group>
 
       {/* ============ TINY GREEN BIKE CLIMBING THE HILL ============ */}
-      <group ref={bikeRef} scale={0.58} name="journey-hill-bike">
+      <group ref={bikeRef} scale={0.62} name="journey-hill-bike">
         <mesh position={[0, 0.24, 0]} scale={[0.3, 0.28, 0.82]} geometry={boxGeo} material={mats.bikeGreen} />
         <mesh position={[0, 0.14, 0.34]} rotation={[0, 0, Math.PI / 2]} scale={[0.24, 0.1, 0.24]} geometry={cylGeo} material={mats.bikeBlack} />
         <mesh position={[0, 0.14, -0.34]} rotation={[0, 0, Math.PI / 2]} scale={[0.24, 0.1, 0.24]} geometry={cylGeo} material={mats.bikeBlack} />

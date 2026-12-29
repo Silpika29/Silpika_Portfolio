@@ -358,7 +358,7 @@ function SceneRig({
       const localT = Math.max(0, Math.min(1, (u - uStart) / (uEnd - uStart)));
       journeyProgressRef.current = localT;
       if (rideState.activeId === 'journey') {
-        const stopIdx = Math.min(4, Math.floor(localT * 5));
+        const stopIdx = Math.min(2, Math.floor(localT * 3));
         if (stopIdx !== prevJourneyStopRef.current) {
           prevJourneyStopRef.current = stopIdx;
           onJourneyStopChange(stopIdx);
