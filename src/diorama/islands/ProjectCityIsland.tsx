@@ -264,27 +264,13 @@ export const ProjectCityIsland = memo(function ProjectCityIsland({
     padBase: new THREE.MeshToonMaterial({ color: '#FFFFFF', gradientMap: ramp }),
   }), [gateTex, glowTex, groundTex, parkTex, ramp, strataTex]);
 
-  // Show full detail only for the active area (overview uses crisp simplified silhouettes < 150 draw calls)
-  const isOverview = activeSubId === 'projects-overview';
-
   useEffect(() => {
     const dummy = new THREE.Object3D();
     const col = new THREE.Color();
 
     if (padInstRef.current && signPostInstRef.current && signBoardInstRef.current && parkInstRef.current) {
+      // ALL 5 project area pads, signboards, and parking aprons stay permanently visible in the world!
       PROJECT_CITY_AREAS.forEach((area, i) => {
-        const isCurrent = isOverview || activeSubId === area.id;
-        if (!isCurrent) {
-          // Hide inactive areas completely while one area is active (dark calm backdrop + fewer draw calls)
-          dummy.position.set(0, -100, 0);
-          dummy.scale.setScalar(0.0001);
-          dummy.updateMatrix();
-          padInstRef.current!.setMatrixAt(i, dummy.matrix);
-          signPostInstRef.current!.setMatrixAt(i, dummy.matrix);
-          signBoardInstRef.current!.setMatrixAt(i, dummy.matrix);
-          parkInstRef.current!.setMatrixAt(i, dummy.matrix);
-          return;
-        }
         const padScaleXZ =
           area.id === 'mine-minds' || area.id === 'rythuvani'
             ? 1.22
@@ -336,7 +322,7 @@ export const ProjectCityIsland = memo(function ProjectCityIsland({
       signBoardInstRef.current.instanceMatrix.needsUpdate = true;
       parkInstRef.current.instanceMatrix.needsUpdate = true;
     }
-  }, [activeSubId, isOverview]);
+  }, []);
 
   useEffect(() => {
     const dummy = new THREE.Object3D();
@@ -411,28 +397,26 @@ export const ProjectCityIsland = memo(function ProjectCityIsland({
       <mesh geometry={cityGeo.sideGeo} material={inkMat} scale={[1.008, 1.008, 1.008]} />
       <mesh geometry={cityGeo.topGeo} material={mats.top} />
 
-      {/* ============ WELCOME GATE SIGNED "PROJECTS" (overview only) ============ */}
-      {isOverview && (
-        <group position={[-26.2, 0.05, 11.4]} rotation={[0, -1.18, 0]} name="projects-welcome-gate">
-          <mesh position={[-1.6, 1.75, 0]} scale={[0.32, 3.5, 0.32]} geometry={boxGeo} material={mats.gatePost} />
-          <mesh position={[1.6, 1.75, 0]} scale={[0.32, 3.5, 0.32]} geometry={boxGeo} material={mats.gatePost} />
-          <mesh position={[0, 3.65, 0]} scale={[4.1, 0.36, 0.42]} geometry={boxGeo} material={mats.gateBeam} />
-          <lineSegments position={[0, 3.65, 0]} scale={[4.1, 0.36, 0.42]} geometry={boxEdges} material={edgeMat} />
-          {/* Crisp "PROJECTS" signboard facing incoming bike */}
-          <mesh position={[0, 3.0, 0.08]} scale={[3.0, 0.85, 0.14]} geometry={boxGeo} material={mats.gatePost} />
-          <mesh position={[0, 3.0, 0.17]} scale={[2.86, 0.72, 1]} geometry={planeGeo} material={mats.gateSign} />
-          <mesh position={[0, 3.0, -0.01]} rotation={[0, Math.PI, 0]} scale={[2.86, 0.72, 1]} geometry={planeGeo} material={mats.gateSign} />
-          {/* Warm gate lanterns */}
-          <mesh position={[-1.6, 3.2, 0.25]} scale={[0.26, 0.26, 0.26]} geometry={sphereGeo} material={mats.lampBulb} />
-          <mesh position={[1.6, 3.2, 0.25]} scale={[0.26, 0.26, 0.26]} geometry={sphereGeo} material={mats.lampBulb} />
-        </group>
-      )}
+      {/* ============ WELCOME GATE SIGNED "PROJECTS" (always mounted & visible) ============ */}
+      <group position={[-26.2, 0.05, 11.4]} rotation={[0, -1.18, 0]} name="projects-welcome-gate">
+        <mesh position={[-1.6, 1.75, 0]} scale={[0.32, 3.5, 0.32]} geometry={boxGeo} material={mats.gatePost} />
+        <mesh position={[1.6, 1.75, 0]} scale={[0.32, 3.5, 0.32]} geometry={boxGeo} material={mats.gatePost} />
+        <mesh position={[0, 3.65, 0]} scale={[4.1, 0.36, 0.42]} geometry={boxGeo} material={mats.gateBeam} />
+        <lineSegments position={[0, 3.65, 0]} scale={[4.1, 0.36, 0.42]} geometry={boxEdges} material={edgeMat} />
+        {/* Crisp "PROJECTS" signboard facing incoming bike */}
+        <mesh position={[0, 3.0, 0.08]} scale={[3.0, 0.85, 0.14]} geometry={boxGeo} material={mats.gatePost} />
+        <mesh position={[0, 3.0, 0.17]} scale={[2.86, 0.72, 1]} geometry={planeGeo} material={mats.gateSign} />
+        <mesh position={[0, 3.0, -0.01]} rotation={[0, Math.PI, 0]} scale={[2.86, 0.72, 1]} geometry={planeGeo} material={mats.gateSign} />
+        {/* Warm gate lanterns */}
+        <mesh position={[-1.6, 3.2, 0.25]} scale={[0.26, 0.26, 0.26]} geometry={sphereGeo} material={mats.lampBulb} />
+        <mesh position={[1.6, 3.2, 0.25]} scale={[0.26, 0.26, 0.26]} geometry={sphereGeo} material={mats.lampBulb} />
+      </group>
 
-      {/* ============ INSTANCED TREES & STREET LAMPS (overview only for clean dark backdrop) ============ */}
-      <instancedMesh ref={treeTrunksRef} args={[cylGeo, mats.trunk, cityTrees.length]} visible={isOverview} />
-      <instancedMesh ref={treeCanopiesRef} args={[canopyGeo, mats.canopy, cityTrees.length]} visible={isOverview} />
-      <instancedMesh ref={lampPolesRef} args={[cylGeo, mats.lampPost, lamps.length]} visible={isOverview} />
-      <instancedMesh ref={lampBulbsRef} args={[sphereGeo, mats.lampBulb, lamps.length]} visible={isOverview} />
+      {/* ============ INSTANCED TREES & STREET LAMPS (always visible!) ============ */}
+      <instancedMesh ref={treeTrunksRef} args={[cylGeo, mats.trunk, cityTrees.length]} />
+      <instancedMesh ref={treeCanopiesRef} args={[canopyGeo, mats.canopy, cityTrees.length]} />
+      <instancedMesh ref={lampPolesRef} args={[cylGeo, mats.lampPost, lamps.length]} />
+      <instancedMesh ref={lampBulbsRef} args={[sphereGeo, mats.lampBulb, lamps.length]} />
 
       {/* ============ INSTANCED AREA PADS, SIGN POSTS, BOARDS & PARKING SPOTS ============ */}
       <instancedMesh ref={padInstRef} args={[padGeo, mats.padBase, PROJECT_CITY_AREAS.length]} />
@@ -440,10 +424,8 @@ export const ProjectCityIsland = memo(function ProjectCityIsland({
       <instancedMesh ref={signBoardInstRef} args={[boxGeo, mats.gatePost, PROJECT_CITY_AREAS.length]} />
       <instancedMesh ref={parkInstRef} args={[planeGeo, mats.park, PROJECT_CITY_AREAS.length]} />
 
-      {/* ============ 5 DISTINCT PROJECT AREAS (only active area visible while one is selected) ============ */}
+      {/* ============ 5 DISTINCT PROJECT AREAS (ALL stay mounted & visible — two detail levels!) ============ */}
       {PROJECT_CITY_AREAS.map((area, idx) => {
-        const isCurrent = isOverview || activeSubId === area.id;
-        if (!isCurrent) return null;
         const heroActive = activeSubId === area.id;
         return (
           <group key={area.id} position={area.localPos} name={`city-area-${area.id}`}>
