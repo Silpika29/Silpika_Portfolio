@@ -52,50 +52,48 @@ export interface ProjectAreaBounds {
 export const PROJECT_AREA_BOUNDS: Record<ProjectAreaBounds['id'], ProjectAreaBounds> = {
   'mine-minds': {
     id: 'mine-minds',
-    modelCenter: [0.3, 2.75, -0.35],
-    width: 9.2,
+    modelCenter: [0.25, 2.80, -0.35],
+    width: 7.8,
     height: 5.75,
-    depth: 3.1,
-    fillHeightFrac: 0.64,
-    roadOffset: [3.25, 0.04, 1.65],
+    depth: 2.2,
+    fillHeightFrac: 0.62,
+    roadOffset: [3.15, 0.04, 1.55],
   },
   rythuvani: {
     id: 'rythuvani',
-    modelCenter: [0.25, 1.38, -0.1],
-    width: 8.4,
-    height: 2.75,
-    depth: 4.5,
-    fillHeightFrac: 0.54,
-    roadOffset: [2.85, 0.04, 1.85],
+    modelCenter: [0.15, 1.50, -0.1],
+    width: 6.2,
+    height: 3.15,
+    depth: 2.8,
+    fillHeightFrac: 0.62,
+    roadOffset: [2.05, 0.04, 2.15],
   },
   nomadcare: {
     id: 'nomadcare',
-    modelCenter: [0.05, 1.85, -0.2],
-    width: 8.0,
+    modelCenter: [0.0, 1.85, -0.2],
+    width: 6.0,
     height: 3.65,
-    depth: 4.2,
-    fillHeightFrac: 0.60,
-    roadOffset: [2.65, 0.04, 1.75],
+    depth: 2.6,
+    fillHeightFrac: 0.62,
+    roadOffset: [2.05, 0.04, 1.85],
   },
   'education-support': {
     id: 'education-support',
-    modelCenter: [-0.05, 1.50, -0.2],
-    width: 8.2,
-    height: 2.95,
-    depth: 3.8,
-    fillHeightFrac: 0.56,
-    maxFrontDist: 11.4,
-    roadOffset: [2.55, 0.04, 1.65],
+    modelCenter: [0.0, 1.55, -0.2],
+    width: 5.6,
+    height: 3.05,
+    depth: 2.4,
+    fillHeightFrac: 0.62,
+    roadOffset: [1.95, 0.04, 1.85],
   },
   'saree-try-on': {
     id: 'saree-try-on',
     modelCenter: [0.05, 1.48, -0.15],
-    width: 6.8,
-    height: 2.80,
-    depth: 3.5,
-    fillHeightFrac: 0.54,
-    maxFrontDist: 8.85,
-    roadOffset: [1.85, 0.04, 1.55],
+    width: 5.2,
+    height: 2.85,
+    depth: 2.4,
+    fillHeightFrac: 0.62,
+    roadOffset: [1.65, 0.04, 1.95],
   },
 };
 
@@ -111,35 +109,35 @@ export interface ComputedAreaCamera {
 /**
  * ONE shared camera function for all 5 Project City areas.
  * Uses Saree's approved eye-level pitch (6.2°), yaw 0° (straight on), and shared lens.
- * Distance is derived directly from each model's bounding box and viewport aspect.
+ * Distance aims squarely for 60-65% screen height on desktop while keeping the model
+ * in the right 60% and the parked bike + 1.5× signboard cleanly inside the frame.
  */
 export function computeProjectAreaCamera(bounds: ProjectAreaBounds): ComputedAreaCamera {
   const pitchRad = (SHARED_AREA_PITCH_DEG * Math.PI) / 180;
   const tanPitch = Math.tan(pitchRad);
 
-  // ---- DESKTOP (computed at 1280×800 worst-case aspect 1.60 so 1280×720 fits too) ----
+  // ---- DESKTOP: target 60-65% screen height with right-60% centering & yaw 0° ----
   const halfTanV = Math.tan(((SHARED_AREA_FOV_DESKTOP * 0.5) * Math.PI) / 180);
-  const fillH = bounds.fillHeightFrac ?? 0.65;
+  const fillH = bounds.fillHeightFrac ?? 0.62;
   const dFromH = (bounds.height / fillH) / (2 * halfTanV);
-  // Fit model + bike comfortably inside right ~52% (leaving left 40% dark & >= 24px right margin on 1280×800!)
-  const dFromW = ((bounds.width + 0.85) / 0.52) / (2 * halfTanV * DESKTOP_WORST_ASPECT);
-  const rawD = Math.max(dFromH, dFromW) + bounds.depth * 0.5;
-  const dDesk = Math.min(rawD, bounds.maxFrontDist ?? 24);
+  // Keep horizontal width inside ~64% of 1280×800 width (right side, leaving left text clean)
+  const dFromW = ((bounds.width + 0.35) / 0.62) / (2 * halfTanV * DESKTOP_WORST_ASPECT);
+  const dDesk = Math.max(dFromH, dFromW) + bounds.depth * 0.25;
   const visW = 2 * dDesk * halfTanV * DESKTOP_WORST_ASPECT;
-  // Center the model+bike cleanly inside the right 60% (screen X ≈ 0.655) with YAW = 0°
-  const shiftLeft = 0.155 * visW;
+  // Center model + front-right bike cleanly inside the right 60% with >= 24px right margin
+  const shiftLeft = 0.135 * visW;
   const deskX = Number((bounds.modelCenter[0] - shiftLeft).toFixed(2));
   const deskLookY = Number(bounds.modelCenter[1].toFixed(2));
   const deskCamY = Number((bounds.modelCenter[1] + dDesk * tanPitch).toFixed(2));
   const deskCamZ = Number((bounds.modelCenter[2] + dDesk).toFixed(2));
   const deskLookZ = Number(bounds.modelCenter[2].toFixed(2));
 
-  // ---- PORTRAIT PHONE (375×812): same 6.2° pitch & yaw 0°, model + low signboard in top 55% ----
-  const mDistBase = bounds.maxFrontDist ? Math.min(bounds.maxFrontDist, 9.6) : 12.2;
-  const neededWidth = bounds.width * 1.05;
+  // ---- PORTRAIT PHONE (375×812): same 6.2° pitch & yaw 0°, full width in top 55% ----
+  const mDistBase = Math.max(9.6, dDesk * 1.18);
+  const neededWidth = bounds.width * 1.24;
   const neededVisH = neededWidth / MOBILE_ASPECT;
   const mobileFovRaw = (2 * Math.atan(neededVisH / (2 * mDistBase)) * 180) / Math.PI;
-  const mobileFov = Math.round(Math.max(58, Math.min(86, mobileFovRaw)));
+  const mobileFov = Math.round(Math.max(54, Math.min(84, mobileFovRaw)));
   const mobX = Number(bounds.modelCenter[0].toFixed(2));
   const mobLookY = Number(bounds.modelCenter[1].toFixed(2));
   const mobCamY = Number((bounds.modelCenter[1] + mDistBase * tanPitch).toFixed(2));
@@ -151,7 +149,7 @@ export function computeProjectAreaCamera(bounds: ProjectAreaBounds): ComputedAre
     mobileCamOffset: [mobX, mobCamY, mobCamZ],
     mobileLookOffset: [mobX, mobLookY, deskLookZ],
     mobileFov,
-    mobileViewOffsetFrac: 0.23,
+    mobileViewOffsetFrac: 0.22,
   };
 }
 

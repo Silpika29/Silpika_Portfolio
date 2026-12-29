@@ -281,7 +281,7 @@ export const ArchipelagoRoadAndRider = memo(function ArchipelagoRoadAndRider({
       }
     }
     const baseScale = isMobile ? 0.72 : 1.02;
-    const parkScale = isMobile ? 0.48 : 0.60;
+    const parkScale = isMobile ? 0.42 : 0.54;
     const currentBikeScale = baseScale + (parkScale - baseScale) * cityParkBlend;
     g.scale.setScalar(currentBikeScale);
 

@@ -80,8 +80,8 @@ export const RythuVaniIsland = memo(function RythuVaniIsland({
     const greens = ['#4DA369', '#3E8C62', '#64B871', '#2E7250'];
     for (let i = 0; i < count; i++) {
       const plot = i % 2;
-      const x = plot === 0 ? -4.25 + rand() * 3.1 : -4.05 + rand() * 2.8;
-      const z = plot === 0 ? 0.55 + rand() * 2.55 : -2.65 + rand() * 2.15;
+      const x = plot === 0 ? -3.15 + rand() * 2.35 : -3.05 + rand() * 2.15;
+      const z = plot === 0 ? 0.55 + rand() * 2.25 : -2.45 + rand() * 1.95;
       if (Math.hypot(x, z) > 5.1) continue;
       list.push({
         x,
@@ -172,10 +172,10 @@ export const RythuVaniIsland = memo(function RythuVaniIsland({
     waveRefs.current.forEach((ring, i) => {
       if (!ring) return;
       const cyc = (t * 0.55 + i / 3) % 1;
-      const sc = 0.35 + cyc * 2.6;
+      const sc = 0.42 + cyc * 2.85;
       ring.scale.set(sc, sc, sc);
-      ring.position.set(0, 0.1 + cyc * 0.85, 0);
-      (ring.material as THREE.MeshBasicMaterial).opacity = (1 - cyc) * 0.72;
+      ring.position.set(0, 0.18 + cyc * 1.05, 0);
+      (ring.material as THREE.MeshBasicMaterial).opacity = (1 - cyc) * 0.78;
     });
 
     if (flagRef.current) {
@@ -208,18 +208,18 @@ export const RythuVaniIsland = memo(function RythuVaniIsland({
 
       {/* ============ GREEN PADDY FIELDS + INSTANCED RICE STALKS ============ */}
       <group name="paddy-fields">
-        <mesh position={[-2.65, 0.08, 1.78]} scale={[3.45, 0.12, 2.85]} geometry={boxGeo} material={mats.paddyLight} />
+        <mesh position={[-1.95, 0.08, 1.58]} scale={[2.65, 0.12, 2.55]} geometry={boxGeo} material={mats.paddyLight} />
         {!simplified && (
           <>
-            <mesh position={[-2.65, 0.15, 1.78]} scale={[3.55, 0.08, 0.14]} geometry={boxGeo} material={mats.bund} />
-            <mesh position={[-2.65, 0.15, 0.36]} scale={[3.55, 0.08, 0.14]} geometry={boxGeo} material={mats.bund} />
+            <mesh position={[-1.95, 0.15, 1.58]} scale={[2.75, 0.08, 0.14]} geometry={boxGeo} material={mats.bund} />
+            <mesh position={[-1.95, 0.15, 0.30]} scale={[2.75, 0.08, 0.14]} geometry={boxGeo} material={mats.bund} />
           </>
         )}
-        <mesh position={[-2.65, 0.08, -1.55]} scale={[3.25, 0.12, 2.45]} geometry={boxGeo} material={mats.paddyWater} />
+        <mesh position={[-1.95, 0.08, -1.45]} scale={[2.55, 0.12, 2.25]} geometry={boxGeo} material={mats.paddyWater} />
         {!simplified && (
           <>
-            <mesh position={[-2.65, 0.15, -0.32]} scale={[3.35, 0.08, 0.14]} geometry={boxGeo} material={mats.bund} />
-            <mesh position={[-0.78, 0.09, 0.1]} scale={[0.38, 0.11, 5.8]} geometry={boxGeo} material={mats.water} />
+            <mesh position={[-1.95, 0.15, -0.32]} scale={[2.65, 0.08, 0.14]} geometry={boxGeo} material={mats.bund} />
+            <mesh position={[-0.45, 0.09, 0.1]} scale={[0.36, 0.11, 5.2]} geometry={boxGeo} material={mats.water} />
           </>
         )}
         <instancedMesh ref={stalkInstRef} args={[stalkGeo, mats.stalk, stalks.length]} />
@@ -297,7 +297,7 @@ export const RythuVaniIsland = memo(function RythuVaniIsland({
 
       {/* ============ BULLOCK CART ============ */}
       {!simplified && (
-        <group position={[2.85, 0.08, 0.85]} rotation={[0, 0.35, 0]} name="bullock-cart">
+        <group position={[2.25, 0.08, 0.85]} rotation={[0, 0.35, 0]} name="bullock-cart">
           <mesh position={[0, 0.48, 0]} scale={[1.5, 0.2, 0.98]} geometry={boxGeo} material={mats.wood} />
           <mesh position={[-0.25, 0.72, 0]} scale={[0.58, 0.36, 0.66]} geometry={sphereGeo} material={mats.sack} />
           <mesh position={[0.25, 0.68, 0.04]} scale={[0.5, 0.32, 0.6]} geometry={sphereGeo} material={mats.sack} />
@@ -311,7 +311,7 @@ export const RythuVaniIsland = memo(function RythuVaniIsland({
       )}
 
       {/* ============ PANCHAYAT OFFICE ============ */}
-      <group position={[3.15, 0.08, -1.25]} name="panchayat-office">
+      <group position={[2.35, 0.08, -1.25]} name="panchayat-office">
         <mesh position={[0, 0.14, 0]} scale={[2.65, 0.28, 2.05]} geometry={boxGeo} material={mats.bund} />
         <mesh position={[0, 1.02, -0.05]} scale={[2.45, 1.5, 1.72]} geometry={boxGeo} material={mats.officeWall} />
         {!simplified && <lineSegments position={[0, 1.02, -0.05]} scale={[2.45, 1.5, 1.72]} geometry={boxEdges} material={edgeMat} />}

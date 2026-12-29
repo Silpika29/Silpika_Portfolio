@@ -75,18 +75,18 @@ export const EducationSupportIsland = memo(function EducationSupportIsland({
   // Connecting golden/teal threads from front row toward the School doorway
   const threadGeos = useMemo(
     () => [
-      buildThreadGeo([-0.85, 0.85, 1.45], [-0.45, 0.85, -0.35]),
-      buildThreadGeo([0.55, 0.9, 1.45], [0.0, 0.85, -0.35]),
-      buildThreadGeo([2.25, 0.85, 1.45], [0.45, 0.85, -0.35]),
+      buildThreadGeo([-0.65, 0.85, 1.45], [-0.45, 0.85, -0.35]),
+      buildThreadGeo([0.45, 0.9, 1.45], [0.0, 0.85, -0.35]),
+      buildThreadGeo([1.85, 0.85, 1.45], [0.45, 0.85, -0.35]),
     ],
     [],
   );
 
   const lanternSpots: Array<[number, number]> = useMemo(
     () => [
-      [-2.85, 0.35],
-      [2.85, 0.35],
-      [-2.95, 2.25],
+      [-2.45, 0.35],
+      [2.45, 0.35],
+      [-2.55, 2.05],
     ],
     [],
   );
@@ -194,14 +194,14 @@ export const EducationSupportIsland = memo(function EducationSupportIsland({
         <>
           <mesh position={[0, 0.04, 0.55]} scale={[5.9, 0.08, 3.3]} geometry={boxGeo} material={mats.courtyard} />
           {/* Roadside corner book stall tucked cleanly behind/left of the 4-person front row */}
-          <group position={[-3.05, 0.08, 0.35]} rotation={[0, 0.25, 0]} name="edu-roadside-corner">
+          <group position={[-2.55, 0.08, 0.35]} rotation={[0, 0.25, 0]} name="edu-roadside-corner">
             <mesh position={[0, 0.36, 0]} scale={[1.15, 0.68, 0.62]} geometry={boxGeo} material={mats.wood} />
             <mesh position={[0, 0.74, 0]} scale={[1.32, 0.1, 0.78]} geometry={boxGeo} material={mats.schoolRoof} />
             <mesh position={[-0.25, 0.75, 0.36]} scale={[0.24, 0.08, 0.18]} geometry={boxGeo} material={mats.bookB} />
             <mesh position={[0.15, 0.75, 0.36]} scale={[0.22, 0.08, 0.16]} geometry={boxGeo} material={mats.bookA} />
           </group>
           {/* Child standing side by side at the left of the front row holding a book */}
-          <group position={[-2.15, 0.08, 1.55]} name="edu-child">
+          <group position={[-1.72, 0.08, 1.55]} name="edu-child">
             <mesh position={[-0.06, 0.15, 0]} scale={[0.1, 0.3, 0.1]} geometry={boxGeo} material={mats.pants} />
             <mesh position={[0.06, 0.15, 0]} scale={[0.1, 0.3, 0.1]} geometry={boxGeo} material={mats.pants} />
             <mesh position={[0, 0.48, 0]} scale={[0.28, 0.38, 0.2]} geometry={boxGeo} material={mats.volunteer} />
@@ -275,7 +275,7 @@ export const EducationSupportIsland = memo(function EducationSupportIsland({
       ))}
 
       {/* ============ VOLUNTEER (FRONT ROW #2 — HOLDING STACK OF BOOKS) ============ */}
-      <group position={[-0.85, 0.08, 1.55]} rotation={[0, 0.12, 0]} name="edu-volunteer">
+      <group position={[-0.65, 0.08, 1.55]} rotation={[0, 0.12, 0]} name="edu-volunteer">
         {!simplified && (
           <>
             <mesh position={[-0.08, 0.2, 0]} scale={[0.12, 0.4, 0.12]} geometry={boxGeo} material={mats.pants} />
@@ -291,7 +291,7 @@ export const EducationSupportIsland = memo(function EducationSupportIsland({
       </group>
 
       {/* ============ EXPERT (FRONT ROW #3 — CHALKBOARD EASEL) ============ */}
-      <group position={[0.55, 0.08, 1.55]} name="edu-expert">
+      <group position={[0.45, 0.08, 1.55]} name="edu-expert">
         {!simplified && (
           <>
             <mesh position={[-0.08, 0.2, 0]} scale={[0.12, 0.4, 0.12]} geometry={boxGeo} material={mats.pants} />
@@ -313,7 +313,7 @@ export const EducationSupportIsland = memo(function EducationSupportIsland({
       </group>
 
       {/* ============ SPONSOR (FRONT ROW #4 — SUPPLY CRATE & GLOWING TABLET) ============ */}
-      <group position={[2.25, 0.08, 1.55]} rotation={[0, -0.18, 0]} name="edu-sponsor">
+      <group position={[1.85, 0.08, 1.55]} rotation={[0, -0.18, 0]} name="edu-sponsor">
         {!simplified && (
           <>
             <mesh position={[-0.08, 0.2, 0]} scale={[0.12, 0.4, 0.12]} geometry={boxGeo} material={mats.pants} />
