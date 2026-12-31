@@ -123,6 +123,7 @@ export function ChapterHud({
   onJumpJourneyStop,
 }: ChapterHudProps) {
   const isProjectsOverview = chapter.id === 'projects';
+  const isGateStop = chapter.id === 'experience-gate' || chapter.id === 'projects-gate';
   const isProjectArea = PROJECT_AREA_IDS.includes(chapter.id);
   const inProjectCity = isProjectsOverview || isProjectArea;
   const isExperienceOverview = chapter.id === 'experience';
@@ -158,9 +159,11 @@ export function ChapterHud({
     <div
       aria-live="polite"
       className={`fixed top-14 inset-x-0 bottom-16 z-[30] pointer-events-none flex flex-col ${
-        isSkills
-          ? 'justify-between px-3 sm:px-4 py-1.5 sm:py-1.5'
-          : 'justify-end md:justify-center px-5 sm:px-9 lg:px-12 pb-3 md:pb-4'
+        isGateStop
+          ? 'justify-end items-center pb-4 sm:pb-6'
+          : isSkills
+            ? 'justify-between px-3 sm:px-4 py-1.5 sm:py-1.5'
+            : 'justify-end md:justify-center px-5 sm:px-9 lg:px-12 pb-3 md:pb-4'
       } transition-opacity duration-250 ${
         visible ? 'opacity-100' : 'opacity-0'
       }`}
@@ -174,12 +177,16 @@ export function ChapterHud({
           transition: 'opacity 250ms ease, transform 250ms ease',
           willChange: 'opacity, transform',
         }}
-        className={`relative z-10 w-full flex flex-col gap-2.5 sm:gap-3.5 [&[data-clickable=false]_button]:pointer-events-none [&[data-clickable=false]_a]:pointer-events-none ${
-          isSkills ? 'h-full' : 'md:max-w-[35%] lg:max-w-[440px]'
+        className={`relative z-10 flex flex-col gap-2.5 sm:gap-3.5 [&[data-clickable=false]_button]:pointer-events-none [&[data-clickable=false]_a]:pointer-events-none ${
+          isGateStop
+            ? 'items-center'
+            : isSkills
+              ? 'w-full h-full'
+              : 'w-full md:max-w-[35%] lg:max-w-[440px]'
         }`}
       >
         {/* Calm protective backdrop fades WITH the panel (only active while PARKED — bright clear travel!) */}
-        {!isSkills && (
+        {!isSkills && !isGateStop && (
           <>
             <div
               aria-hidden="true"
@@ -191,7 +198,14 @@ export function ChapterHud({
             />
           </>
         )}
-        {isSkills ? (
+        {isGateStop ? (
+          <p
+            data-gate-scroll-hint={chapter.id}
+            className="poster-eyebrow text-[12px] sm:text-[13px] tracking-[0.22em] text-[#FFD447] bg-[#15110F]/86 border border-[#FFD447]/45 px-4 py-1.5 m-0 uppercase shadow-lg"
+          >
+            scroll to enter
+          </p>
+        ) : isSkills ? (
           <SkillObservatoryOverlay
             visible={visible}
             selectedSkills={selectedSkills}

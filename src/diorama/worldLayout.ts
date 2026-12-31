@@ -40,6 +40,20 @@ const CITY_X = PROJECT_CITY_CENTER[0]; // 98
 const CITY_Y = PROJECT_CITY_CENTER[1]; // 1.6
 const CITY_Z = PROJECT_CITY_CENTER[2]; // -24
 
+export const GATE_SCALE = 1.2;
+export const EXPERIENCE_GATE_LOCAL: [number, number, number] = [-19.2, 0.05, 13.0];
+export const PROJECTS_GATE_LOCAL: [number, number, number] = [-23.8, 0.05, 14.5];
+export const EXPERIENCE_GATE_WORLD: [number, number, number] = [
+  EXP_X + EXPERIENCE_GATE_LOCAL[0],
+  EXP_Y + EXPERIENCE_GATE_LOCAL[1],
+  EXP_Z + EXPERIENCE_GATE_LOCAL[2],
+];
+export const PROJECTS_GATE_WORLD: [number, number, number] = [
+  CITY_X + PROJECTS_GATE_LOCAL[0],
+  CITY_Y + PROJECTS_GATE_LOCAL[1],
+  CITY_Z + PROJECTS_GATE_LOCAL[2],
+];
+
 export const SHARED_AREA_PITCH_DEG = 6.2; // Saree's approved ~6° eye-level pitch
 export const SHARED_AREA_FOV_DESKTOP = 44;
 export const SHARED_AREA_FOV_MOBILE_BASE = 52;
@@ -234,13 +248,23 @@ const RAW_LAYOUT: Array<{
     mobileCamOffset: [0, 9.2, 33.8],
     mobileLookOffset: [0, -2.15, -0.5],
   },
-  // ==== EXPERIENCE HUB OVERVIEW: bike enters west "EXPERIENCE" gate cleanly right of text panel ====
+  // ==== EXPERIENCE ENTRANCE GATE STOP: straight front, eye level, arch centred at 70% screen height ====
+  {
+    id: 'experience-gate',
+    center: EXPERIENCE_GATE_WORLD,
+    roadOffset: [-6.0, 0.08, 2.2],
+    camOffset: [0, 3.6, 12.75],
+    lookOffset: [0, 3.6, 0],
+    mobileCamOffset: [0, 3.6, 18.4],
+    mobileLookOffset: [0, 3.6, 0],
+  },
+  // ==== EXPERIENCE HUB OVERVIEW: camera is INSIDE past the gate showing both pads cleanly ====
   {
     id: 'experience',
     center: [EXP_X, EXP_Y, EXP_Z],
-    roadOffset: [-17.8, 0.14, 7.8],
-    camOffset: [-14.2, 15.0, 42.5],
-    lookOffset: [-14.2, 0.5, 0.0],
+    roadOffset: [-15.2, 0.14, 7.6],
+    camOffset: [-9.2, 12.2, 24.5],
+    lookOffset: [-7.5, 0.6, -1.2],
     mobileCamOffset: [-2.0, 21.5, 58.0],
     mobileLookOffset: [-2.0, -7.2, 0.0],
   },
@@ -258,13 +282,23 @@ const RAW_LAYOUT: Array<{
     roadOffset: EXPERIENCE_AREA_BOUNDS.ba.roadOffset,
     ...AREA_CAMERAS.ba,
   },
-  // ==== PROJECT CITY OVERVIEW: bike enters west "PROJECTS" gate cleanly right of text panel ====
+  // ==== PROJECT CITY ENTRANCE GATE STOP: straight front, eye level, arch centred at 70% screen height ====
+  {
+    id: 'projects-gate',
+    center: PROJECTS_GATE_WORLD,
+    roadOffset: [-6.0, 0.08, 2.2],
+    camOffset: [0, 3.6, 12.75],
+    lookOffset: [0, 3.6, 0],
+    mobileCamOffset: [0, 3.6, 18.4],
+    mobileLookOffset: [0, 3.6, 0],
+  },
+  // ==== PROJECT CITY OVERVIEW: camera is INSIDE past the gate showing all 5 areas cleanly ====
   {
     id: 'projects',
     center: [CITY_X, CITY_Y, CITY_Z],
-    roadOffset: [-25.8, 0.14, 11.4],
-    camOffset: [-22.5, 17.5, 36.5],
-    lookOffset: [-16.5, 0.9, -0.5],
+    roadOffset: [-18.5, 0.14, 11.2],
+    camOffset: [-11.5, 16.2, 29.5],
+    lookOffset: [-9.0, 0.6, -2.5],
     mobileCamOffset: [-2.5, 26.5, 58.0],
     mobileLookOffset: [-2.5, -7.2, -0.5],
   },
@@ -384,7 +418,19 @@ function buildUnifiedCurves() {
       const insideCity = i >= PROJECT_CITY_START_IDX && i < PROJECT_CITY_END_IDX;
       const isCityExit = i === PROJECT_CITY_END_IDX;
 
-      if (insideExpCity) {
+      if (r.id === 'experience-gate' && n.id === 'experience') {
+        // Curve cleanly from left waiting spot, straight through the center of the EXPERIENCE arch opening
+        roadPts.push(
+          new THREE.Vector3(EXPERIENCE_GATE_WORLD[0], EXPERIENCE_GATE_WORLD[1] + 0.08, EXPERIENCE_GATE_WORLD[2] + 3.2),
+          new THREE.Vector3(EXPERIENCE_GATE_WORLD[0], EXPERIENCE_GATE_WORLD[1] + 0.08, EXPERIENCE_GATE_WORLD[2] - 2.4),
+        );
+      } else if (r.id === 'projects-gate' && n.id === 'projects') {
+        // Curve cleanly from left waiting spot, straight through the center of the PROJECTS arch opening
+        roadPts.push(
+          new THREE.Vector3(PROJECTS_GATE_WORLD[0], PROJECTS_GATE_WORLD[1] + 0.08, PROJECTS_GATE_WORLD[2] + 3.2),
+          new THREE.Vector3(PROJECTS_GATE_WORLD[0], PROJECTS_GATE_WORLD[1] + 0.08, PROJECTS_GATE_WORLD[2] - 2.4),
+        );
+      } else if (insideExpCity) {
         // Flat paved road hugging the front edge of Experience Hub pads (zero bridge arches)
         const mid = new THREE.Vector3().lerpVectors(p, b, 0.5);
         mid.y = EXP_Y + 0.16;
@@ -567,9 +613,9 @@ export const TOTAL_TRACK_VH = DIORAMA_CHAPTERS.reduce((sum, ch) => sum + ch.scro
  *   - Pure function of scroll progress p ∈ [0, 1]: same progress, same view, up or down.
  */
 export const ISLAND_STATIONS: IslandStation[] = (() => {
-  const N = DIORAMA_CHAPTERS.length; // 15 stops
-  const parkWidth = 0.045; // 15 * 0.045 = 0.675 (~67.5% PARK, ~32.5% TRAVEL)
-  const travelWidth = (1 - N * parkWidth) / Math.max(1, N - 1); // ~0.0232
+  const N = DIORAMA_CHAPTERS.length; // 17 stops (including 2 entrance gate stops)
+  const parkWidth = 0.039; // 17 * 0.039 = 0.663 (~66.3% PARK, ~33.7% TRAVEL)
+  const travelWidth = (1 - N * parkWidth) / Math.max(1, N - 1); // ~0.0211
 
   return DIORAMA_CHAPTERS.map((ch, idx) => {
     const raw = RAW_LAYOUT[idx];
@@ -674,23 +720,60 @@ export function evaluateTimelineAtProgress(
         const roadU = st.parkRoadUEnd + (next.parkRoadUStart - st.parkRoadUEnd) * t;
         const insideExpCity = i >= EXPERIENCE_CITY_START_IDX && i < EXPERIENCE_CITY_END_IDX;
         const insideCity = i >= PROJECT_CITY_START_IDX && i < PROJECT_CITY_END_IDX;
-        const liftY = insideExpCity || insideCity ? 1.35 * arc : 3.2 * arc;
+        const isGatePass =
+          (st.id === 'experience-gate' && next.id === 'experience') ||
+          (st.id === 'projects-gate' && next.id === 'projects');
 
         if (outPos && outLook) {
           const aPos = isPortrait ? st.mobileCamPos : st.camPos;
           const bPos = isPortrait ? next.mobileCamPos : next.camPos;
           const aLook = isPortrait ? st.mobileLookAt : st.lookAt;
           const bLook = isPortrait ? next.mobileLookAt : next.lookAt;
-          outPos.set(
-            aPos[0] + (bPos[0] - aPos[0]) * e,
-            aPos[1] + (bPos[1] - aPos[1]) * e + liftY,
-            aPos[2] + (bPos[2] - aPos[2]) * e + (insideExpCity || insideCity ? 0.9 * arc : 2.1 * arc),
-          );
-          outLook.set(
-            aLook[0] + (bLook[0] - aLook[0]) * e,
-            aLook[1] + (bLook[1] - aLook[1]) * e,
-            aLook[2] + (bLook[2] - aLook[2]) * e,
-          );
+
+          if (isGatePass) {
+            // Smooth fly-through straight through the center of the 4.5 × 3.5 arch opening,
+            // then rise smoothly to the overview (reverses identically on scroll up!).
+            const g = st.id === 'experience-gate' ? EXPERIENCE_GATE_WORLD : PROJECTS_GATE_WORLD;
+            const midPos: [number, number, number] = [g[0], g[1] + 2.25, g[2] - 0.6];
+            const midLook: [number, number, number] = [g[0] + 2.2, g[1] + 2.15, g[2] - 12.0];
+            if (t < 0.5) {
+              const k = easeInOutCubic(t / 0.5);
+              outPos.set(
+                aPos[0] + (midPos[0] - aPos[0]) * k,
+                aPos[1] + (midPos[1] - aPos[1]) * k,
+                aPos[2] + (midPos[2] - aPos[2]) * k,
+              );
+              outLook.set(
+                aLook[0] + (midLook[0] - aLook[0]) * k,
+                aLook[1] + (midLook[1] - aLook[1]) * k,
+                aLook[2] + (midLook[2] - aLook[2]) * k,
+              );
+            } else {
+              const k = easeInOutCubic((t - 0.5) / 0.5);
+              outPos.set(
+                midPos[0] + (bPos[0] - midPos[0]) * k,
+                midPos[1] + (bPos[1] - midPos[1]) * k,
+                midPos[2] + (bPos[2] - midPos[2]) * k,
+              );
+              outLook.set(
+                midLook[0] + (bLook[0] - midLook[0]) * k,
+                midLook[1] + (bLook[1] - midLook[1]) * k,
+                midLook[2] + (bLook[2] - midLook[2]) * k,
+              );
+            }
+          } else {
+            const liftY = insideExpCity || insideCity ? 1.35 * arc : 3.2 * arc;
+            outPos.set(
+              aPos[0] + (bPos[0] - aPos[0]) * e,
+              aPos[1] + (bPos[1] - aPos[1]) * e + liftY,
+              aPos[2] + (bPos[2] - aPos[2]) * e + (insideExpCity || insideCity ? 0.9 * arc : 2.1 * arc),
+            );
+            outLook.set(
+              aLook[0] + (bLook[0] - aLook[0]) * e,
+              aLook[1] + (bLook[1] - aLook[1]) * e,
+              aLook[2] + (bLook[2] - aLook[2]) * e,
+            );
+          }
         }
 
         const nearStop = t < 0.5 ? st : next;

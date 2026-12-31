@@ -2,6 +2,7 @@ import { memo, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { buildGiantCityBase, makeParkingTexture, makeSignTexture } from '../cityShared';
+import { EntranceGate } from '../EntranceGate';
 import {
   PALETTE,
   buildRoundedHillGeometry,
@@ -183,9 +184,16 @@ interface ExperienceIslandProps {
  *   - Pad 2: British Airways (Forage) (runway w/ lights, parked plane + circling plane,
  *     control tower w/ rotating radar, data desk w/ chart screens, moving windsock).
  */
+interface ExperienceIslandProps {
+  position: [number, number, number];
+  isMobile: boolean;
+  gateRevealRef?: React.MutableRefObject<{ expGate: number; projGate: number }>;
+}
+
 export const ExperienceIsland = memo(function ExperienceIsland({
   position,
   isMobile,
+  gateRevealRef,
 }: ExperienceIslandProps) {
   const treeTrunksRef = useRef<THREE.InstancedMesh>(null);
   const treeCanopiesRef = useRef<THREE.InstancedMesh>(null);
@@ -264,7 +272,7 @@ export const ExperienceIsland = memo(function ExperienceIsland({
       const a = rand() * Math.PI * 2;
       const x = Math.cos(a) * (0.76 + rand() * 0.16) * 17.6;
       const z = Math.sin(a) * (0.76 + rand() * 0.16) * 11.0;
-      if (Math.hypot(x + 16.5, z - 6.8) < 4.2) continue;
+      if (Math.hypot(x + 19.2, z - 13.0) < 7.5 || Math.hypot(x + 16.5, z - 6.8) < 4.5) continue;
       if (
         EXPERIENCE_CITY_AREAS.some(
           (ar) =>
@@ -556,18 +564,16 @@ export const ExperienceIsland = memo(function ExperienceIsland({
       <mesh geometry={islandGeo.sideGeo} material={inkMat} scale={[1.008, 1.008, 1.008]} />
       <mesh geometry={islandGeo.topGeo} material={mats.top} />
 
-      {/* West welcome gate signed "EXPERIENCE" (identical style to "PROJECTS" gate) */}
-      <group position={[-17.6, 0.05, 7.6]} rotation={[0, -1.08, 0]} name="experience-welcome-gate">
-        <mesh position={[-1.6, 1.75, 0]} scale={[0.32, 3.5, 0.32]} geometry={boxGeo} material={mats.gatePost} />
-        <mesh position={[1.6, 1.75, 0]} scale={[0.32, 3.5, 0.32]} geometry={boxGeo} material={mats.gatePost} />
-        <mesh position={[0, 3.65, 0]} scale={[4.1, 0.36, 0.42]} geometry={boxGeo} material={mats.gateBeam} />
-        <lineSegments position={[0, 3.65, 0]} scale={[4.1, 0.36, 0.42]} geometry={boxEdges} material={edgeMat} />
-        <mesh position={[0, 3.0, 0.08]} scale={[3.0, 0.85, 0.14]} geometry={boxGeo} material={mats.gatePost} />
-        <mesh position={[0, 3.0, 0.17]} scale={[2.86, 0.72, 1]} geometry={planeGeo} material={mats.gateSign} />
-        <mesh position={[0, 3.0, -0.01]} rotation={[0, Math.PI, 0]} scale={[2.86, 0.72, 1]} geometry={planeGeo} material={mats.gateSign} />
-        <mesh position={[-1.6, 3.2, 0.25]} scale={[0.26, 0.26, 0.26]} geometry={sphereGeo} material={mats.lampBulb} />
-        <mesh position={[1.6, 3.2, 0.25]} scale={[0.26, 0.26, 0.26]} geometry={sphereGeo} material={mats.lampBulb} />
-      </group>
+      {/* Shared South Indian gateway arch signed "EXPERIENCE", straight front to camera (+Z) */}
+      <EntranceGate
+        title="EXPERIENCE"
+        position={[-19.2, 0.05, 13.0]}
+        rotationY={0}
+        scale={1.2}
+        revealRef={gateRevealRef}
+        revealKey="expGate"
+        name="experience-welcome-gate"
+      />
 
       {/* Instanced trees, lamps, pads, signboards & parking spots (identical to Project City) */}
       <instancedMesh ref={treeTrunksRef} args={[cylGeo, mats.trunk, trees.length]} />

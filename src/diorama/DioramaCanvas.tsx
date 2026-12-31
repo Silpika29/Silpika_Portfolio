@@ -12,11 +12,14 @@ import { JourneyHillIsland } from './islands/JourneyHillIsland';
 import { OffDutyNightRideIsland } from './islands/OffDutyNightRideIsland';
 import { PROJECT_CITY_CENTER, ProjectCityIsland } from './islands/ProjectCityIsland';
 import { SkillObservatoryIsland } from './islands/SkillObservatoryIsland';
-import { EXPERIENCE_AREA_IDS, PROJECT_AREA_IDS } from './chapters';
+import { EXPERIENCE_AREA_IDS, GATE_STOP_IDS, PROJECT_AREA_IDS } from './chapters';
 import {
   EXPERIENCE_AREA_MOBILE_FRAMING,
+  EXPERIENCE_GATE_WORLD,
+  GATE_SCALE,
   ISLAND_STATIONS,
   PROJECT_AREA_MOBILE_FRAMING,
+  PROJECTS_GATE_WORLD,
   SHARED_AREA_FOV_DESKTOP,
   SHARED_AREA_FOV_MOBILE_BASE,
   evaluateTimelineAtProgress,
@@ -64,6 +67,10 @@ interface DioramaDebugInfo {
   riseFactor: number;
   buttonsFactor: number;
   islandScreenPos: [number, number];
+  archHeightPct: number;
+  archLeftPx: number;
+  archRightPx: number;
+  boardTextHeightPx: number;
   bikeHeightPct: number;
   bikeRect: ScreenRect | null;
   cameraPos: [number, number, number];
@@ -194,6 +201,7 @@ function SceneRig({
   const prevChapterRef = useRef<DioramaChapterId>('home');
   const prevJourneyStopRef = useRef(0);
   const journeyProgressRef = useRef(0);
+  const gateRevealRef = useRef({ expGate: 1, projGate: 1 });
   const orbitBlendRef = useRef(0);
   const fpsAccum = useRef({ frames: 0, time: 0, fps: 60 });
 
@@ -209,6 +217,7 @@ function SceneRig({
     return ISLAND_STATIONS.filter(
       (st) =>
         st.id !== 'projects' &&
+        !GATE_STOP_IDS.includes(st.id) &&
         !PROJECT_AREA_IDS.includes(st.id) &&
         !EXPERIENCE_AREA_IDS.includes(st.id),
     );
@@ -283,6 +292,8 @@ function SceneRig({
             id: areaId,
             ...PROJECT_AREA_MOBILE_FRAMING[areaId as keyof typeof PROJECT_AREA_MOBILE_FRAMING],
           })),
+          { id: 'experience-gate', fov: 66, viewOffsetFrac: 0 },
+          { id: 'projects-gate', fov: 66, viewOffsetFrac: 0 },
           { id: 'experience', fov: 72, viewOffsetFrac: 0.14 },
           { id: 'about', fov: 74, viewOffsetFrac: 0.22 },
           { id: 'journey', fov: 76, viewOffsetFrac: 0.22 },
@@ -341,6 +352,20 @@ function SceneRig({
       pillEl.dataset.visible = isParked ? 'false' : 'true';
     }
 
+    // Gate arrival sequence (Left lamp -> Right lamp -> Board glow over approach, reverses on scroll up!)
+    const expGateSt = ISLAND_STATIONS.find((s) => s.id === 'experience-gate');
+    if (expGateSt) {
+      const start = expGateSt.parkStart - 0.022;
+      const end = expGateSt.parkStart + 0.004;
+      gateRevealRef.current.expGate = THREE.MathUtils.clamp((p - start) / Math.max(1e-5, end - start), 0, 1);
+    }
+    const projGateSt = ISLAND_STATIONS.find((s) => s.id === 'projects-gate');
+    if (projGateSt) {
+      const start = projGateSt.parkStart - 0.022;
+      const end = projGateSt.parkStart + 0.004;
+      gateRevealRef.current.projGate = THREE.MathUtils.clamp((p - start) / Math.max(1e-5, end - start), 0, 1);
+    }
+
     // Track local scroll progress inside Journey's PARK window so camera stays
     // locked on the hill while the tiny bike rides stops 0 -> 2 and lights each lamp!
     const jStation = ISLAND_STATIONS.find((s) => s.id === 'journey');
@@ -374,6 +399,31 @@ function SceneRig({
     const islX = Number(((projTmp.x * 0.5 + 0.5) * size.width).toFixed(2));
     const islY = Number(((-projTmp.y * 0.5 + 0.5) * size.height).toFixed(2));
 
+    // Read-only exact gate arch & board text height telemetry when at either entrance gate
+    let archHeightPct = 0;
+    let archLeftPx = 0;
+    let archRightPx = 0;
+    let boardTextHeightPx = 0;
+    if (timeline.activeId === 'experience-gate' || timeline.activeId === 'projects-gate') {
+      const gw = timeline.activeId === 'experience-gate' ? EXPERIENCE_GATE_WORLD : PROJECTS_GATE_WORLD;
+      const projectPx = (x: number, y: number, z: number): [number, number] => {
+        projTmp.set(x, y, z).project(camera);
+        return [(projTmp.x * 0.5 + 0.5) * size.width, (-projTmp.y * 0.5 + 0.5) * size.height];
+      };
+      const [, syBot] = projectPx(gw[0], gw[1], gw[2]);
+      const [, syTop] = projectPx(gw[0], gw[1] + 6.0 * GATE_SCALE, gw[2]);
+      const [sxL] = projectPx(gw[0] - 4.0 * GATE_SCALE, gw[1] + 3.0 * GATE_SCALE, gw[2]);
+      const [sxR] = projectPx(gw[0] + 4.0 * GATE_SCALE, gw[1] + 3.0 * GATE_SCALE, gw[2]);
+      const [, syBdBot] = projectPx(gw[0], gw[1] + 3.5 * GATE_SCALE, gw[2] + 0.58 * GATE_SCALE);
+      const [, syBdTop] = projectPx(gw[0], gw[1] + 4.9 * GATE_SCALE, gw[2] + 0.58 * GATE_SCALE);
+      const boardHpx = Math.abs(syBdBot - syBdTop);
+      archHeightPct = Number((((syBot - syTop) / Math.max(1, size.height)) * 100).toFixed(2));
+      archLeftPx = Number(sxL.toFixed(1));
+      archRightPx = Number(sxR.toFixed(1));
+      // Bold serif caps stretched 1.24× inside 280px board occupy ~70% of board height
+      boardTextHeightPx = Number((boardHpx * 0.7).toFixed(1));
+    }
+
     // Read-only telemetry for verification
     fpsAccum.current.frames += 1;
     fpsAccum.current.time += rawDelta;
@@ -403,6 +453,10 @@ function SceneRig({
       riseFactor: Number(timeline.arrival.riseFactor.toFixed(3)),
       buttonsFactor: Number(timeline.arrival.buttonsFactor.toFixed(3)),
       islandScreenPos: [islX, islY],
+      archHeightPct,
+      archLeftPx,
+      archRightPx,
+      boardTextHeightPx,
       bikeHeightPct: bikeMetricsRef.current.heightPct,
       bikeRect: bikeMetricsRef.current.rect,
       cameraPos: [
@@ -443,6 +497,7 @@ function SceneRig({
         position={PROJECT_CITY_CENTER}
         activeSubId={activeSubId}
         isMobile={isMobile}
+        gateRevealRef={gateRevealRef}
       />
 
       {/* ALL chapter islands stay mounted at fixed world positions — zero rise, scale, dim, or pop-in! */}
@@ -458,7 +513,14 @@ function SceneRig({
           );
         }
         if (st.id === 'experience') {
-          return <ExperienceIsland key={st.id} position={st.center} isMobile={isMobile} />;
+          return (
+            <ExperienceIsland
+              key={st.id}
+              position={st.center}
+              isMobile={isMobile}
+              gateRevealRef={gateRevealRef}
+            />
+          );
         }
         if (st.id === 'about') {
           return <AboutDeskIsland key={st.id} position={st.center} isMobile={isMobile} />;

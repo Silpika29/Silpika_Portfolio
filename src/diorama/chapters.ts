@@ -2,9 +2,11 @@ import { SITE_CONTENT } from '../content';
 
 export type DioramaChapterId =
   | 'home'
+  | 'experience-gate'
   | 'experience'
   | 'narl'
   | 'ba'
+  | 'projects-gate'
   | 'projects'
   | 'mine-minds'
   | 'rythuvani'
@@ -16,6 +18,8 @@ export type DioramaChapterId =
   | 'skills'
   | 'off-duty'
   | 'contact';
+
+export const GATE_STOP_IDS: DioramaChapterId[] = ['experience-gate', 'projects-gate'];
 
 export const EXPERIENCE_AREA_IDS: DioramaChapterId[] = ['narl', 'ba'];
 
@@ -158,6 +162,21 @@ export const DIORAMA_CHAPTERS: DioramaChapter[] = [
     targetPhase: 'Phase B',
   },
   {
+    id: 'experience-gate',
+    number: '02.0',
+    eyebrow: '02 · Entrance',
+    shortLabel: 'Experience',
+    heading: 'EXPERIENCE',
+    oneLiner: 'Scroll to enter.',
+    activityHint: 'scroll to enter',
+    readMoreTitle: 'Experience Entrance',
+    readMoreParagraphs: ['Entrance gateway to NARL, ISRO and British Airways (Forage).'],
+    readMoreBullets: [],
+    readMoreTags: [],
+    scrollVh: 105,
+    targetPhase: 'Gates',
+  },
+  {
     id: 'experience',
     number: '02',
     eyebrow: '02 · Experience',
@@ -207,6 +226,21 @@ export const DIORAMA_CHAPTERS: DioramaChapter[] = [
     readMoreTags: ['Python', 'Pandas', 'EDA', 'Data Cleaning'],
     scrollVh: 135,
     targetPhase: 'Experience Hub',
+  },
+  {
+    id: 'projects-gate',
+    number: '04.0',
+    eyebrow: '04 · Entrance',
+    shortLabel: 'Projects',
+    heading: 'PROJECTS',
+    oneLiner: 'Scroll to enter.',
+    activityHint: 'scroll to enter',
+    readMoreTitle: 'Projects Entrance',
+    readMoreParagraphs: ['Entrance gateway to Project City.'],
+    readMoreBullets: [],
+    readMoreTags: [],
+    scrollVh: 105,
+    targetPhase: 'Gates',
   },
   {
     id: 'projects',

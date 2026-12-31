@@ -3,7 +3,6 @@ import * as THREE from 'three';
 import {
   PALETTE,
   getContactShadowTexture,
-  getInkEdgeMaterial,
   getInkOutlineMaterial,
   getPaintedGroundTexture,
   getPaintedRockStrataTexture,
@@ -13,6 +12,7 @@ import {
   sculptGeometry,
 } from '../dioramaArt';
 import { buildGiantCityBase, makeParkingTexture, makeSignTexture } from '../cityShared';
+import { EntranceGate } from '../EntranceGate';
 import { EducationSupportIsland } from './EducationSupportIsland';
 import { MineMindsIsland } from './MineMindsIsland';
 import { NomadCareIsland } from './NomadCareIsland';
@@ -83,12 +83,14 @@ interface ProjectCityIslandProps {
   position: [number, number, number];
   activeSubId: string;
   isMobile: boolean;
+  gateRevealRef?: React.MutableRefObject<{ expGate: number; projGate: number }>;
 }
 
 export const ProjectCityIsland = memo(function ProjectCityIsland({
   position,
   activeSubId,
   isMobile,
+  gateRevealRef,
 }: ProjectCityIslandProps) {
   const treeTrunksRef = useRef<THREE.InstancedMesh>(null);
   const treeCanopiesRef = useRef<THREE.InstancedMesh>(null);
@@ -105,7 +107,6 @@ export const ProjectCityIsland = memo(function ProjectCityIsland({
   const shadowTex = useMemo(() => getContactShadowTexture(), []);
   const glowTex = useMemo(() => getSoftGlowTexture(), []);
   const inkMat = useMemo(() => getInkOutlineMaterial(), []);
-  const edgeMat = useMemo(() => getInkEdgeMaterial(), []);
 
   const cityGeo = useMemo(() => buildGiantCityBase(23.5, 15.2, 3.2), []);
   const boxGeo = useMemo(() => new THREE.BoxGeometry(1, 1, 1), []);
@@ -141,7 +142,7 @@ export const ProjectCityIsland = memo(function ProjectCityIsland({
       const x = Math.cos(a) * rx;
       const z = Math.sin(a) * rz;
       // Clear of gate entrance, all 5 areas, AND every area's straight-on front viewing corridor + left calm text zone
-      if (Math.hypot(x + 21.5, z - 8.5) < 4.5) continue;
+      if (Math.hypot(x + 23.8, z - 14.5) < 7.8 || Math.hypot(x + 21.5, z - 8.5) < 4.5) continue;
       if (PROJECT_CITY_AREAS.some((ar) => {
         if (Math.hypot(x - ar.localPos[0], z - ar.localPos[2]) < 7.2) return true;
         // Keep the straight-on +Z sightline and left side completely free of blocking trees
@@ -327,20 +328,16 @@ export const ProjectCityIsland = memo(function ProjectCityIsland({
       <mesh geometry={cityGeo.sideGeo} material={inkMat} scale={[1.008, 1.008, 1.008]} />
       <mesh geometry={cityGeo.topGeo} material={mats.top} />
 
-      {/* ============ WELCOME GATE SIGNED "PROJECTS" (always mounted & visible) ============ */}
-      <group position={[-26.2, 0.05, 11.4]} rotation={[0, -1.18, 0]} name="projects-welcome-gate">
-        <mesh position={[-1.6, 1.75, 0]} scale={[0.32, 3.5, 0.32]} geometry={boxGeo} material={mats.gatePost} />
-        <mesh position={[1.6, 1.75, 0]} scale={[0.32, 3.5, 0.32]} geometry={boxGeo} material={mats.gatePost} />
-        <mesh position={[0, 3.65, 0]} scale={[4.1, 0.36, 0.42]} geometry={boxGeo} material={mats.gateBeam} />
-        <lineSegments position={[0, 3.65, 0]} scale={[4.1, 0.36, 0.42]} geometry={boxEdges} material={edgeMat} />
-        {/* Crisp "PROJECTS" signboard facing incoming bike */}
-        <mesh position={[0, 3.0, 0.08]} scale={[3.0, 0.85, 0.14]} geometry={boxGeo} material={mats.gatePost} />
-        <mesh position={[0, 3.0, 0.17]} scale={[2.86, 0.72, 1]} geometry={planeGeo} material={mats.gateSign} />
-        <mesh position={[0, 3.0, -0.01]} rotation={[0, Math.PI, 0]} scale={[2.86, 0.72, 1]} geometry={planeGeo} material={mats.gateSign} />
-        {/* Warm gate lanterns */}
-        <mesh position={[-1.6, 3.2, 0.25]} scale={[0.26, 0.26, 0.26]} geometry={sphereGeo} material={mats.lampBulb} />
-        <mesh position={[1.6, 3.2, 0.25]} scale={[0.26, 0.26, 0.26]} geometry={sphereGeo} material={mats.lampBulb} />
-      </group>
+      {/* Shared South Indian gateway arch signed "PROJECTS", straight front to camera (+Z) */}
+      <EntranceGate
+        title="PROJECTS"
+        position={[-23.8, 0.05, 14.5]}
+        rotationY={0}
+        scale={1.2}
+        revealRef={gateRevealRef}
+        revealKey="projGate"
+        name="projects-welcome-gate"
+      />
 
       {/* ============ INSTANCED TREES & STREET LAMPS (always visible!) ============ */}
       <instancedMesh ref={treeTrunksRef} args={[cylGeo, mats.trunk, cityTrees.length]} />

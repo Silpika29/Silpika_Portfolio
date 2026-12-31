@@ -11,8 +11,10 @@ import {
 import {
   EXPERIENCE_CITY_END_IDX,
   EXPERIENCE_CITY_START_IDX,
+  EXPERIENCE_GATE_WORLD,
   PROJECT_CITY_END_IDX,
   PROJECT_CITY_START_IDX,
+  PROJECTS_GATE_WORLD,
   ROAD_CURVE,
   ROAD_TOTAL_LENGTH,
   STATION_ROAD_U,
@@ -95,6 +97,11 @@ function buildRoadVisuals() {
       const tan = curve.getTangentAt(u).normalize();
       const right = new THREE.Vector3().crossVectors(tan, up).normalize();
       const yaw = Math.atan2(tan.x, tan.z);
+
+      // Keep the arch openings & immediate approach completely free of bridge railing posts
+      const distExpGate = Math.hypot(p.x - EXPERIENCE_GATE_WORLD[0], p.z - EXPERIENCE_GATE_WORLD[2]);
+      const distProjGate = Math.hypot(p.x - PROJECTS_GATE_WORLD[0], p.z - PROJECTS_GATE_WORLD[2]);
+      if (distExpGate < 8.5 || distProjGate < 8.5) continue;
 
       dummy.position.set(p.x, p.y - 0.12, p.z);
       dummy.rotation.set(0, yaw, 0);
@@ -389,7 +396,10 @@ export const ArchipelagoRoadAndRider = memo(function ArchipelagoRoadAndRider({
     // Project small "Silpika" real-HTML name tag position cleanly onto DOM ref (zero React re-renders!)
     const tagEl = bikeTagRef.current;
     if (tagEl) {
-      if (isModalOpen) {
+      const atGate =
+        scrollStateRef.current.activeId === 'experience-gate' ||
+        scrollStateRef.current.activeId === 'projects-gate';
+      if (isModalOpen || atGate) {
         tagEl.style.opacity = '0';
       } else {
         const tagHeight = 1.85 * currentBikeScale;
