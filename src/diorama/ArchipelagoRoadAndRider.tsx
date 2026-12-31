@@ -9,6 +9,8 @@ import {
   getToonRamp,
 } from './dioramaArt';
 import {
+  EXPERIENCE_CITY_END_IDX,
+  EXPERIENCE_CITY_START_IDX,
   PROJECT_CITY_END_IDX,
   PROJECT_CITY_START_IDX,
   ROAD_CURVE,
@@ -76,8 +78,9 @@ function buildRoadVisuals() {
   }
 
   // Place small bridge decks & handrail posts ONLY on air/water crossings between islands
-  // (skip internal Project City paved road segments!)
+  // (skip internal Experience Hub & Project City paved road segments!)
   for (let i = 0; i < stationRoadU.length - 1; i++) {
+    if (i >= EXPERIENCE_CITY_START_IDX && i < EXPERIENCE_CITY_END_IDX) continue;
     if (i >= PROJECT_CITY_START_IDX && i < PROJECT_CITY_END_IDX) continue;
     const u0 = stationRoadU[i];
     const u1 = stationRoadU[i + 1];

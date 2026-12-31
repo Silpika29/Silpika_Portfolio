@@ -20,6 +20,10 @@ import { ChapterHud, ReadMoreDrawer } from './diorama/ChapterOverlay';
 import { ContactGroundStationModal } from './diorama/ContactGroundStationModal';
 import { EducationSupportCaseStudyModal } from './diorama/EducationSupportCaseStudyModal';
 import { EducationSupportGameModal } from './diorama/EducationSupportGameModal';
+import {
+  type ExperienceCaseId,
+  ExperienceCaseStudyModal,
+} from './diorama/ExperienceCaseStudyModal';
 import { MineMindsCaseStudyModal } from './diorama/MineMindsCaseStudyModal';
 import { MineMindsGameModal } from './diorama/MineMindsGameModal';
 import { NarlAnomalyModal } from './diorama/NarlAnomalyModal';
@@ -72,6 +76,7 @@ export function App() {
   const [readMoreChapter, setReadMoreChapter] = useState<DioramaChapter | null>(null);
   const [narlModalOpen, setNarlModalOpen] = useState(false);
   const [baModalOpen, setBaModalOpen] = useState(false);
+  const [expCaseId, setExpCaseId] = useState<ExperienceCaseId>(null);
   const [mineGameOpen, setMineGameOpen] = useState(false);
   const [mineCaseStudyOpen, setMineCaseStudyOpen] = useState(false);
   const [rythuGameOpen, setRythuGameOpen] = useState(false);
@@ -121,6 +126,7 @@ export function App() {
   const anyModalOpen =
     narlModalOpen ||
     baModalOpen ||
+    Boolean(expCaseId) ||
     mineGameOpen ||
     mineCaseStudyOpen ||
     rythuGameOpen ||
@@ -354,6 +360,7 @@ export function App() {
       else if (sareeGameOpen) setSareeGameOpen(false);
       else if (narlModalOpen) setNarlModalOpen(false);
       else if (baModalOpen) setBaModalOpen(false);
+      else if (expCaseId) setExpCaseId(null);
       else if (mineCaseStudyOpen) setMineCaseStudyOpen(false);
       else if (rythuCaseStudyOpen) setRythuCaseStudyOpen(false);
       else if (nomadCaseStudyOpen) setNomadCaseStudyOpen(false);
@@ -374,6 +381,7 @@ export function App() {
     contactOpen,
     eduCaseStudyOpen,
     eduGameOpen,
+    expCaseId,
     mineCaseStudyOpen,
     mineGameOpen,
     narlModalOpen,
@@ -586,6 +594,7 @@ export function App() {
             onOpenReadMore={setReadMoreChapter}
             onOpenNarlActivity={() => setNarlModalOpen(true)}
             onOpenBaActivity={() => setBaModalOpen(true)}
+            onOpenExpCaseStudy={setExpCaseId}
             onOpenMineGame={() => setMineGameOpen(true)}
             onOpenMineCaseStudy={() => setMineCaseStudyOpen(true)}
             onOpenRythuGame={() => setRythuGameOpen(true)}
@@ -647,6 +656,20 @@ export function App() {
           <BaDataCleanModal
             open={baModalOpen}
             onClose={() => setBaModalOpen(false)}
+          />
+
+          {/* Experience case-study modal matching Project City style */}
+          <ExperienceCaseStudyModal
+            activeId={expCaseId}
+            onClose={() => setExpCaseId(null)}
+            onTryNarl={() => {
+              setExpCaseId(null);
+              setNarlModalOpen(true);
+            }}
+            onTryBa={() => {
+              setExpCaseId(null);
+              setBaModalOpen(true);
+            }}
           />
 
           {/* Mine Minds interactive rescue game (1000x600 desktop, fullscreen mobile) */}

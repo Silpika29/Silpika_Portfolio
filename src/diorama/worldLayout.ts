@@ -29,7 +29,12 @@ export interface IslandStation {
   jumpProgress: number;
 }
 
+import { EXPERIENCE_CITY_CENTER } from './islands/ExperienceIsland';
 import { PROJECT_CITY_CENTER } from './islands/ProjectCityIsland';
+
+const EXP_X = EXPERIENCE_CITY_CENTER[0]; // 44
+const EXP_Y = EXPERIENCE_CITY_CENTER[1]; // 1.2
+const EXP_Z = EXPERIENCE_CITY_CENTER[2]; // -12
 
 const CITY_X = PROJECT_CITY_CENTER[0]; // 98
 const CITY_Y = PROJECT_CITY_CENTER[1]; // 1.6
@@ -42,7 +47,7 @@ const DESKTOP_WORST_ASPECT = 1280 / 800; // 1.60 — guarantees 1280×800 AND 12
 const MOBILE_ASPECT = 375 / 812;         // 0.4618
 
 export interface ProjectAreaBounds {
-  id: 'mine-minds' | 'rythuvani' | 'nomadcare' | 'education-support' | 'saree-try-on';
+  id: 'narl' | 'ba' | 'mine-minds' | 'rythuvani' | 'nomadcare' | 'education-support' | 'saree-try-on';
   /** Center of the model + foreground props in area-local space */
   modelCenter: [number, number, number];
   /** Full bounding box including props & parked bike horizontal breathing room */
@@ -57,7 +62,28 @@ export interface ProjectAreaBounds {
   roadOffset: [number, number, number];
 }
 
-export const PROJECT_AREA_BOUNDS: Record<ProjectAreaBounds['id'], ProjectAreaBounds> = {
+export const EXPERIENCE_AREA_BOUNDS: Record<'narl' | 'ba', ProjectAreaBounds> = {
+  narl: {
+    id: 'narl',
+    modelCenter: [0.05, 2.38, -0.35],
+    width: 7.4,
+    height: 4.95,
+    depth: 3.1,
+    fillHeightFrac: 0.62,
+    roadOffset: [2.85, 0.06, 2.15],
+  },
+  ba: {
+    id: 'ba',
+    modelCenter: [0.05, 1.85, -0.25],
+    width: 7.4,
+    height: 3.85,
+    depth: 2.9,
+    fillHeightFrac: 0.62,
+    roadOffset: [2.85, 0.06, 2.15],
+  },
+};
+
+export const PROJECT_AREA_BOUNDS: Record<'mine-minds' | 'rythuvani' | 'nomadcare' | 'education-support' | 'saree-try-on', ProjectAreaBounds> = {
   'mine-minds': {
     id: 'mine-minds',
     modelCenter: [0.25, 2.80, -0.35],
@@ -162,6 +188,8 @@ export function computeProjectAreaCamera(bounds: ProjectAreaBounds): ComputedAre
 }
 
 const AREA_CAMERAS = {
+  narl: computeProjectAreaCamera(EXPERIENCE_AREA_BOUNDS.narl),
+  ba: computeProjectAreaCamera(EXPERIENCE_AREA_BOUNDS.ba),
   'mine-minds': computeProjectAreaCamera(PROJECT_AREA_BOUNDS['mine-minds']),
   rythuvani: computeProjectAreaCamera(PROJECT_AREA_BOUNDS.rythuvani),
   nomadcare: computeProjectAreaCamera(PROJECT_AREA_BOUNDS.nomadcare),
@@ -169,8 +197,16 @@ const AREA_CAMERAS = {
   'saree-try-on': computeProjectAreaCamera(PROJECT_AREA_BOUNDS['saree-try-on']),
 };
 
+export const EXPERIENCE_AREA_MOBILE_FRAMING: Record<
+  'narl' | 'ba',
+  { fov: number; viewOffsetFrac: number }
+> = {
+  narl: { fov: AREA_CAMERAS.narl.mobileFov, viewOffsetFrac: 0.25 },
+  ba: { fov: AREA_CAMERAS.ba.mobileFov, viewOffsetFrac: 0.24 },
+};
+
 export const PROJECT_AREA_MOBILE_FRAMING: Record<
-  ProjectAreaBounds['id'],
+  'mine-minds' | 'rythuvani' | 'nomadcare' | 'education-support' | 'saree-try-on',
   { fov: number; viewOffsetFrac: number }
 > = {
   'mine-minds': { fov: AREA_CAMERAS['mine-minds'].mobileFov, viewOffsetFrac: AREA_CAMERAS['mine-minds'].mobileViewOffsetFrac },
@@ -198,16 +234,29 @@ const RAW_LAYOUT: Array<{
     mobileCamOffset: [0, 9.2, 33.8],
     mobileLookOffset: [0, -2.15, -0.5],
   },
-  // Merged Experience island: NARL (left) + British Airways Forage (right)
-  // Upper ~52% holds BOTH halves fully visible; lower ~40% holds Heading + 2 equal side-by-side cards!
+  // ==== EXPERIENCE HUB OVERVIEW: bike enters west "EXPERIENCE" gate cleanly right of text panel ====
   {
     id: 'experience',
-    center: [36, 1.2, -10],
-    roadOffset: [8.4, 0.14, 3.6],
-    camOffset: [0, 3.85, 22.8],
-    lookOffset: [0, -1.35, -0.2],
-    mobileCamOffset: [0, 6.2, 34.0],
-    mobileLookOffset: [0, -6.2, -0.2],
+    center: [EXP_X, EXP_Y, EXP_Z],
+    roadOffset: [-17.8, 0.14, 7.8],
+    camOffset: [-14.2, 15.0, 42.5],
+    lookOffset: [-14.2, 0.5, 0.0],
+    mobileCamOffset: [-2.0, 21.5, 58.0],
+    mobileLookOffset: [-2.0, -7.2, 0.0],
+  },
+  // Experience Area 1: NARL, ISRO (shared eye-level straight-on camera from bounding box)
+  {
+    id: 'narl',
+    center: [EXP_X - 7.6, EXP_Y + 0.12, EXP_Z + 1.6],
+    roadOffset: EXPERIENCE_AREA_BOUNDS.narl.roadOffset,
+    ...AREA_CAMERAS.narl,
+  },
+  // Experience Area 2: British Airways (Forage) (shared eye-level straight-on camera from bounding box)
+  {
+    id: 'ba',
+    center: [EXP_X + 7.6, EXP_Y + 0.12, EXP_Z - 1.6],
+    roadOffset: EXPERIENCE_AREA_BOUNDS.ba.roadOffset,
+    ...AREA_CAMERAS.ba,
   },
   // ==== PROJECT CITY OVERVIEW: bike enters west "PROJECTS" gate cleanly right of text panel ====
   {
@@ -307,13 +356,15 @@ const addV = (a: [number, number, number], b: [number, number, number]): [number
   a[2] + b[2],
 ];
 
+export const EXPERIENCE_CITY_START_IDX = RAW_LAYOUT.findIndex((r) => r.id === 'experience');
+export const EXPERIENCE_CITY_END_IDX = RAW_LAYOUT.findIndex((r) => r.id === 'ba');
 export const PROJECT_CITY_START_IDX = RAW_LAYOUT.findIndex((r) => r.id === 'projects');
 export const PROJECT_CITY_END_IDX = RAW_LAYOUT.findIndex((r) => r.id === 'saree-try-on');
 
 /**
  * Single continuous winding road connecting all islands along their front-apron edges.
- * Inside Project City, the road stays flush on the island ground (zero bridge arches)
- * and exits cleanly around the north rim before bridging east to About.
+ * Inside Experience Hub & Project City, the road stays flush on the island ground (zero bridge arches)
+ * and exits cleanly around the perimeter before bridging east.
  * Both the bike AND the camera query this exact curve & station arc-length mapping.
  */
 function buildUnifiedCurves() {
@@ -329,10 +380,21 @@ function buildUnifiedCurves() {
     if (i < RAW_LAYOUT.length - 1) {
       const n = RAW_LAYOUT[i + 1];
       const b = new THREE.Vector3(...addV(n.center, n.roadOffset));
+      const insideExpCity = i >= EXPERIENCE_CITY_START_IDX && i < EXPERIENCE_CITY_END_IDX;
       const insideCity = i >= PROJECT_CITY_START_IDX && i < PROJECT_CITY_END_IDX;
       const isCityExit = i === PROJECT_CITY_END_IDX;
 
-      if (insideCity) {
+      if (insideExpCity) {
+        // Flat paved road hugging the front edge of Experience Hub pads (zero bridge arches)
+        const mid = new THREE.Vector3().lerpVectors(p, b, 0.5);
+        mid.y = EXP_Y + 0.16;
+        if (r.id === 'experience') {
+          mid.set(EXP_X - 11.4, EXP_Y + 0.16, EXP_Z + 7.2);
+        } else if (r.id === 'narl') {
+          mid.set(EXP_X + 1.8, EXP_Y + 0.16, EXP_Z + 4.4);
+        }
+        roadPts.push(mid);
+      } else if (insideCity) {
         // Flat paved road hugging the front-perimeter of Project City (never crosses behind text or across pads!)
         const mid = new THREE.Vector3().lerpVectors(p, b, 0.5);
         mid.y = CITY_Y + 0.16;
@@ -505,9 +567,9 @@ export const TOTAL_TRACK_VH = DIORAMA_CHAPTERS.reduce((sum, ch) => sum + ch.scro
  *   - Pure function of scroll progress p ∈ [0, 1]: same progress, same view, up or down.
  */
 export const ISLAND_STATIONS: IslandStation[] = (() => {
-  const N = DIORAMA_CHAPTERS.length; // 13 stops
-  const parkWidth = 0.052; // 13 * 0.052 = 0.676 (~68% PARK, ~32% TRAVEL)
-  const travelWidth = (1 - N * parkWidth) / Math.max(1, N - 1); // ~0.027
+  const N = DIORAMA_CHAPTERS.length; // 15 stops
+  const parkWidth = 0.045; // 15 * 0.045 = 0.675 (~67.5% PARK, ~32.5% TRAVEL)
+  const travelWidth = (1 - N * parkWidth) / Math.max(1, N - 1); // ~0.0232
 
   return DIORAMA_CHAPTERS.map((ch, idx) => {
     const raw = RAW_LAYOUT[idx];
@@ -610,8 +672,9 @@ export function evaluateTimelineAtProgress(
         const e = easeInOutCubic(t);
         const arc = Math.sin(Math.PI * t);
         const roadU = st.parkRoadUEnd + (next.parkRoadUStart - st.parkRoadUEnd) * t;
+        const insideExpCity = i >= EXPERIENCE_CITY_START_IDX && i < EXPERIENCE_CITY_END_IDX;
         const insideCity = i >= PROJECT_CITY_START_IDX && i < PROJECT_CITY_END_IDX;
-        const liftY = insideCity ? 1.35 * arc : 3.2 * arc;
+        const liftY = insideExpCity || insideCity ? 1.35 * arc : 3.2 * arc;
 
         if (outPos && outLook) {
           const aPos = isPortrait ? st.mobileCamPos : st.camPos;
@@ -621,7 +684,7 @@ export function evaluateTimelineAtProgress(
           outPos.set(
             aPos[0] + (bPos[0] - aPos[0]) * e,
             aPos[1] + (bPos[1] - aPos[1]) * e + liftY,
-            aPos[2] + (bPos[2] - aPos[2]) * e + (insideCity ? 0.9 * arc : 2.1 * arc),
+            aPos[2] + (bPos[2] - aPos[2]) * e + (insideExpCity || insideCity ? 0.9 * arc : 2.1 * arc),
           );
           outLook.set(
             aLook[0] + (bLook[0] - aLook[0]) * e,

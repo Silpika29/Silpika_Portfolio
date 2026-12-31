@@ -13,8 +13,9 @@ import { OffDutyNightRideIsland } from './islands/OffDutyNightRideIsland';
 import { PROJECT_CITY_CENTER, ProjectCityIsland } from './islands/ProjectCityIsland';
 import { SkillsWorkshopIsland } from './islands/SkillsWorkshopIsland';
 import type { ToolboxId } from './skillsData';
-import { PROJECT_AREA_IDS } from './chapters';
+import { EXPERIENCE_AREA_IDS, PROJECT_AREA_IDS } from './chapters';
 import {
+  EXPERIENCE_AREA_MOBILE_FRAMING,
   ISLAND_STATIONS,
   PROJECT_AREA_MOBILE_FRAMING,
   SHARED_AREA_FOV_DESKTOP,
@@ -204,15 +205,18 @@ function SceneRig({
     return 'projects-overview';
   }, [activeIndex]);
 
-  // ALL non-city chapter islands remain mounted at all times (fixed positions, zero pop-in!)
+  // ALL non-hub chapter islands remain mounted at all times (fixed positions, zero pop-in!)
   const allChapterStations = useMemo(() => {
     return ISLAND_STATIONS.filter(
-      (st) => st.id !== 'projects' && !PROJECT_AREA_IDS.includes(st.id),
+      (st) =>
+        st.id !== 'projects' &&
+        !PROJECT_AREA_IDS.includes(st.id) &&
+        !EXPERIENCE_AREA_IDS.includes(st.id),
     );
   }, []);
 
   const mountedIds = useMemo<DioramaChapterId[]>(
-    () => [...allChapterStations.map((s) => s.id), 'projects'],
+    () => [...allChapterStations.map((s) => s.id), 'experience', 'projects'],
     [allChapterStations],
   );
 
@@ -272,6 +276,10 @@ function SceneRig({
         let weightedFov = SHARED_AREA_FOV_MOBILE_BASE;
         let weightedShift = 0;
         const portraitTargets: Array<{ id: DioramaChapterId; fov: number; viewOffsetFrac: number }> = [
+          ...EXPERIENCE_AREA_IDS.map((areaId) => ({
+            id: areaId,
+            ...EXPERIENCE_AREA_MOBILE_FRAMING[areaId as keyof typeof EXPERIENCE_AREA_MOBILE_FRAMING],
+          })),
           ...PROJECT_AREA_IDS.map((areaId) => ({
             id: areaId,
             ...PROJECT_AREA_MOBILE_FRAMING[areaId as keyof typeof PROJECT_AREA_MOBILE_FRAMING],

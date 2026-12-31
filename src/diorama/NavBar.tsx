@@ -1,5 +1,5 @@
 import { SITE_CONTENT } from '../content';
-import { DIORAMA_CHAPTERS, PROJECT_AREA_IDS, type DioramaChapterId } from './chapters';
+import { DIORAMA_CHAPTERS, EXPERIENCE_AREA_IDS, PROJECT_AREA_IDS, type DioramaChapterId } from './chapters';
 
 interface NavBarProps {
   activeId: DioramaChapterId;
@@ -110,9 +110,16 @@ export function ChapterRail({
   progressFillRef,
   onJumpToChapter,
 }: ChapterRailProps) {
-  const railChapters = DIORAMA_CHAPTERS.filter((ch) => !PROJECT_AREA_IDS.includes(ch.id));
+  const railChapters = DIORAMA_CHAPTERS.filter(
+    (ch) => !PROJECT_AREA_IDS.includes(ch.id) && !EXPERIENCE_AREA_IDS.includes(ch.id),
+  );
   const currentId = DIORAMA_CHAPTERS[activeIndex]?.id;
-  const effectiveRailId = currentId && PROJECT_AREA_IDS.includes(currentId) ? 'projects' : currentId;
+  const effectiveRailId =
+    currentId && PROJECT_AREA_IDS.includes(currentId)
+      ? 'projects'
+      : currentId && EXPERIENCE_AREA_IDS.includes(currentId)
+        ? 'experience'
+        : currentId;
 
   return (
     <div

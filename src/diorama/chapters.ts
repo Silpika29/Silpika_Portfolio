@@ -3,6 +3,8 @@ import { SITE_CONTENT } from '../content';
 export type DioramaChapterId =
   | 'home'
   | 'experience'
+  | 'narl'
+  | 'ba'
   | 'projects'
   | 'mine-minds'
   | 'rythuvani'
@@ -14,6 +16,8 @@ export type DioramaChapterId =
   | 'skills'
   | 'off-duty'
   | 'contact';
+
+export const EXPERIENCE_AREA_IDS: DioramaChapterId[] = ['narl', 'ba'];
 
 export const PROJECT_AREA_IDS: DioramaChapterId[] = [
   'mine-minds',
@@ -156,19 +160,53 @@ export const DIORAMA_CHAPTERS: DioramaChapter[] = [
   {
     id: 'experience',
     number: '02',
-    eyebrow: '02 · Internships & Virtual Program',
+    eyebrow: '02 · Experience',
     shortLabel: 'Experience',
     heading: 'Experience',
-    oneLiner: 'Atmospheric research at NARL, ISRO and ML data simulation with British Airways (Forage).',
-    activityHint: 'Try both interactive activities: Spot the anomaly & Clean the data.',
+    oneLiner: 'Two hands-on stops connected by one looping road inside a single island.',
+    activityHint: 'Use the 2 dots or keep scrolling to visit NARL, ISRO and British Airways.',
     readMoreTitle: 'Internships & Experience',
     readMoreParagraphs: [
       'Combined view of my research internship at NARL, ISRO and virtual experience program with British Airways (Forage).',
     ],
     readMoreBullets: [...APPROVED_NARL_BULLETS, ...BA_BULLETS.slice(0, 2)],
     readMoreTags: ['FastAPI', 'React', 'pytest', 'Pandas', 'EDA', 'Rule-based Anomaly Detection'],
-    scrollVh: 200,
-    targetPhase: 'Task 1',
+    scrollVh: 120,
+    targetPhase: 'Experience Hub',
+  },
+  {
+    id: 'narl',
+    number: '02.1',
+    eyebrow: '02 · EXPERIENCE · 1 OF 2',
+    shortLabel: 'NARL, ISRO',
+    heading: 'NARL, ISRO',
+    oneLiner: 'AI/ML Research Intern · Jun 2025 – Jul 2025',
+    activityHint: 'Spot 5 rule-based anomalies from sample surface telemetry.',
+    readMoreTitle: 'NARL, ISRO — Atmospheric Observation Prototype',
+    readMoreParagraphs: [
+      'Research internship at the National Atmospheric Research Laboratory (NARL), ISRO.',
+    ],
+    readMoreBullets: APPROVED_NARL_BULLETS,
+    readMoreTags: ['FastAPI', 'React', 'pytest', 'Pandas'],
+    scrollVh: 135,
+    targetPhase: 'Experience Hub',
+  },
+  {
+    id: 'ba',
+    number: '02.2',
+    eyebrow: '02 · EXPERIENCE · 2 OF 2',
+    shortLabel: 'British Airways',
+    heading: 'British Airways',
+    oneLiner: 'Virtual experience program (Forage) · Dec 2024',
+    activityHint: 'Remove 4 bad rows to sharpen the booking trend chart.',
+    readMoreTitle: 'British Airways (Forage) — Data Cleaning & EDA',
+    readMoreParagraphs: [
+      'Task-based Machine Learning Virtual Experience Program on Forage.',
+    ],
+    readMoreBullets: BA_BULLETS.slice(0, 2),
+    readMoreTags: ['Python', 'Pandas', 'EDA', 'Data Cleaning'],
+    scrollVh: 135,
+    targetPhase: 'Experience Hub',
   },
   {
     id: 'projects',

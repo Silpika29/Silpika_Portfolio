@@ -11,6 +11,7 @@ import {
   BA_BULLETS,
   type DioramaChapter,
   type DioramaChapterId,
+  EXPERIENCE_AREA_IDS,
   PROJECT_AREA_IDS,
   VERIFIED_PROJECTS,
 } from './chapters';
@@ -25,6 +26,7 @@ interface ChapterHudProps {
   onOpenReadMore: (chapter: DioramaChapter) => void;
   onOpenNarlActivity: () => void;
   onOpenBaActivity: () => void;
+  onOpenExpCaseStudy: (id: 'narl' | 'ba') => void;
   onOpenMineGame: () => void;
   onOpenMineCaseStudy: () => void;
   onOpenRythuGame: () => void;
@@ -67,6 +69,11 @@ const JOURNEY_COMIC_STOPS = [
   },
 ];
 
+const EXP_AREA_DOTS: Array<{ id: DioramaChapterId; label: string }> = [
+  { id: 'narl', label: 'NARL, ISRO' },
+  { id: 'ba', label: 'British Airways' },
+];
+
 const AREA_DOTS: Array<{ id: DioramaChapterId; label: string }> = [
   { id: 'mine-minds', label: 'Mine Minds' },
   { id: 'rythuvani', label: 'RythuVani' },
@@ -90,6 +97,7 @@ export function ChapterHud({
   onOpenReadMore,
   onOpenNarlActivity,
   onOpenBaActivity,
+  onOpenExpCaseStudy,
   onOpenMineGame,
   onOpenMineCaseStudy,
   onOpenRythuGame,
@@ -112,7 +120,11 @@ export function ChapterHud({
   const isProjectsOverview = chapter.id === 'projects';
   const isProjectArea = PROJECT_AREA_IDS.includes(chapter.id);
   const inProjectCity = isProjectsOverview || isProjectArea;
-  const isExperience = chapter.id === 'experience';
+  const isExperienceOverview = chapter.id === 'experience';
+  const isExperienceArea = EXPERIENCE_AREA_IDS.includes(chapter.id);
+  const inExperienceHub = isExperienceOverview || isExperienceArea;
+  const isNarl = chapter.id === 'narl';
+  const isBa = chapter.id === 'ba';
   const isHome = chapter.id === 'home';
   const isAbout = chapter.id === 'about';
   const isJourney = chapter.id === 'journey';
@@ -140,11 +152,7 @@ export function ChapterHud({
   return (
     <div
       aria-live="polite"
-      className={`fixed top-14 inset-x-0 bottom-16 z-[30] pointer-events-none flex flex-col ${
-        isExperience
-          ? 'justify-end px-4 sm:px-8 pb-2 sm:pb-3'
-          : 'justify-end md:justify-center px-5 sm:px-9 lg:px-12 pb-3 md:pb-4'
-      } transition-opacity duration-250 ${
+      className={`fixed top-14 inset-x-0 bottom-16 z-[30] pointer-events-none flex flex-col justify-end md:justify-center px-5 sm:px-9 lg:px-12 pb-3 md:pb-4 transition-opacity duration-250 ${
         visible ? 'opacity-100' : 'opacity-0'
       }`}
     >
@@ -157,116 +165,77 @@ export function ChapterHud({
           transition: 'opacity 250ms ease, transform 250ms ease',
           willChange: 'opacity, transform',
         }}
-        className={`relative z-10 w-full flex flex-col gap-2.5 sm:gap-3.5 [&[data-clickable=false]_button]:pointer-events-none [&[data-clickable=false]_a]:pointer-events-none ${
-          isExperience
-            ? 'max-w-[1180px] mx-auto max-h-[58vh] md:max-h-[48vh] overflow-y-auto md:overflow-visible pointer-events-auto'
-            : 'md:max-w-[35%] lg:max-w-[440px]'
-        }`}
+        className="relative z-10 w-full flex flex-col gap-2.5 sm:gap-3.5 [&[data-clickable=false]_button]:pointer-events-none [&[data-clickable=false]_a]:pointer-events-none md:max-w-[35%] lg:max-w-[440px]"
       >
         {/* Calm protective backdrop fades WITH the panel (only active while PARKED — bright clear travel!) */}
-        {isExperience ? (
-          <div
-            aria-hidden="true"
-            className="fixed inset-x-0 bottom-14 h-[60vh] md:h-[46vh] -z-10 pointer-events-none bg-gradient-to-t from-[#15110F] via-[#15110F]/95 to-transparent"
-          />
-        ) : (
+        <div
+          aria-hidden="true"
+          className="hidden md:block fixed -top-40 -left-16 -bottom-40 w-[520px] -z-10 pointer-events-none bg-gradient-to-r from-[#15110F] via-[#15110F]/94 to-transparent"
+        />
+        <div
+          aria-hidden="true"
+          className="md:hidden fixed -inset-x-8 -bottom-16 h-[380px] -z-10 pointer-events-none bg-gradient-to-t from-[#15110F] via-[#15110F]/94 to-transparent"
+        />
+        {isExperienceArea ? (
           <>
-            <div
-              aria-hidden="true"
-              className="hidden md:block fixed -top-40 -left-16 -bottom-40 w-[520px] -z-10 pointer-events-none bg-gradient-to-r from-[#15110F] via-[#15110F]/94 to-transparent"
-            />
-            <div
-              aria-hidden="true"
-              className="md:hidden fixed -inset-x-8 -bottom-16 h-[380px] -z-10 pointer-events-none bg-gradient-to-t from-[#15110F] via-[#15110F]/94 to-transparent"
-            />
-          </>
-        )}
-        {isExperience ? (
-          <div data-experience-layout className="flex flex-col gap-2.5 sm:gap-3 pointer-events-auto">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <p className="poster-eyebrow text-[11px] sm:text-[14px] text-[#F7C843] m-0 mb-0.5 sm:mb-1 drop-shadow-[0_2px_6px_rgba(21,17,15,0.92)]">
+                {chapter.eyebrow}
+              </p>
               <h2
                 id={`heading-${chapter.id}`}
-                className="poster-display text-[clamp(36px,7vw,92px)] leading-[0.88] text-[#EFE6D2] m-0 drop-shadow-[0_4px_16px_rgba(21,17,15,0.94)]"
+                className="poster-display text-[32px] sm:text-[clamp(48px,7.8vw,96px)] leading-[0.9] text-[#EFE6D2] m-0 drop-shadow-[0_4px_18px_rgba(21,17,15,0.94)]"
               >
-                Experience
+                {isNarl ? 'NARL, ISRO' : 'British Airways'}
               </h2>
-              <p className="poster-eyebrow text-[11px] sm:text-[13px] text-[#F7C843] m-0">
-                02 · NARL, ISRO &amp; British Airways (Forage)
+              <p className="mt-1 sm:mt-2 poster-body text-[13px] sm:text-[18px] font-semibold text-[#EFE6D2]/92 m-0 drop-shadow-[0_2px_10px_rgba(21,17,15,0.95)]">
+                {isNarl
+                  ? 'AI/ML Research Intern · Jun 2025 – Jul 2025'
+                  : 'Virtual experience program (Forage) · Dec 2024'}
               </p>
+              <ul className="mt-1 sm:mt-2 m-0 pl-4 list-disc marker:text-[#E8862E] flex flex-col gap-0.5 sm:gap-1 poster-body text-[11.5px] sm:text-[14px] leading-[1.24] sm:leading-[1.32] text-[#EFE6D2]/88">
+                {(isNarl ? APPROVED_NARL_BULLETS : BA_BULLETS.slice(0, 2)).map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 items-stretch">
-              {/* Card 1: NARL, ISRO */}
-              <article
-                data-exp-card="narl"
-                className="border border-[#E8862E]/55 bg-[#1B1613]/95 p-3.5 sm:p-4 flex flex-col justify-between gap-2.5 shadow-xl"
-              >
-                <div className="flex flex-col gap-1.5">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <h3 className="poster-display text-[22px] sm:text-[26px] leading-none text-[#F7C843] m-0">
-                      NARL, ISRO
-                    </h3>
-                    <span className="poster-eyebrow text-[11px] text-[#EFE6D2]/75">
-                      Jun 2025 – Jul 2025
-                    </span>
-                  </div>
-                  <p className="poster-body text-[14px] sm:text-[15px] font-semibold text-[#EFE6D2]/90 m-0">
-                    AI/ML Research Intern
-                  </p>
-                  <ul className="m-0 pl-4 list-disc marker:text-[#E8862E] flex flex-col gap-1 poster-body text-[13px] sm:text-[13.5px] leading-[1.32] text-[#EFE6D2]/88">
-                    {APPROVED_NARL_BULLETS.map((item) => (
-                      <li key={item}>{item}</li>
-                    ))}
-                  </ul>
-                </div>
-                <div className="pt-1 flex items-center gap-2">
-                  <button
-                    type="button"
-                    data-narl-try-it
-                    onClick={onOpenNarlActivity}
-                    className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-primary min-h-[48px] sm:min-h-[52px] px-4 sm:px-5 text-[14px]`}
-                  >
-                    Spot the anomaly
-                  </button>
-                </div>
-              </article>
-
-              {/* Card 2: British Airways (Forage) */}
-              <article
-                data-exp-card="ba"
-                className="border border-[#3E8C84]/65 bg-[#1B1613]/95 p-3.5 sm:p-4 flex flex-col justify-between gap-2.5 shadow-xl"
-              >
-                <div className="flex flex-col gap-1.5">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <h3 className="poster-display text-[22px] sm:text-[26px] leading-none text-[#85E2D7] m-0">
-                      British Airways (Forage)
-                    </h3>
-                    <span className="poster-eyebrow text-[11px] text-[#EFE6D2]/75">
-                      Dec 2024
-                    </span>
-                  </div>
-                  <p className="poster-body text-[14px] sm:text-[15px] font-semibold text-[#EFE6D2]/90 m-0">
-                    Virtual experience program
-                  </p>
-                  <ul className="m-0 pl-4 list-disc marker:text-[#3E8C84] flex flex-col gap-1 poster-body text-[13px] sm:text-[13.5px] leading-[1.32] text-[#EFE6D2]/88">
-                    {BA_BULLETS.slice(0, 2).map((item) => (
-                      <li key={item}>{item}</li>
-                    ))}
-                  </ul>
-                </div>
-                <div className="pt-1 flex items-center gap-2">
-                  <button
-                    type="button"
-                    data-ba-clean-btn
-                    onClick={onOpenBaActivity}
-                    className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-primary min-h-[48px] sm:min-h-[52px] px-4 sm:px-5 text-[14px]`}
-                  >
-                    Clean the data
-                  </button>
-                </div>
-              </article>
+            <div className="flex flex-wrap gap-1 sm:gap-1.5">
+              {chapter.readMoreTags.slice(0, 4).map((tag) => (
+                <span
+                  key={tag}
+                  className="border border-[#EFE6D2]/32 bg-[#15110F]/86 px-2 sm:px-2.5 py-0.5 sm:py-1 poster-body text-[11.5px] sm:text-[13px] font-semibold text-[#EFE6D2]"
+                >
+                  {tag}
+                </span>
+              ))}
             </div>
-          </div>
+
+            <div
+              data-arrival-buttons
+              style={{ opacity: 'var(--arrival-buttons, 1)' }}
+              className="flex flex-wrap items-center gap-2 pt-0.5 sm:pt-1"
+            >
+              <button
+                type="button"
+                data-narl-try-it={isNarl ? '' : undefined}
+                data-ba-clean-btn={isBa ? '' : undefined}
+                onClick={isNarl ? onOpenNarlActivity : onOpenBaActivity}
+                className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-primary min-h-[44px] sm:min-h-[58px] px-4 sm:px-6 text-[13.5px] sm:text-[15px]`}
+              >
+                {isNarl ? 'Spot the anomaly' : 'Clean the data'}
+              </button>
+              <button
+                type="button"
+                data-exp-read-more={chapter.id}
+                onClick={() => onOpenExpCaseStudy(isNarl ? 'narl' : 'ba')}
+                className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-secondary min-h-[44px] sm:min-h-[58px] px-3.5 sm:px-5 text-[13px] sm:text-[14px]`}
+                style={{ backgroundColor: 'rgba(21, 17, 15, 0.9)' }}
+              >
+                Read more
+              </button>
+            </div>
+          </>
         ) : isJourney ? (
           <div className="flex flex-col gap-3 pointer-events-auto">
             <p className="poster-eyebrow text-[12px] sm:text-[14px] text-[#F7C843] m-0 drop-shadow-[0_2px_6px_rgba(21,17,15,0.92)]">
@@ -480,7 +449,7 @@ export function ChapterHud({
               </p>
             </div>
 
-            {!isHome && !isAbout && !isSkills && !isOffDuty && !isContact && (
+            {!isHome && !isExperienceOverview && !isAbout && !isSkills && !isOffDuty && !isContact && (
               <p className="poster-body text-[13px] sm:text-[15px] text-[#EFE6D2]/82 m-0 leading-snug bg-[#15110F]/72 border-l-2 border-[#E8862E] pl-3 py-1.5">
                 {chapter.activityHint}
               </p>
@@ -637,6 +606,42 @@ export function ChapterHud({
               )}
             </div>
           </>
+        )}
+
+        {/* 2-dot Experience Hub selector (identical pattern to Project City 5-dot selector) */}
+        {inExperienceHub && (
+          <div className="flex flex-col gap-2 pt-2 pointer-events-auto">
+            <div
+              data-experience-selector
+              aria-label="Experience Hub areas"
+              className="flex flex-wrap items-center gap-2"
+            >
+              {EXP_AREA_DOTS.map((dot) => {
+                const active = chapter.id === dot.id;
+                return (
+                  <button
+                    key={dot.id}
+                    type="button"
+                    data-exp-dot={dot.id}
+                    aria-label={`Jump to ${dot.label}`}
+                    aria-current={active ? 'step' : undefined}
+                    onClick={() => onJumpToChapter(dot.id)}
+                    className={`inline-flex items-center gap-1.5 border px-2.5 py-1 poster-body text-[12px] font-semibold cursor-pointer transition-colors ${
+                      active
+                        ? 'border-[#F7C843] bg-[#F7C843] text-[#15110F]'
+                        : 'border-[#EFE6D2]/30 bg-[#15110F]/86 text-[#EFE6D2] hover:border-[#F7C843]'
+                    }`}
+                  >
+                    <span
+                      className={`w-2 h-2 rounded-full ${active ? 'bg-[#15110F]' : 'bg-[#F7C843]'}`}
+                      aria-hidden="true"
+                    />
+                    <span>{dot.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         )}
 
         {/* 5-dot Project City selector + City Score total badge & Reset */}

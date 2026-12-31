@@ -107,13 +107,13 @@ export const TOOLBOXES: ToolboxDef[] = [
  */
 const VERIFIED_USAGE: Array<SkillUsageRef & { skills: string[] }> = [
   {
-    id: 'experience',
+    id: 'narl',
     title: 'NARL, ISRO',
     kind: 'Internship',
     skills: ['Python', 'FastAPI', 'REST APIs', 'React', 'Pandas', 'pytest', 'Anomaly Detection'],
   },
   {
-    id: 'experience',
+    id: 'ba',
     title: 'British Airways',
     kind: 'Program',
     skills: ['Python', 'Pandas', 'EDA', 'Data Cleaning', 'Data Preprocessing', 'Validation'],

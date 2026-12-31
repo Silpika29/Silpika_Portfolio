@@ -14,6 +14,8 @@ interface BlockDef {
 const ACCENT_BY_CHAPTER: Record<DioramaChapterId, string> = {
   home: '#F7C843',
   experience: '#E8862E',
+  narl: '#F7C843',
+  ba: '#3E8C84',
   projects: '#E0452F',
   'mine-minds': '#F7C843',
   rythuvani: '#3E8C84',
@@ -120,6 +122,8 @@ function getGreyBlocks(id: DioramaChapterId): BlockDef[] {
         { pos: [1.2, 0.55, 2.5], size: [0.85, 0.65, 0.75], tone: 'light' },
       ];
     case 'experience':
+    case 'narl':
+    case 'ba':
       return [
         { pos: [0, -0.45, 0], size: [18.0, 0.9, 8.0], tone: 'base' },
         { pos: [-4.5, 1.3, -1.0], size: [5.4, 2.6, 2.4], tone: 'mid' },
