@@ -40,7 +40,7 @@ const CITY_X = PROJECT_CITY_CENTER[0]; // 98
 const CITY_Y = PROJECT_CITY_CENTER[1]; // 1.6
 const CITY_Z = PROJECT_CITY_CENTER[2]; // -24
 
-export const GATE_SCALE = 1.2;
+export const GATE_SCALE = 1.05;
 export const EXPERIENCE_GATE_LOCAL: [number, number, number] = [-19.2, 0.05, 13.0];
 export const PROJECTS_GATE_LOCAL: [number, number, number] = [-23.8, 0.05, 14.5];
 export const EXPERIENCE_GATE_WORLD: [number, number, number] = [
@@ -252,10 +252,10 @@ const RAW_LAYOUT: Array<{
   {
     id: 'experience-gate',
     center: EXPERIENCE_GATE_WORLD,
-    roadOffset: [-6.0, 0.08, 2.2],
-    camOffset: [0, 3.6, 12.75],
+    roadOffset: [-6.6, 0.08, 2.2],
+    camOffset: [0, 3.6, 13.25],
     lookOffset: [0, 3.6, 0],
-    mobileCamOffset: [0, 3.6, 18.4],
+    mobileCamOffset: [0, 3.6, 20.6],
     mobileLookOffset: [0, 3.6, 0],
   },
   // ==== EXPERIENCE HUB OVERVIEW: camera is INSIDE past the gate showing both pads cleanly ====
@@ -286,10 +286,10 @@ const RAW_LAYOUT: Array<{
   {
     id: 'projects-gate',
     center: PROJECTS_GATE_WORLD,
-    roadOffset: [-6.0, 0.08, 2.2],
-    camOffset: [0, 3.6, 12.75],
+    roadOffset: [-6.6, 0.08, 2.2],
+    camOffset: [0, 3.6, 13.25],
     lookOffset: [0, 3.6, 0],
-    mobileCamOffset: [0, 3.6, 18.4],
+    mobileCamOffset: [0, 3.6, 20.6],
     mobileLookOffset: [0, 3.6, 0],
   },
   // ==== PROJECT CITY OVERVIEW: camera is INSIDE past the gate showing all 5 areas cleanly ====

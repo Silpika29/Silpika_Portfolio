@@ -411,16 +411,15 @@ function SceneRig({
         return [(projTmp.x * 0.5 + 0.5) * size.width, (-projTmp.y * 0.5 + 0.5) * size.height];
       };
       const [, syBot] = projectPx(gw[0], gw[1], gw[2]);
-      const [, syTop] = projectPx(gw[0], gw[1] + 6.0 * GATE_SCALE, gw[2]);
-      const [sxL] = projectPx(gw[0] - 4.0 * GATE_SCALE, gw[1] + 3.0 * GATE_SCALE, gw[2]);
-      const [sxR] = projectPx(gw[0] + 4.0 * GATE_SCALE, gw[1] + 3.0 * GATE_SCALE, gw[2]);
-      const [, syBdBot] = projectPx(gw[0], gw[1] + 3.5 * GATE_SCALE, gw[2] + 0.58 * GATE_SCALE);
-      const [, syBdTop] = projectPx(gw[0], gw[1] + 4.9 * GATE_SCALE, gw[2] + 0.58 * GATE_SCALE);
+      const [, syTop] = projectPx(gw[0], gw[1] + 6.86 * GATE_SCALE, gw[2]);
+      const [sxL] = projectPx(gw[0] - 4.74 * GATE_SCALE, gw[1] + 3.0 * GATE_SCALE, gw[2]);
+      const [sxR] = projectPx(gw[0] + 4.74 * GATE_SCALE, gw[1] + 3.0 * GATE_SCALE, gw[2]);
+      const [, syBdBot] = projectPx(gw[0], gw[1] + 3.52 * GATE_SCALE, gw[2] + 0.82 * GATE_SCALE);
+      const [, syBdTop] = projectPx(gw[0], gw[1] + 4.84 * GATE_SCALE, gw[2] + 0.82 * GATE_SCALE);
       const boardHpx = Math.abs(syBdBot - syBdTop);
       archHeightPct = Number((((syBot - syTop) / Math.max(1, size.height)) * 100).toFixed(2));
       archLeftPx = Number(sxL.toFixed(1));
       archRightPx = Number(sxR.toFixed(1));
-      // Bold serif caps stretched 1.24× inside 280px board occupy ~70% of board height
       boardTextHeightPx = Number((boardHpx * 0.7).toFixed(1));
     }
 

@@ -1,54 +1,122 @@
 import { memo, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import { getSoftGlowTexture, getToonRamp } from './dioramaArt';
+import {
+  PALETTE,
+  getInkEdgeMaterial,
+  getInkOutlineMaterial,
+  getPaintedPlasterTexture,
+  getSoftGlowTexture,
+  getToonRamp,
+} from './dioramaArt';
 
 export interface EntranceGateProps {
   title: 'EXPERIENCE' | 'PROJECTS';
   position: [number, number, number];
   rotationY?: number;
-  /** Scale relative to bike height = 1 (default 1.2 matches bike height ~1.2 units) */
+  /** Scale relative to bike height = 1 (1.15 keeps arch cleanly at 65-70% screen height) */
   scale?: number;
-  /** Shared live arrival factor ∈ [0, 1] for Left Lamp → Right Lamp → Board Glow */
+  /** Shared live arrival factor ∈ [0, 1] for Left Lamp → Right Lamp → Carved Band Glow */
   revealRef?: React.MutableRefObject<{ expGate: number; projGate: number }>;
   revealKey?: 'expGate' | 'projGate';
   name?: string;
 }
 
-const STONE = '#C9A77A';
-const SHADE = '#8A6A45';
-const BOARD_BG = '#8E1F1B';
-const BORDER = '#EFE6D2';
-const LETTERS = '#FFD447';
-const MARIGOLD_ORANGE = '#F28C28';
-const MARIGOLD_YELLOW = '#F7C843';
+/** Curved South Indian barrel-vault crest (sala), matching HomeIsland gopuram. */
+function buildGopuramCrestGeo(): THREE.BufferGeometry {
+  const shape = new THREE.Shape();
+  shape.moveTo(-0.56, 0);
+  shape.lineTo(0.56, 0);
+  shape.quadraticCurveTo(0.6, 0.36, 0, 0.62);
+  shape.quadraticCurveTo(-0.6, 0.36, -0.56, 0);
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: 1.0,
+    bevelEnabled: true,
+    bevelSize: 0.03,
+    bevelThickness: 0.03,
+    bevelSegments: 2,
+  });
+  geo.translate(0, 0, -0.5);
+  geo.rotateY(Math.PI / 2);
+  geo.computeVertexNormals();
+  return geo;
+}
 
-/**
- * Ultra-crisp high-resolution (1300x280) painted gateway name board texture.
- * Bold serif, all caps, filling 80% of board width with crisp dark outline.
- * Rendered with MeshBasicMaterial so scene lighting never dims or shifts colors.
- */
-function makeGateBoardTexture(title: string): THREE.CanvasTexture {
-  const w = 1300;
+/** Sculpted lathe kalasha (gold finial), identical to HomeIsland gopuram. */
+function buildKalashaGeo(): THREE.BufferGeometry {
+  const pts = [
+    new THREE.Vector2(0.01, 0),
+    new THREE.Vector2(0.09, 0.04),
+    new THREE.Vector2(0.11, 0.14),
+    new THREE.Vector2(0.075, 0.24),
+    new THREE.Vector2(0.032, 0.34),
+    new THREE.Vector2(0.052, 0.4),
+    new THREE.Vector2(0.012, 0.54),
+  ];
+  return new THREE.LatheGeometry(pts, 10);
+}
+
+/** Extruded arched opening wall spanning the wide gateway (opening: 4.5 wide × 3.25 arch height). */
+function buildArchSpandrelGeo(): THREE.BufferGeometry {
+  const outer = new THREE.Shape();
+  outer.moveTo(-3.65, 0);
+  outer.lineTo(3.65, 0);
+  outer.lineTo(3.65, 3.65);
+  outer.lineTo(-3.65, 3.65);
+  outer.closePath();
+
+  // Wide arched road opening (4.5 wide, gentle round crown peaking at 3.25)
+  const hole = new THREE.Path();
+  hole.moveTo(-2.25, 0);
+  hole.lineTo(-2.25, 2.05);
+  hole.quadraticCurveTo(-2.25, 3.25, 0, 3.25);
+  hole.quadraticCurveTo(2.25, 3.25, 2.25, 2.05);
+  hole.lineTo(2.25, 0);
+  hole.closePath();
+  outer.holes.push(hole);
+
+  const geo = new THREE.ExtrudeGeometry(outer, {
+    depth: 1.55,
+    bevelEnabled: true,
+    bevelSize: 0.04,
+    bevelThickness: 0.04,
+    bevelSegments: 1,
+  });
+  geo.translate(0, 0, -0.775);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** Carved stone lintel band texture ("EXPERIENCE" / "PROJECTS") in cream-and-yellow serif lettering. */
+function makeCarvedBandTexture(title: string): THREE.CanvasTexture {
+  const w = 1360;
   const h = 280;
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
   const ctx = c.getContext('2d')!;
 
-  ctx.fillStyle = BOARD_BG;
+  // Terracotta carved stone band matching Home's gopuram middle band
+  ctx.fillStyle = PALETTE.terracotta;
   ctx.fillRect(0, 0, w, h);
 
-  ctx.strokeStyle = BORDER;
-  ctx.lineWidth = 14;
-  ctx.strokeRect(10, 10, w - 20, h - 20);
-  ctx.strokeStyle = LETTERS;
-  ctx.lineWidth = 4;
-  ctx.strokeRect(28, 28, w - 56, h - 56);
+  // Subtle carved plaster grain stripes
+  ctx.fillStyle = 'rgba(239, 230, 210, 0.08)';
+  for (let y = 0; y < h; y += 22) {
+    ctx.fillRect(0, y, w, 6);
+  }
 
-  // Bold serif all-caps letters filling 80% of board width (1040px)
+  // Saffron top/bottom carved moldings & cream inner line (same palette as Home gopuram)
+  ctx.fillStyle = PALETTE.saffron;
+  ctx.fillRect(0, 0, w, 24);
+  ctx.fillRect(0, h - 24, w, 24);
+  ctx.strokeStyle = PALETTE.plasterCream;
+  ctx.lineWidth = 8;
+  ctx.strokeRect(18, 30, w - 36, h - 60);
+
+  // Big carved cream-and-yellow bold serif letters filling ~82% of the band width
   const text = title.toUpperCase();
-  const targetWidth = w * 0.8;
+  const targetWidth = w * 0.82;
   let fontSize = 186;
   ctx.font = `900 ${fontSize}px Georgia, "Times New Roman", serif`;
   let measured = ctx.measureText(text).width;
@@ -61,17 +129,23 @@ function makeGateBoardTexture(title: string): THREE.CanvasTexture {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';
-  ctx.miterLimit = 2;
 
   ctx.save();
-  ctx.translate(w / 2, h / 2 + 4);
-  ctx.scale(1.0, 1.24);
-  ctx.fillStyle = 'rgba(21, 17, 15, 0.78)';
-  ctx.fillText(text, 4, 8);
+  ctx.translate(w / 2, h / 2 + 2);
+  ctx.scale(1.0, 1.18);
+  // Carved recessed shadow
+  ctx.fillStyle = '#3B1912';
+  ctx.fillText(text, 5, 9);
+  // Crisp dark toon outline
   ctx.strokeStyle = '#15110F';
-  ctx.lineWidth = 18;
+  ctx.lineWidth = 14;
   ctx.strokeText(text, 0, 0);
-  ctx.fillStyle = LETTERS;
+  // Warm cream-to-gold carved face gradient
+  const grad = ctx.createLinearGradient(0, -70, 0, 70);
+  grad.addColorStop(0, '#FFF6DA');
+  grad.addColorStop(0.55, '#F7D362');
+  grad.addColorStop(1, '#E8B23A');
+  ctx.fillStyle = grad;
   ctx.fillText(text, 0, 0);
   ctx.restore();
 
@@ -81,310 +155,239 @@ function makeGateBoardTexture(title: string): THREE.CanvasTexture {
   return tex;
 }
 
-interface BoxInst {
-  pos: [number, number, number];
-  scale: [number, number, number];
-  col: string;
-}
-
 /**
- * Shared South Indian gateway arch reused identically for EXPERIENCE and PROJECTS.
- * Heavily instanced (~15 draw calls total!) while preserving every architectural detail.
- * Exact proportions (relative to bike height = 1):
- *   - Total height: 6.0   (top of central finial)
- *   - Total width:  8.0   (outer side walls)
- *   - Road opening: 4.5 wide × 3.5 high
- *   - Name board:   6.5 wide × 1.4 high, flat to camera
+ * Small 3-tier South Indian gopuram gateway built from the EXACT same shapes,
+ * textures, colors, and toon ink outlines as HomeIsland's central gopuram.
+ * Stands solidly on the island rock edge with stone steps, flanking lamps,
+ * miniature cream/terracotta/teal houses, and rounded low-poly trees.
  */
 export const EntranceGate = memo(function EntranceGate({
   title,
   position,
   rotationY = 0,
-  scale = 1.2,
+  scale = 1.18,
   revealRef,
   revealKey,
   name,
 }: EntranceGateProps) {
-  const stoneInstRef = useRef<THREE.InstancedMesh>(null);
-  const finialBaseRef = useRef<THREE.InstancedMesh>(null);
-  const finialTipRef = useRef<THREE.InstancedMesh>(null);
-  const leftFlameRef = useRef<THREE.Mesh>(null);
-  const rightFlameRef = useRef<THREE.Mesh>(null);
+  const trimInstRef = useRef<THREE.InstancedMesh>(null);
+  const finialInstRef = useRef<THREE.InstancedMesh>(null);
+  const treeCanopyRef = useRef<THREE.InstancedMesh>(null);
+  const treeTrunkRef = useRef<THREE.InstancedMesh>(null);
   const leftGlowRef = useRef<THREE.Mesh>(null);
   const rightGlowRef = useRef<THREE.Mesh>(null);
-  const leftUplightRef = useRef<THREE.Mesh>(null);
-  const rightUplightRef = useRef<THREE.Mesh>(null);
-  const boardGlowRef = useRef<THREE.Mesh>(null);
-  const garlandLeftRef = useRef<THREE.Group>(null);
-  const garlandRightRef = useRef<THREE.Group>(null);
-  const marigoldLeftRef = useRef<THREE.InstancedMesh>(null);
-  const marigoldRightRef = useRef<THREE.InstancedMesh>(null);
-  const leafInstRef = useRef<THREE.InstancedMesh>(null);
-  const flagLeftRef = useRef<THREE.Group>(null);
-  const flagRightRef = useRef<THREE.Group>(null);
-  const leftLightSmooth = useRef(1);
-  const rightLightSmooth = useRef(1);
-  const boardGlowSmooth = useRef(1);
+  const leftBulbRef = useRef<THREE.MeshBasicMaterial>(null);
+  const rightBulbRef = useRef<THREE.MeshBasicMaterial>(null);
+  const bandGlowRef = useRef<THREE.Mesh>(null);
+  const lSmooth = useRef(1);
+  const rSmooth = useRef(1);
+  const bSmooth = useRef(1);
 
   const ramp = useMemo(() => getToonRamp(), []);
+  const plasterTex = useMemo(() => getPaintedPlasterTexture(), []);
   const glowTex = useMemo(() => getSoftGlowTexture(), []);
-  const boardTex = useMemo(() => makeGateBoardTexture(title), [title]);
+  const inkMat = useMemo(() => getInkOutlineMaterial(), []);
+  const edgeMat = useMemo(() => getInkEdgeMaterial(), []);
+  const bandTex = useMemo(() => makeCarvedBandTexture(title), [title]);
 
+  const archGeo = useMemo(() => buildArchSpandrelGeo(), []);
+  const crestGeo = useMemo(() => buildGopuramCrestGeo(), []);
+  const kalashaGeo = useMemo(() => buildKalashaGeo(), []);
   const boxGeo = useMemo(() => new THREE.BoxGeometry(1, 1, 1), []);
-  const cylGeo = useMemo(() => new THREE.CylinderGeometry(0.5, 0.5, 1, 12), []);
-  const sphereGeo = useMemo(() => new THREE.IcosahedronGeometry(0.5, 1), []);
-  const coneGeo = useMemo(() => new THREE.ConeGeometry(0.45, 1.0, 6), []);
+  const boxEdges = useMemo(() => new THREE.EdgesGeometry(boxGeo), [boxGeo]);
+  const cylGeo = useMemo(() => new THREE.CylinderGeometry(0.5, 0.5, 1, 10), []);
+  const sphereGeo = useMemo(() => new THREE.IcosahedronGeometry(0.45, 1), []);
   const planeGeo = useMemo(() => new THREE.PlaneGeometry(1, 1), []);
 
   const mats = useMemo(
     () => ({
-      instStone: new THREE.MeshToonMaterial({ color: '#FFFFFF', gradientMap: ramp }),
-      brass: new THREE.MeshToonMaterial({ color: '#D9A84E', gradientMap: ramp }),
-      gold: new THREE.MeshToonMaterial({ color: LETTERS, gradientMap: ramp }),
-      boardBack: new THREE.MeshToonMaterial({ color: BOARD_BG, gradientMap: ramp }),
-      boardFace: new THREE.MeshBasicMaterial({ map: boardTex, color: '#FFFFFF' }),
-      flagCloth: new THREE.MeshToonMaterial({ color: '#E0452F', gradientMap: ramp, side: THREE.DoubleSide }),
-      pot: new THREE.MeshToonMaterial({ color: '#B85A33', gradientMap: ramp }),
-      plant: new THREE.MeshToonMaterial({ color: '#3E8C62', gradientMap: ramp }),
-      marigold: new THREE.MeshToonMaterial({ color: '#FFFFFF', gradientMap: ramp }),
-      mangoLeaf: new THREE.MeshToonMaterial({ color: '#2F7A44', gradientMap: ramp }),
-      flame: new THREE.MeshBasicMaterial({ color: '#FFF0A0' }),
-      warmGlow: new THREE.MeshBasicMaterial({
+      plaster: new THREE.MeshToonMaterial({ map: plasterTex, color: PALETTE.plasterCream, gradientMap: ramp }),
+      warm: new THREE.MeshToonMaterial({ map: plasterTex, color: '#F0CFA0', gradientMap: ramp }),
+      terracotta: new THREE.MeshToonMaterial({ map: plasterTex, color: PALETTE.terracotta, gradientMap: ramp }),
+      saffron: new THREE.MeshToonMaterial({ map: plasterTex, color: PALETTE.saffron, gradientMap: ramp }),
+      teal: new THREE.MeshToonMaterial({ map: plasterTex, color: PALETTE.teal, gradientMap: ramp }),
+      stone: new THREE.MeshToonMaterial({ color: '#8A7B6D', gradientMap: ramp }),
+      gold: new THREE.MeshToonMaterial({
+        color: PALETTE.gold,
+        emissive: PALETTE.saffron,
+        emissiveIntensity: 0.35,
+        gradientMap: ramp,
+      }),
+      instTrim: new THREE.MeshToonMaterial({ map: plasterTex, color: '#FFFFFF', gradientMap: ramp }),
+      carvedBand: new THREE.MeshBasicMaterial({ map: bandTex, color: '#FFFFFF' }),
+      trunk: new THREE.MeshToonMaterial({ color: '#4B3629', gradientMap: ramp }),
+      canopy: new THREE.MeshToonMaterial({ color: '#3E8C84', gradientMap: ramp }),
+      winGlow: new THREE.MeshBasicMaterial({ color: '#FFE082' }),
+      lampPost: new THREE.MeshToonMaterial({ color: '#241F1C', gradientMap: ramp }),
+      lampGlow: new THREE.MeshBasicMaterial({
         map: glowTex,
-        color: '#FFAA44',
+        color: '#FFBF55',
         transparent: true,
-        opacity: 0.55,
+        opacity: 0.65,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       }),
-      boardGlow: new THREE.MeshBasicMaterial({
+      bandGlow: new THREE.MeshBasicMaterial({
         map: glowTex,
-        color: '#FFD447',
+        color: '#F7C843',
         transparent: true,
-        opacity: 0.42,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      }),
-      uplightGlow: new THREE.MeshBasicMaterial({
-        map: glowTex,
-        color: '#FFC05A',
-        transparent: true,
-        opacity: 0.36,
+        opacity: 0.28,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       }),
     }),
-    [boardTex, glowTex, ramp],
+    [bandTex, glowTex, plasterTex, ramp],
   );
 
-  // ALL static stone masonry boxes merged into ONE InstancedMesh (1 draw call!)
-  const stoneBoxes = useMemo<BoxInst[]>(() => {
-    const out: BoxInst[] = [];
-    for (const side of [-1, 1]) {
-      const px = side * 2.72;
-      // 3-step base
-      out.push({ pos: [px, 0.08, 0], scale: [1.38, 0.16, 1.38], col: SHADE });
-      out.push({ pos: [px, 0.24, 0], scale: [1.2, 0.16, 1.2], col: STONE });
-      out.push({ pos: [px, 0.4, 0], scale: [1.04, 0.16, 1.04], col: SHADE });
-      // Shaft + 2 carved bands
-      out.push({ pos: [px, 1.82, 0], scale: [0.92, 2.68, 0.92], col: STONE });
-      out.push({ pos: [px, 1.3, 0], scale: [1.04, 0.16, 1.04], col: SHADE });
-      out.push({ pos: [px, 2.22, 0], scale: [1.04, 0.16, 1.04], col: SHADE });
-      // Capital
-      out.push({ pos: [px, 3.24, 0], scale: [1.12, 0.16, 1.12], col: SHADE });
-      out.push({ pos: [px, 3.41, 0], scale: [1.28, 0.18, 1.28], col: STONE });
-      // Short side wall (extends to ±4.0 => total width 8.0)
-      out.push({ pos: [px + side * 0.86, 0.72, -0.05], scale: [0.84, 1.44, 0.62], col: STONE });
-      out.push({ pos: [px + side * 0.86, 1.5, -0.05], scale: [0.92, 0.14, 0.72], col: SHADE });
-      // Brass lamp bracket
-      out.push({ pos: [px, 2.42, 0.52], scale: [0.14, 0.08, 0.28], col: '#D9A84E' });
+  // Instanced carved pilasters, cornices, stone steps, side niches & bases (1 draw call!)
+  const trimBoxes = useMemo(() => {
+    const out: Array<{ pos: [number, number, number]; scale: [number, number, number]; col: string }> = [];
+    // Stone plinth bases flanking the arched opening
+    for (const s of [-1, 1]) {
+      out.push({ pos: [s * 2.95, 0.22, 0], scale: [1.65, 0.44, 2.05], col: '#8A7B6D' });
+      // Side stepped wing buttress walls
+      out.push({ pos: [s * 4.15, 0.68, -0.05], scale: [1.05, 1.36, 1.3], col: PALETTE.plasterCream });
+      out.push({ pos: [s * 4.15, 1.42, -0.05], scale: [1.18, 0.16, 1.42], col: PALETTE.terracotta });
+      // Carved vertical pilasters flanking arch & piers
+      out.push({ pos: [s * 2.42, 1.72, 0.8], scale: [0.24, 3.0, 0.18], col: PALETTE.saffron });
+      out.push({ pos: [s * 3.45, 1.72, 0.8], scale: [0.24, 3.0, 0.18], col: PALETTE.teal });
+      // Decorative arch corner terracotta blocks
+      out.push({ pos: [s * 2.95, 1.4, 0.8], scale: [0.85, 0.16, 0.16], col: PALETTE.terracotta });
+      out.push({ pos: [s * 2.95, 2.35, 0.8], scale: [0.85, 0.16, 0.16], col: PALETTE.teal });
     }
-    // Cross-lintel, cornice & 3 stepped South Indian crown tiers
-    out.push({ pos: [0, 4.2, 0], scale: [7.15, 1.44, 0.96], col: SHADE });
-    out.push({ pos: [0, 3.55, 0], scale: [7.55, 0.16, 1.18], col: STONE });
-    out.push({ pos: [0, 5.02, 0], scale: [6.8, 0.2, 1.08], col: STONE });
-    out.push({ pos: [0, 5.22, 0], scale: [5.45, 0.2, 0.92], col: SHADE });
-    out.push({ pos: [0, 5.4, 0], scale: [4.05, 0.16, 0.76], col: STONE });
-    // Braided cord across opening top
-    out.push({ pos: [0, 3.44, 0.56], scale: [4.42, 0.04, 0.04], col: '#5A3D22' });
+    // Stone steps at front threshold on BOTH sides (outside the wheel center)
+    for (let st = 0; st < 3; st++) {
+      out.push({ pos: [0, 0.04 + (2 - st) * 0.06, 0.96 + st * 0.28], scale: [4.8, 0.08, 0.3], col: '#8A7B6D' });
+    }
+    // 3 stepped gopuram tier walls + projecting cornices (Home palette!)
+    const tiers = [
+      { y: 4.98, w: 6.8, d: 1.5, h: 0.42, body: PALETTE.terracotta, corn: PALETTE.saffron },
+      { y: 5.38, w: 5.55, d: 1.28, h: 0.36, body: PALETTE.saffron, corn: PALETTE.plasterCream },
+      { y: 5.72, w: 4.25, d: 1.08, h: 0.3, body: PALETTE.teal, corn: PALETTE.gold },
+    ];
+    for (const tr of tiers) {
+      out.push({ pos: [0, tr.y, 0], scale: [tr.w, tr.h, tr.d], col: tr.body });
+      out.push({ pos: [0, tr.y + tr.h * 0.52, 0], scale: [tr.w + 0.28, 0.1, tr.d + 0.22], col: tr.corn });
+      // Small carved niche pilasters along tier front
+      const count = 5;
+      for (let i = 0; i < count; i++) {
+        const nx = -tr.w * 0.36 + (i / (count - 1)) * (tr.w * 0.72);
+        out.push({ pos: [nx, tr.y, tr.d * 0.52], scale: [0.2, tr.h * 0.76, 0.1], col: PALETTE.plasterCream });
+      }
+    }
     return out;
   }, []);
 
-  // 5 gold finials instanced (2 draw calls total!)
-  const finials = useMemo(
-    () =>
-      [-1.6, -0.8, 0, 0.8, 1.6].map((fx, idx) => ({
-        x: fx,
-        h: idx === 2 ? 0.52 : idx === 1 || idx === 3 ? 0.42 : 0.34,
-      })),
+  // 5 sculpted gold kalasha finials crowning the barrel-vault crest
+  const finialXs = useMemo(() => [-1.6, -0.8, 0, 0.8, 1.6], []);
+
+  // Small Tirupati-style trees flanking the outer edges (zero blocking of arch or letters!)
+  const sideTrees = useMemo<Array<[number, number, number]>>(
+    () => [
+      [-4.95, 0.35, -0.5],
+      [4.95, 0.35, -0.4],
+      [-5.55, 0.35, -1.6],
+      [5.55, 0.35, -1.5],
+    ],
     [],
   );
-
-  // Separate left & right marigold garlands for gentle opposite-phase sway
-  const { leftMarigolds, rightMarigolds } = useMemo(() => {
-    const build = (side: -1 | 1) => {
-      const list: Array<{ pos: [number, number, number]; s: number; col: string }> = [];
-      const n = 11;
-      for (let i = 0; i < n; i++) {
-        const t = i / (n - 1);
-        const x = side * (2.22 - t * 0.92);
-        const y = 3.45 - Math.sin(t * Math.PI * 0.85) * 0.82 - t * 0.15;
-        list.push({
-          pos: [x, y, 0.62],
-          s: 0.19,
-          col: i % 2 === 0 ? MARIGOLD_ORANGE : MARIGOLD_YELLOW,
-        });
-      }
-      for (let k = 0; k < 5; k++) {
-        list.push({
-          pos: [side * 2.26, 3.25 - k * 0.22, 0.62],
-          s: 0.17,
-          col: k % 2 === 0 ? MARIGOLD_YELLOW : MARIGOLD_ORANGE,
-        });
-      }
-      return list;
-    };
-    return { leftMarigolds: build(-1), rightMarigolds: build(1) };
-  }, []);
-
-  const leafPositions = useMemo(() => {
-    const list: Array<[number, number, number]> = [];
-    const n = 15;
-    for (let i = 0; i < n; i++) {
-      const u = i / (n - 1);
-      const x = -2.1 + u * 4.2;
-      const sag = Math.sin(u * Math.PI) * 0.14;
-      list.push([x, 3.36 - sag, 0.56]);
-    }
-    return list;
-  }, []);
 
   useEffect(() => {
     const dummy = new THREE.Object3D();
     const col = new THREE.Color();
 
-    if (stoneInstRef.current) {
-      stoneBoxes.forEach((b, i) => {
+    if (trimInstRef.current) {
+      trimBoxes.forEach((b, i) => {
         dummy.position.set(b.pos[0], b.pos[1], b.pos[2]);
         dummy.scale.set(b.scale[0], b.scale[1], b.scale[2]);
         dummy.rotation.set(0, 0, 0);
         dummy.updateMatrix();
-        stoneInstRef.current!.setMatrixAt(i, dummy.matrix);
+        trimInstRef.current!.setMatrixAt(i, dummy.matrix);
         col.set(b.col);
-        stoneInstRef.current!.setColorAt(i, col);
+        trimInstRef.current!.setColorAt(i, col);
       });
-      stoneInstRef.current.instanceMatrix.needsUpdate = true;
-      if (stoneInstRef.current.instanceColor) stoneInstRef.current.instanceColor.needsUpdate = true;
+      trimInstRef.current.instanceMatrix.needsUpdate = true;
+      if (trimInstRef.current.instanceColor) trimInstRef.current.instanceColor.needsUpdate = true;
     }
 
-    if (finialBaseRef.current && finialTipRef.current) {
-      finials.forEach((f, i) => {
-        dummy.position.set(f.x, 5.48 + f.h * 0.32, 0);
-        dummy.scale.set(0.18, f.h * 0.55, 0.18);
+    if (finialInstRef.current) {
+      finialXs.forEach((fx, i) => {
+        dummy.position.set(fx, 6.24, 0);
+        dummy.scale.setScalar(i === 2 ? 1.15 : 0.92);
         dummy.rotation.set(0, 0, 0);
         dummy.updateMatrix();
-        finialBaseRef.current!.setMatrixAt(i, dummy.matrix);
-
-        dummy.position.set(f.x, 5.48 + f.h * 0.68, 0);
-        dummy.scale.set(0.16, f.h * 0.62, 0.16);
-        dummy.updateMatrix();
-        finialTipRef.current!.setMatrixAt(i, dummy.matrix);
+        finialInstRef.current!.setMatrixAt(i, dummy.matrix);
       });
-      finialBaseRef.current.instanceMatrix.needsUpdate = true;
-      finialTipRef.current.instanceMatrix.needsUpdate = true;
+      finialInstRef.current.instanceMatrix.needsUpdate = true;
     }
 
-    const fillGarland = (mesh: THREE.InstancedMesh | null, list: typeof leftMarigolds) => {
-      if (!mesh) return;
-      list.forEach((m, i) => {
-        dummy.position.set(m.pos[0], m.pos[1], m.pos[2]);
-        dummy.scale.setScalar(m.s);
-        dummy.rotation.set(i * 0.4, i * 0.6, 0);
+    if (treeTrunkRef.current && treeCanopyRef.current) {
+      sideTrees.forEach(([tx, , tz], i) => {
+        dummy.position.set(tx, 0.42, tz);
+        dummy.scale.set(0.16, 0.84, 0.16);
+        dummy.rotation.set(0, 0, 0);
         dummy.updateMatrix();
-        mesh.setMatrixAt(i, dummy.matrix);
-        col.set(m.col);
-        mesh.setColorAt(i, col);
-      });
-      mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-    };
-    fillGarland(marigoldLeftRef.current, leftMarigolds);
-    fillGarland(marigoldRightRef.current, rightMarigolds);
+        treeTrunkRef.current!.setMatrixAt(i, dummy.matrix);
 
-    if (leafInstRef.current) {
-      leafPositions.forEach((p, i) => {
-        dummy.position.set(p[0], p[1], p[2]);
-        dummy.scale.set(0.18, 0.38, 0.08);
-        dummy.rotation.set(0, 0, Math.PI + (i % 2 === 0 ? 0.08 : -0.08));
+        dummy.position.set(tx, 1.05, tz);
+        dummy.scale.set(1.05, 1.2, 1.05);
+        dummy.rotation.set(i * 0.4, i * 0.8, 0);
         dummy.updateMatrix();
-        leafInstRef.current!.setMatrixAt(i, dummy.matrix);
+        treeCanopyRef.current!.setMatrixAt(i, dummy.matrix);
       });
-      leafInstRef.current.instanceMatrix.needsUpdate = true;
+      treeTrunkRef.current.instanceMatrix.needsUpdate = true;
+      treeCanopyRef.current.instanceMatrix.needsUpdate = true;
     }
-  }, [finials, leafPositions, leftMarigolds, rightMarigolds, stoneBoxes]);
+  }, [finialXs, sideTrees, trimBoxes]);
 
   useEffect(() => {
     return () => {
-      boardTex.dispose();
+      archGeo.dispose();
+      crestGeo.dispose();
+      kalashaGeo.dispose();
       boxGeo.dispose();
+      boxEdges.dispose();
       cylGeo.dispose();
       sphereGeo.dispose();
-      coneGeo.dispose();
       planeGeo.dispose();
+      bandTex.dispose();
       Object.values(mats).forEach((m) => m.dispose());
     };
-  }, [boardTex, boxGeo, coneGeo, cylGeo, mats, planeGeo, sphereGeo]);
+  }, [archGeo, bandTex, boxEdges, boxGeo, crestGeo, cylGeo, kalashaGeo, mats, planeGeo, sphereGeo]);
 
+  // Smooth arrival: Left lamp lights first -> Right lamp -> Carved band glow (reverses on scroll up!)
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
     const t = state.clock.elapsedTime;
-
     const rawRev = revealRef && revealKey ? revealRef.current[revealKey] : 1;
-    const tLeft = THREE.MathUtils.clamp((rawRev - 0.0) / 0.35, 0, 1);
-    const tRight = THREE.MathUtils.clamp((rawRev - 0.25) / 0.35, 0, 1);
-    const tBoard = THREE.MathUtils.clamp((rawRev - 0.52) / 0.48, 0, 1);
+    const tLeft = THREE.MathUtils.clamp(rawRev / 0.36, 0, 1);
+    const tRight = THREE.MathUtils.clamp((rawRev - 0.24) / 0.36, 0, 1);
+    const tBand = THREE.MathUtils.clamp((rawRev - 0.5) / 0.5, 0, 1);
 
-    leftLightSmooth.current = THREE.MathUtils.damp(leftLightSmooth.current, tLeft, 8, dt);
-    rightLightSmooth.current = THREE.MathUtils.damp(rightLightSmooth.current, tRight, 8, dt);
-    boardGlowSmooth.current = THREE.MathUtils.damp(boardGlowSmooth.current, tBoard, 7, dt);
+    lSmooth.current = THREE.MathUtils.damp(lSmooth.current, tLeft, 8, dt);
+    rSmooth.current = THREE.MathUtils.damp(rSmooth.current, tRight, 8, dt);
+    bSmooth.current = THREE.MathUtils.damp(bSmooth.current, tBand, 7, dt);
 
-    const lOn = leftLightSmooth.current;
-    const rOn = rightLightSmooth.current;
-    const bOn = boardGlowSmooth.current;
+    const flickL = 0.94 + Math.sin(t * 6.8) * 0.05;
+    const flickR = 0.94 + Math.sin(t * 6.1 + 1.2) * 0.05;
 
-    const flickerL = 0.94 + Math.sin(t * 7.2) * 0.05 + Math.cos(t * 11.1) * 0.03;
-    const flickerR = 0.94 + Math.sin(t * 6.6 + 1.4) * 0.05 + Math.cos(t * 10.3 + 0.7) * 0.03;
-
-    if (leftFlameRef.current) {
-      leftFlameRef.current.scale.set(0.14 * (0.25 + lOn * 0.75), 0.26 * (0.2 + lOn * 0.8) * flickerL, 0.14 * (0.25 + lOn * 0.75));
+    if (leftBulbRef.current) {
+      leftBulbRef.current.color.setRGB(0.28 + lSmooth.current * 0.72, 0.2 + lSmooth.current * 0.68, 0.14 + lSmooth.current * 0.42);
     }
-    if (rightFlameRef.current) {
-      rightFlameRef.current.scale.set(0.14 * (0.25 + rOn * 0.75), 0.26 * (0.2 + rOn * 0.8) * flickerR, 0.14 * (0.25 + rOn * 0.75));
+    if (rightBulbRef.current) {
+      rightBulbRef.current.color.setRGB(0.28 + rSmooth.current * 0.72, 0.2 + rSmooth.current * 0.68, 0.14 + rSmooth.current * 0.42);
     }
     if (leftGlowRef.current) {
-      leftGlowRef.current.scale.setScalar((0.35 + lOn * 1.15) * flickerL);
-      (leftGlowRef.current.material as THREE.MeshBasicMaterial).opacity = 0.12 + lOn * 0.52;
+      leftGlowRef.current.scale.setScalar((0.4 + lSmooth.current * 1.45) * flickL);
+      (leftGlowRef.current.material as THREE.MeshBasicMaterial).opacity = 0.1 + lSmooth.current * 0.58;
     }
     if (rightGlowRef.current) {
-      rightGlowRef.current.scale.setScalar((0.35 + rOn * 1.15) * flickerR);
-      (rightGlowRef.current.material as THREE.MeshBasicMaterial).opacity = 0.12 + rOn * 0.52;
+      rightGlowRef.current.scale.setScalar((0.4 + rSmooth.current * 1.45) * flickR);
+      (rightGlowRef.current.material as THREE.MeshBasicMaterial).opacity = 0.1 + rSmooth.current * 0.58;
     }
-    if (leftUplightRef.current) {
-      (leftUplightRef.current.material as THREE.MeshBasicMaterial).opacity = 0.08 + lOn * 0.34;
+    if (bandGlowRef.current) {
+      (bandGlowRef.current.material as THREE.MeshBasicMaterial).opacity = 0.04 + bSmooth.current * 0.28;
     }
-    if (rightUplightRef.current) {
-      (rightUplightRef.current.material as THREE.MeshBasicMaterial).opacity = 0.08 + rOn * 0.34;
-    }
-    if (boardGlowRef.current) {
-      boardGlowRef.current.scale.set(7.6, 2.35, 1);
-      (boardGlowRef.current.material as THREE.MeshBasicMaterial).opacity = 0.08 + bOn * 0.44;
-    }
-
-    const sway = Math.sin(t * 1.25) * 0.035;
-    if (garlandLeftRef.current) garlandLeftRef.current.rotation.z = sway;
-    if (garlandRightRef.current) garlandRightRef.current.rotation.z = -sway * 0.9;
-    if (flagLeftRef.current) flagLeftRef.current.rotation.y = Math.sin(t * 2.1) * 0.18;
-    if (flagRightRef.current) flagRightRef.current.rotation.y = -Math.sin(t * 2.1 + 0.9) * 0.18;
   });
 
   return (
@@ -392,78 +395,58 @@ export const EntranceGate = memo(function EntranceGate({
       position={position}
       rotation={[0, rotationY, 0]}
       scale={scale}
-      name={name ?? `entrance-gate-${title.toLowerCase()}`}
+      name={name ?? `gopuram-gate-${title.toLowerCase()}`}
     >
-      {/* 1. ALL stone pillars, 3-step bases, bands, capitals, side walls, beam, 3 tiers & cord (1 draw call!) */}
-      <instancedMesh ref={stoneInstRef} args={[boxGeo, mats.instStone, stoneBoxes.length]} />
+      {/* 1. Main cream plaster arched gateway body with Home-matching ink outline */}
+      <mesh geometry={archGeo} material={mats.plaster} />
+      <mesh geometry={archGeo} material={inkMat} scale={[1.012, 1.012, 1.015]} />
 
-      {/* 2. 5 gold finials (2 draw calls total!) */}
-      <instancedMesh ref={finialBaseRef} args={[sphereGeo, mats.gold, finials.length]} />
-      <instancedMesh ref={finialTipRef} args={[coneGeo, mats.gold, finials.length]} />
+      {/* 2. Carved lintel band ("EXPERIENCE" / "PROJECTS") integrated flush above the arch */}
+      <mesh position={[0, 4.18, 0]} scale={[7.25, 1.36, 1.62]} geometry={boxGeo} material={mats.terracotta} />
+      <lineSegments position={[0, 4.18, 0]} scale={[7.25, 1.36, 1.62]} geometry={boxEdges} material={edgeMat} />
+      <mesh ref={bandGlowRef} position={[0, 4.18, 0.78]} scale={[7.9, 2.05, 1]} geometry={planeGeo} material={mats.bandGlow} />
+      <mesh position={[0, 4.18, 0.82]} scale={[6.95, 1.32, 1]} geometry={planeGeo} material={mats.carvedBand} />
+      <mesh position={[0, 4.18, -0.82]} rotation={[0, Math.PI, 0]} scale={[6.95, 1.32, 1]} geometry={planeGeo} material={mats.carvedBand} />
 
-      {/* 3. Brass lamp bowls, warm pillar uplights, flickering flames, pots, plants & waving flags */}
-      {[-1, 1].map((side) => {
-        const px = side * 2.72;
-        return (
-          <group key={side} position={[px, 0, 0]}>
-            <mesh
-              ref={side === -1 ? leftUplightRef : rightUplightRef}
-              position={[0, 1.65, 0.62]}
-              scale={[1.85, 3.3, 1]}
-              geometry={planeGeo}
-              material={mats.uplightGlow}
-            />
-            <group position={[0, 2.52, 0.64]}>
-              <mesh scale={[0.38, 0.14, 0.38]} geometry={cylGeo} material={mats.brass} />
-              <mesh
-                ref={side === -1 ? leftFlameRef : rightFlameRef}
-                position={[0, 0.16, 0]}
-                scale={[0.14, 0.26, 0.14]}
-                geometry={coneGeo}
-                material={mats.flame}
-              />
-              <mesh
-                ref={side === -1 ? leftGlowRef : rightGlowRef}
-                position={[0, 0.18, 0.04]}
-                scale={[1.2, 1.2, 1]}
-                geometry={planeGeo}
-                material={mats.warmGlow}
-              />
-            </group>
-            {/* Potted plant flanking each side wall */}
-            <group position={[side * 0.9, 0, 0.72]}>
-              <mesh position={[0, 0.24, 0]} scale={[0.48, 0.48, 0.48]} geometry={cylGeo} material={mats.pot} />
-              <mesh position={[0, 0.58, 0]} scale={[0.58, 0.52, 0.58]} geometry={sphereGeo} material={mats.plant} />
-            </group>
-            {/* Waving small temple flag */}
-            <group position={[side * 0.53, 4.92, 0]}>
-              <mesh position={[0, 0.45, 0]} scale={[0.06, 0.9, 0.06]} geometry={cylGeo} material={mats.brass} />
-              <group ref={side === -1 ? flagLeftRef : flagRightRef} position={[0, 0.72, 0]}>
-                <mesh position={[side * 0.28, 0, 0]} scale={[0.56, 0.28, 0.03]} geometry={planeGeo} material={mats.flagCloth} />
-              </group>
-            </group>
-          </group>
-        );
-      })}
+      {/* 3. Instanced pilasters, stone plinths, stone steps & 3 stepped gopuram tiers (1 draw call!) */}
+      <instancedMesh ref={trimInstRef} args={[boxGeo, mats.instTrim, trimBoxes.length]} />
 
-      {/* 4. Name board: 6.5 wide × 1.4 high, flat to camera, unaffected by scene lighting */}
-      <mesh ref={boardGlowRef} position={[0, 4.2, 0.48]} scale={[7.6, 2.35, 1]} geometry={planeGeo} material={mats.boardGlow} />
-      <mesh position={[0, 4.2, 0.52]} scale={[6.5, 1.4, 0.1]} geometry={boxGeo} material={mats.boardBack} />
-      <mesh position={[0, 4.2, 0.58]} scale={[6.5, 1.4, 1]} geometry={planeGeo} material={mats.boardFace} />
-      <mesh position={[0, 4.2, -0.52]} rotation={[0, Math.PI, 0]} scale={[6.5, 1.4, 1]} geometry={planeGeo} material={mats.boardFace} />
+      {/* 4. Curved South Indian barrel-vault crest (sala) + 5 gold kalasha finials */}
+      <mesh position={[0, 5.88, 0]} scale={[3.75, 0.65, 0.92]} geometry={crestGeo} material={mats.warm} />
+      <mesh position={[0, 5.88, 0]} scale={[3.8, 0.68, 0.96]} geometry={crestGeo} material={inkMat} />
+      <instancedMesh ref={finialInstRef} args={[kalashaGeo, mats.gold, finialXs.length]} />
 
-      {/* 5. 2 swaying marigold garlands + mango-leaf toran string */}
-      <group ref={garlandLeftRef} position={[-2.2, 3.45, 0]}>
-        <group position={[2.2, -3.45, 0]}>
-          <instancedMesh ref={marigoldLeftRef} args={[sphereGeo, mats.marigold, leftMarigolds.length]} />
+      {/* 5. Flanking Home-style warm street lamps (left lights first, then right) */}
+      {[-1, 1].map((side) => (
+        <group key={`lamp-${side}`} position={[side * 3.15, 0, 1.25]}>
+          <mesh position={[0, 0.92, 0]} scale={[0.1, 1.84, 0.1]} geometry={cylGeo} material={mats.lampPost} />
+          <mesh position={[0, 1.9, 0]} scale={[0.3, 0.3, 0.3]} geometry={sphereGeo}>
+            <meshBasicMaterial ref={side === -1 ? leftBulbRef : rightBulbRef} color="#FFE082" />
+          </mesh>
+          <mesh
+            ref={side === -1 ? leftGlowRef : rightGlowRef}
+            position={[0, 1.9, 0.05]}
+            scale={[1.4, 1.4, 1]}
+            geometry={planeGeo}
+            material={mats.lampGlow}
+          />
         </group>
-      </group>
-      <group ref={garlandRightRef} position={[2.2, 3.45, 0]}>
-        <group position={[-2.2, -3.45, 0]}>
-          <instancedMesh ref={marigoldRightRef} args={[sphereGeo, mats.marigold, rightMarigolds.length]} />
+      ))}
+
+      {/* 6. Flanking tiny Tirupati-style houses with lit windows (outside arch & camera sightline) */}
+      {[-1, 1].map((side) => (
+        <group key={`house-${side}`} position={[side * 4.85, 0, 0.35]}>
+          <mesh position={[0, 0.45, 0]} scale={[1.15, 0.9, 0.95]} geometry={boxGeo} material={side === -1 ? mats.plaster : mats.warm} />
+          <lineSegments position={[0, 0.45, 0]} scale={[1.15, 0.9, 0.95]} geometry={boxEdges} material={edgeMat} />
+          <mesh position={[0, 0.98, 0]} scale={[1.28, 0.16, 1.08]} geometry={boxGeo} material={side === -1 ? mats.terracotta : mats.teal} />
+          <mesh position={[-0.22, 0.52, 0.485]} scale={[0.2, 0.22, 1]} geometry={planeGeo} material={mats.winGlow} />
+          <mesh position={[0.22, 0.52, 0.485]} scale={[0.2, 0.22, 1]} geometry={planeGeo} material={mats.winGlow} />
         </group>
-      </group>
-      <instancedMesh ref={leafInstRef} args={[coneGeo, mats.mangoLeaf, leafPositions.length]} />
+      ))}
+
+      {/* 7. Instanced flanking small trees */}
+      <instancedMesh ref={treeTrunkRef} args={[cylGeo, mats.trunk, sideTrees.length]} />
+      <instancedMesh ref={treeCanopyRef} args={[sphereGeo, mats.canopy, sideTrees.length]} />
     </group>
   );
 });
