@@ -2,8 +2,7 @@ import { SITE_CONTENT } from '../content';
 
 export type DioramaChapterId =
   | 'home'
-  | 'narl'
-  | 'ba'
+  | 'experience'
   | 'projects'
   | 'mine-minds'
   | 'rythuvani'
@@ -155,38 +154,21 @@ export const DIORAMA_CHAPTERS: DioramaChapter[] = [
     targetPhase: 'Phase B',
   },
   {
-    id: 'narl',
+    id: 'experience',
     number: '02',
-    eyebrow: '02 · Internship · Jun 2025 – Jul 2025',
-    shortLabel: 'NARL',
-    heading: 'NARL, ISRO',
-    oneLiner: 'AI/ML Research Intern at the National Atmospheric Research Laboratory.',
-    activityHint: 'Radar station — rotating dish, antenna array, and 3 live telemetry screens. Try spotting 5 rule-based anomalies.',
-    readMoreTitle: 'Atmospheric Observation Monitoring Prototype',
+    eyebrow: '02 · Internships & Virtual Program',
+    shortLabel: 'Experience',
+    heading: 'Experience',
+    oneLiner: 'Atmospheric research at NARL, ISRO and ML data simulation with British Airways (Forage).',
+    activityHint: 'Try both interactive activities: Spot the anomaly & Clean the data.',
+    readMoreTitle: 'Internships & Experience',
     readMoreParagraphs: [
-      'Developed during my research internship at the National Atmospheric Research Laboratory (NARL), ISRO.',
+      'Combined view of my research internship at NARL, ISRO and virtual experience program with British Airways (Forage).',
     ],
-    readMoreBullets: APPROVED_NARL_BULLETS,
-    readMoreTags: ['FastAPI', 'React', 'pytest', 'Pandas', 'Rule-based Anomaly Detection'],
-    scrollVh: 165,
-    targetPhase: 'Phase B',
-  },
-  {
-    id: 'ba',
-    number: '03',
-    eyebrow: '03 · Virtual Program · Dec 2024',
-    shortLabel: 'BA Forage',
-    heading: 'British Airways',
-    oneLiner: 'Machine Learning Virtual Experience Program (Forage).',
-    activityHint: 'Airfield & data desk — remove 4 bad rows to sharpen the booking trend chart.',
-    readMoreTitle: 'Data Cleaning & Exploratory Data Analysis',
-    readMoreParagraphs: [
-      'Completed a structured, task-based industry simulation focused on profiling and preparing tabular datasets before modeling.',
-    ],
-    readMoreBullets: BA_BULLETS,
-    readMoreTags: ['Python', 'Pandas', 'EDA', 'Data Cleaning'],
-    scrollVh: 155,
-    targetPhase: 'Step 2',
+    readMoreBullets: [...APPROVED_NARL_BULLETS, ...BA_BULLETS.slice(0, 2)],
+    readMoreTags: ['FastAPI', 'React', 'pytest', 'Pandas', 'EDA', 'Rule-based Anomaly Detection'],
+    scrollVh: 200,
+    targetPhase: 'Task 1',
   },
   {
     id: 'projects',

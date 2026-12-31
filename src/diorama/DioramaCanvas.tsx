@@ -5,11 +5,10 @@ import type { DioramaChapterId } from './chapters';
 import { ArchipelagoRoadAndRider } from './ArchipelagoRoadAndRider';
 import { GreyBlockIsland } from './GreyBlockIsland';
 import { AboutDeskIsland } from './islands/AboutDeskIsland';
-import { BritishAirwaysIsland } from './islands/BritishAirwaysIsland';
+import { ExperienceIsland } from './islands/ExperienceIsland';
 import { GroundStationIsland } from './islands/GroundStationIsland';
 import { HomeIsland } from './islands/HomeIsland';
 import { JourneyHillIsland } from './islands/JourneyHillIsland';
-import { NarlIsland } from './islands/NarlIsland';
 import { OffDutyNightRideIsland } from './islands/OffDutyNightRideIsland';
 import { PROJECT_CITY_CENTER, ProjectCityIsland } from './islands/ProjectCityIsland';
 import { SkillsWorkshopIsland } from './islands/SkillsWorkshopIsland';
@@ -277,7 +276,7 @@ function SceneRig({
             id: areaId,
             ...PROJECT_AREA_MOBILE_FRAMING[areaId as keyof typeof PROJECT_AREA_MOBILE_FRAMING],
           })),
-          { id: 'ba', fov: 76, viewOffsetFrac: 0.22 },
+          { id: 'experience', fov: 72, viewOffsetFrac: 0.14 },
           { id: 'about', fov: 74, viewOffsetFrac: 0.22 },
           { id: 'journey', fov: 76, viewOffsetFrac: 0.22 },
           { id: 'skills', fov: 76, viewOffsetFrac: 0.22 },
@@ -451,11 +450,8 @@ function SceneRig({
             />
           );
         }
-        if (st.id === 'narl') {
-          return <NarlIsland key={st.id} position={st.center} isMobile={isMobile} />;
-        }
-        if (st.id === 'ba') {
-          return <BritishAirwaysIsland key={st.id} position={st.center} isMobile={isMobile} />;
+        if (st.id === 'experience') {
+          return <ExperienceIsland key={st.id} position={st.center} isMobile={isMobile} />;
         }
         if (st.id === 'about') {
           return <AboutDeskIsland key={st.id} position={st.center} isMobile={isMobile} />;

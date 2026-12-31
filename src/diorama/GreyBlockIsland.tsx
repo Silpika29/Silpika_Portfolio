@@ -13,8 +13,7 @@ interface BlockDef {
 
 const ACCENT_BY_CHAPTER: Record<DioramaChapterId, string> = {
   home: '#F7C843',
-  narl: '#3E8C84',
-  ba: '#E8862E',
+  experience: '#E8862E',
   projects: '#E0452F',
   'mine-minds': '#F7C843',
   rythuvani: '#3E8C84',
@@ -120,38 +119,11 @@ function getGreyBlocks(id: DioramaChapterId): BlockDef[] {
         { pos: [-1.1, 0.5, 2.6], size: [0.7, 0.55, 0.7], tone: 'mid' },
         { pos: [1.2, 0.55, 2.5], size: [0.85, 0.65, 0.75], tone: 'light' },
       ];
-    case 'narl':
+    case 'experience':
       return [
-        { pos: [0, -0.45, 0], size: [9.8, 0.9, 7.6], tone: 'base' },
-        // Radar station room block (open cutaway front)
-        { pos: [-1.2, 1.3, -2.35], size: [5.4, 2.6, 0.45], tone: 'mid' },
-        { pos: [-3.7, 1.3, -0.7], size: [0.45, 2.6, 3.6], tone: 'mid' },
-        { pos: [1.3, 1.3, -0.7], size: [0.45, 2.6, 3.6], tone: 'mid' },
-        { pos: [-1.2, 2.7, -0.75], size: [5.7, 0.25, 3.9], tone: 'light' },
-        // Sensor screens visible inside cutaway
-        { pos: [-1.9, 1.25, -1.6], size: [2.5, 1.35, 0.25], tone: 'accent' },
-        { pos: [0.2, 1.1, -1.6], size: [1.25, 1.05, 0.25], tone: 'light' },
-        { pos: [-1.2, 0.42, 0.1], size: [4.2, 0.65, 1.1], tone: 'light' },
-        // Rotating dish massing
-        { pos: [2.9, 0.95, 0.2], size: [1.0, 1.9, 1.0], tone: 'mid', shape: 'cyl' },
-        { pos: [2.9, 2.55, 0.2], size: [2.7, 0.55, 2.7], tone: 'light', shape: 'cone', rot: [Math.PI * 0.72, 0, -0.25] },
-        { pos: [2.9, 3.1, 0.4], size: [0.45, 0.45, 0.45], tone: 'accent', shape: 'sphere' },
-      ];
-    case 'ba':
-      return [
-        { pos: [0, -0.45, 0], size: [11.5, 0.9, 7.4], tone: 'base' },
-        // Runway strip
-        { pos: [0, 0.08, -1.2], size: [10.4, 0.16, 2.3], tone: 'mid' },
-        { pos: [-2.8, 0.18, -1.2], size: [1.4, 0.05, 0.22], tone: 'light' },
-        { pos: [0, 0.18, -1.2], size: [1.4, 0.05, 0.22], tone: 'light' },
-        { pos: [2.8, 0.18, -1.2], size: [1.4, 0.05, 0.22], tone: 'light' },
-        // Miniature aircraft massing
-        { pos: [-1.4, 0.75, -1.2], size: [2.6, 0.65, 0.65], tone: 'light' },
-        { pos: [-1.3, 0.75, -1.2], size: [0.9, 0.12, 2.7], tone: 'accent' },
-        { pos: [-2.5, 1.25, -1.2], size: [0.45, 0.75, 0.16], tone: 'accent' },
-        // Data desk massing
-        { pos: [1.8, 0.65, 1.6], size: [3.2, 1.1, 1.4], tone: 'mid' },
-        { pos: [1.8, 1.5, 1.5], size: [1.5, 0.95, 0.22], tone: 'accent' },
+        { pos: [0, -0.45, 0], size: [18.0, 0.9, 8.0], tone: 'base' },
+        { pos: [-4.5, 1.3, -1.0], size: [5.4, 2.6, 2.4], tone: 'mid' },
+        { pos: [4.5, 0.1, -1.0], size: [7.0, 0.2, 1.8], tone: 'light' },
       ];
     case 'projects':
     case 'mine-minds':

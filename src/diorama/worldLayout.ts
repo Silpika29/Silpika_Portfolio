@@ -198,23 +198,16 @@ const RAW_LAYOUT: Array<{
     mobileCamOffset: [0, 9.2, 33.8],
     mobileLookOffset: [0, -2.15, -0.5],
   },
+  // Merged Experience island: NARL (left) + British Airways Forage (right)
+  // Upper ~52% holds BOTH halves fully visible; lower ~40% holds Heading + 2 equal side-by-side cards!
   {
-    id: 'narl',
-    center: [24, 1.8, -6],
-    roadOffset: [0.2, 0.14, 5.2],
-    camOffset: [-3.8, 5.4, 18.2],
-    lookOffset: [-3.0, 2.35, -0.2],
-    mobileCamOffset: [0, 9.8, 34.4],
-    mobileLookOffset: [0, -0.1, -0.2],
-  },
-  {
-    id: 'ba',
-    center: [48, 0.8, -14],
-    roadOffset: [3.2, 0.14, 3.0],
-    camOffset: [-3.1, 3.45, 15.2],
-    lookOffset: [-3.1, 1.82, -0.2],
-    mobileCamOffset: [0, 3.65, 15.8],
-    mobileLookOffset: [0, 1.82, -0.2],
+    id: 'experience',
+    center: [36, 1.2, -10],
+    roadOffset: [8.4, 0.14, 3.6],
+    camOffset: [0, 3.85, 22.8],
+    lookOffset: [0, -1.35, -0.2],
+    mobileCamOffset: [0, 6.2, 34.0],
+    mobileLookOffset: [0, -6.2, -0.2],
   },
   // ==== PROJECT CITY OVERVIEW: bike enters west "PROJECTS" gate cleanly right of text panel ====
   {
@@ -512,9 +505,9 @@ export const TOTAL_TRACK_VH = DIORAMA_CHAPTERS.reduce((sum, ch) => sum + ch.scro
  *   - Pure function of scroll progress p ∈ [0, 1]: same progress, same view, up or down.
  */
 export const ISLAND_STATIONS: IslandStation[] = (() => {
-  const N = DIORAMA_CHAPTERS.length; // 14 stops
-  const parkWidth = 0.048; // 14 * 0.048 = 0.672 (~67% PARK, ~33% short crisp TRAVEL)
-  const travelWidth = (1 - N * parkWidth) / Math.max(1, N - 1); // ~0.02523
+  const N = DIORAMA_CHAPTERS.length; // 13 stops
+  const parkWidth = 0.052; // 13 * 0.052 = 0.676 (~68% PARK, ~32% TRAVEL)
+  const travelWidth = (1 - N * parkWidth) / Math.max(1, N - 1); // ~0.027
 
   return DIORAMA_CHAPTERS.map((ch, idx) => {
     const raw = RAW_LAYOUT[idx];
