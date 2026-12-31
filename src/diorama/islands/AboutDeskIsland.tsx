@@ -1,7 +1,8 @@
 import { memo, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import { AboutCc0Props, type AboutInteractTarget } from './AboutCc0Props';
+import { AboutLabMachine } from './AboutLabMachine';
+import type { AboutCardId } from '../aboutTrainData';
 import {
   PALETTE,
   buildRoundIslandGeometry,
@@ -147,27 +148,23 @@ interface AboutDeskIslandProps {
   position: [number, number, number];
   isMobile: boolean;
   isActive?: boolean;
-  lampOn?: boolean;
-  steamBoostCount?: number;
-  hoveredTarget?: AboutInteractTarget | null;
+  fedCards?: AboutCardId[];
+  pulseCount?: number;
   hoverLabelRef?: React.RefObject<HTMLDivElement | null>;
-  onInteract?: (target: AboutInteractTarget) => void;
-  onHoverChange?: (target: AboutInteractTarget | null) => void;
+  onFeedNext?: () => void;
 }
 
 export const AboutDeskIsland = memo(function AboutDeskIsland({
   position,
   isMobile,
   isActive = false,
-  lampOn = true,
-  steamBoostCount = 0,
-  hoveredTarget = null,
+  fedCards = [],
+  pulseCount = 0,
   hoverLabelRef,
-  onInteract,
-  onHoverChange,
+  onFeedNext,
 }: AboutDeskIslandProps) {
-  const curtainLRef = useRef<THREE.Mesh>(null);
-  const curtainRRef = useRef<THREE.Mesh>(null);
+  const curtainInstRef = useRef<THREE.InstancedMesh>(null);
+  const dummyTmp = useMemo(() => new THREE.Object3D(), []);
 
   const ramp = useMemo(() => getToonRamp(), []);
   const strataTex = useMemo(() => getPaintedRockStrataTexture(), []);
@@ -276,8 +273,20 @@ export const AboutDeskIsland = memo(function AboutDeskIsland({
 
   useFrame((state) => {
     const t = state.clock.elapsedTime;
-    if (curtainLRef.current) curtainLRef.current.rotation.z = Math.sin(t * 1.25) * 0.045;
-    if (curtainRRef.current) curtainRRef.current.rotation.z = -Math.sin(t * 1.15 + 0.6) * 0.045;
+    if (curtainInstRef.current) {
+      dummyTmp.position.set(0.05 - 1.22, 2.57, -1.69);
+      dummyTmp.rotation.set(0, 0, Math.sin(t * 1.25) * 0.045);
+      dummyTmp.scale.set(0.42, 2.02, 0.05);
+      dummyTmp.updateMatrix();
+      curtainInstRef.current.setMatrixAt(0, dummyTmp.matrix);
+
+      dummyTmp.position.set(0.05 + 1.22, 2.57, -1.69);
+      dummyTmp.rotation.set(0, 0, -Math.sin(t * 1.15 + 0.6) * 0.045);
+      dummyTmp.scale.set(0.42, 2.02, 0.05);
+      dummyTmp.updateMatrix();
+      curtainInstRef.current.setMatrixAt(1, dummyTmp.matrix);
+      curtainInstRef.current.instanceMatrix.needsUpdate = true;
+    }
   });
 
   return (
@@ -301,40 +310,23 @@ export const AboutDeskIsland = memo(function AboutDeskIsland({
         {/* Window with seven hills & moon */}
         <group position={[0.05, 2.55, -1.81]}>
           <mesh scale={[2.8, 1.85, 1]} geometry={planeGeo} material={mats.winSky} />
-          <mesh
-            ref={curtainLRef}
-            position={[-1.22, 0.02, 0.12]}
-            scale={[0.42, 2.02, 0.05]}
-            geometry={boxGeo}
-            material={mats.curtain}
-          />
-          <mesh
-            ref={curtainRRef}
-            position={[1.22, 0.02, 0.12]}
-            scale={[0.42, 2.02, 0.05]}
-            geometry={boxGeo}
-            material={mats.curtain}
-          />
         </group>
+        <instancedMesh ref={curtainInstRef} args={[boxGeo, mats.curtain, 2]} />
         <instancedMesh ref={winFrameInstRef} args={[boxGeo, mats.woodDark, 5]} />
 
-        {/* Bookshelf on upper left back wall (instanced books — 1 draw call!) */}
-        <mesh position={[-2.18, 2.85, -1.62]} scale={[1.25, 0.09, 0.42]} geometry={boxGeo} material={mats.wood} />
+        {/* Bookshelf books on upper left back wall (shelf plank merged into frameInstRef) */}
         <instancedMesh ref={shelfBooksInstRef} args={[boxGeo, mats.booksInst, 6]} />
 
         {/* Radar poster on right side of back wall (NARL nod) */}
         <mesh position={[2.22, 2.65, -1.81]} scale={[1.15, 1.44, 1]} geometry={planeGeo} material={mats.poster} />
 
-        {/* CC0 Desk, Laptop, Lamp, Tumbler, Chair, Seated Avatar, Books & Plant */}
-        <AboutCc0Props
-          lampOn={lampOn}
-          steamBoostCount={steamBoostCount}
-          hoveredTarget={hoveredTarget}
-          hoverLabelRef={hoverLabelRef}
+        {/* Hero neural-network machine, avatar, CC0 desk, steaming tumbler & 5 trainable objects */}
+        <AboutLabMachine
+          fedCards={fedCards}
+          pulseCount={pulseCount}
           isActive={isActive}
-          screenMat={mats.laptopScreen}
-          onInteract={onInteract ?? (() => {})}
-          onHoverChange={onHoverChange ?? (() => {})}
+          hoverLabelRef={hoverLabelRef}
+          onFeedNext={onFeedNext ?? (() => {})}
         />
       </group>
     </group>

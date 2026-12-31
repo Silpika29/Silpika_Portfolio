@@ -27,7 +27,7 @@ import {
 import type { NarlInteractTarget } from './diorama/islands/NarlCc0Pad';
 import type { BaInteractTarget } from './diorama/islands/BaCc0Pad';
 import { HOME_SKY_PRESETS, type HomeInteractTarget } from './diorama/islands/HomeIsland';
-import type { AboutInteractTarget } from './diorama/islands/AboutCc0Props';
+import { ABOUT_TRAIN_CARDS, type AboutCardId } from './diorama/aboutTrainData';
 import {
   APPROVED_NARL_BULLETS,
   DIORAMA_CHAPTERS,
@@ -96,10 +96,8 @@ export function App() {
   const [homeHoveredTarget, setHomeHoveredTarget] = useState<HomeInteractTarget | null>(null);
   const [homeFactCard, setHomeFactCard] = useState<{ title: string; body: string } | null>(null);
   const homeHoverLabelRef = useRef<HTMLDivElement | null>(null);
-  const [aboutLampOn, setAboutLampOn] = useState(true);
-  const [aboutSteamBoost, setAboutSteamBoost] = useState(0);
-  const [aboutHoveredTarget, setAboutHoveredTarget] = useState<AboutInteractTarget | null>(null);
-  const [aboutFactCard, setAboutFactCard] = useState<{ title: string; body: string } | null>(null);
+  const [aboutFedCards, setAboutFedCards] = useState<AboutCardId[]>([]);
+  const [aboutPulseCount, setAboutPulseCount] = useState(0);
   const aboutHoverLabelRef = useRef<HTMLDivElement | null>(null);
   const [expCaseId, setExpCaseId] = useState<ExperienceCaseId>(null);
   const [mineGameOpen, setMineGameOpen] = useState(false);
@@ -281,27 +279,42 @@ export function App() {
       });
     }
   }, []);
-  const handleAboutInteract = useCallback((target: AboutInteractTarget) => {
-    if (target === 'laptop') {
-      setAboutInstantReveal(false);
-      setAboutModalOpen(true);
-    } else if (target === 'lamp') {
-      setAboutLampOn((prev) => {
-        const next = !prev;
-        setAboutFactCard({
-          title: next ? 'Desk lamp · On' : 'Desk lamp · Off',
-          body: next ? 'Warm amber lamp lit across the study desk.' : 'Desk lamp dimmed for a quiet view of the hills.',
-        });
-        return next;
-      });
-    } else if (target === 'tumbler') {
-      setAboutSteamBoost((c) => c + 1);
-      setAboutFactCard({
-        title: 'Fresh steam',
-        body: 'Steel tumbler steaming softly by the laptop.',
-      });
-    }
+  const handleAboutFeedCard = useCallback((id: AboutCardId) => {
+    setAboutFedCards((prev) => {
+      if (prev.includes(id)) return prev;
+      setAboutPulseCount((c) => c + 1);
+      return [...prev, id];
+    });
   }, []);
+  const handleAboutFeedNext = useCallback(() => {
+    setAboutFedCards((prev) => {
+      const next = ABOUT_TRAIN_CARDS.find((c) => !prev.includes(c.id));
+      if (!next) return prev;
+      setAboutPulseCount((c) => c + 1);
+      return [...prev, next.id];
+    });
+  }, []);
+  const handleAboutReadAll = useCallback(() => {
+    setAboutFedCards(ABOUT_TRAIN_CARDS.map((c) => c.id));
+    setAboutPulseCount((c) => c + 1);
+  }, []);
+  const handleAboutReset = useCallback(() => {
+    setAboutFedCards([]);
+  }, []);
+
+  // Keyboard shortcuts 1-5 feed data cards when parked on About with no modal open
+  useEffect(() => {
+    if (inIntro || activeId !== 'about' || anyModalOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      const idx = Number(e.key) - 1;
+      if (idx >= 0 && idx < ABOUT_TRAIN_CARDS.length) {
+        handleAboutFeedCard(ABOUT_TRAIN_CARDS[idx].id);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [activeId, anyModalOpen, handleAboutFeedCard, inIntro]);
   const handleToggleSkill = useCallback((skill: string) => {
     setSelectedSkills((prev) => {
       if (prev.includes(skill)) {
@@ -657,12 +670,10 @@ export function App() {
               homeHoverLabelRef={homeHoverLabelRef}
               onHomeInteract={handleHomeInteract}
               onHomeHoverChange={setHomeHoveredTarget}
-              aboutLampOn={aboutLampOn}
-              aboutSteamBoost={aboutSteamBoost}
-              aboutHoveredTarget={aboutHoveredTarget}
+              aboutFedCards={aboutFedCards}
+              aboutPulseCount={aboutPulseCount}
               aboutHoverLabelRef={aboutHoverLabelRef}
-              onAboutInteract={handleAboutInteract}
-              onAboutHoverChange={setAboutHoveredTarget}
+              onAboutFeedNext={handleAboutFeedNext}
               canvasInteractive={!inIntro && !anyModalOpen && (activeId === 'home' || activeId === 'narl' || activeId === 'ba' || activeId === 'about')}
               postcardLaunched={postcardLaunched}
               inOrbitEnding={inOrbitEnding}
@@ -817,11 +828,10 @@ export function App() {
             onDismissHomeFact={() => setHomeFactCard(null)}
             onHomeInteract={handleHomeInteract}
             onHomeHoverChange={setHomeHoveredTarget}
-            aboutLampOn={aboutLampOn}
-            aboutFactCard={aboutFactCard}
-            onDismissAboutFact={() => setAboutFactCard(null)}
-            onAboutInteract={handleAboutInteract}
-            onAboutHoverChange={setAboutHoveredTarget}
+            aboutFedCards={aboutFedCards}
+            onAboutFeedCard={handleAboutFeedCard}
+            onAboutReadAll={handleAboutReadAll}
+            onAboutReset={handleAboutReset}
             onOpenMineGame={() => setMineGameOpen(true)}
             onOpenMineCaseStudy={() => setMineCaseStudyOpen(true)}
             onOpenRythuGame={() => setRythuGameOpen(true)}

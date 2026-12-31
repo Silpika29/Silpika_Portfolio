@@ -10,7 +10,8 @@ import { SkillObservatoryOverlay } from './SkillObservatoryOverlay';
 import type { NarlInteractTarget } from './islands/NarlCc0Pad';
 import type { BaInteractTarget } from './islands/BaCc0Pad';
 import type { HomeInteractTarget } from './islands/HomeIsland';
-import type { AboutInteractTarget } from './islands/AboutCc0Props';
+import { AboutTrainOverlay } from './AboutTrainOverlay';
+import type { AboutCardId } from './aboutTrainData';
 import {
   APPROVED_NARL_BULLETS,
   BA_BULLETS,
@@ -47,11 +48,10 @@ interface ChapterHudProps {
   onDismissHomeFact: () => void;
   onHomeInteract: (target: HomeInteractTarget) => void;
   onHomeHoverChange: (target: HomeInteractTarget | null) => void;
-  aboutLampOn: boolean;
-  aboutFactCard: { title: string; body: string } | null;
-  onDismissAboutFact: () => void;
-  onAboutInteract: (target: AboutInteractTarget) => void;
-  onAboutHoverChange: (target: AboutInteractTarget | null) => void;
+  aboutFedCards: AboutCardId[];
+  onAboutFeedCard: (id: AboutCardId) => void;
+  onAboutReadAll: () => void;
+  onAboutReset: () => void;
   onOpenMineGame: () => void;
   onOpenMineCaseStudy: () => void;
   onOpenRythuGame: () => void;
@@ -140,11 +140,10 @@ export function ChapterHud({
   onDismissHomeFact,
   onHomeInteract,
   onHomeHoverChange,
-  aboutLampOn,
-  aboutFactCard,
-  onDismissAboutFact,
-  onAboutInteract,
-  onAboutHoverChange,
+  aboutFedCards,
+  onAboutFeedCard,
+  onAboutReadAll,
+  onAboutReset,
   onOpenMineGame,
   onOpenMineCaseStudy,
   onOpenRythuGame,
@@ -417,6 +416,15 @@ export function ChapterHud({
               </div>
             )}
           </>
+        ) : isAbout ? (
+          <AboutTrainOverlay
+            visible={visible}
+            fedCards={aboutFedCards}
+            onFeedCard={onAboutFeedCard}
+            onReadAll={onAboutReadAll}
+            onReset={onAboutReset}
+            onJumpToChapter={onJumpToChapter}
+          />
         ) : isJourney ? (
           <div className="flex flex-col gap-3 pointer-events-auto">
             <p className="poster-eyebrow text-[12px] sm:text-[14px] text-[#F7C843] m-0 drop-shadow-[0_2px_6px_rgba(21,17,15,0.92)]">
@@ -816,55 +824,6 @@ export function ChapterHud({
               </div>
             )}
 
-            {isAbout && (
-              <div className="flex flex-col gap-1.5 pt-0.5 pointer-events-auto">
-                <div className="flex flex-wrap items-center gap-1.5" aria-label="Interactive About desk objects">
-                  {(
-                    [
-                      { id: 'laptop', label: 'Laptop' },
-                      { id: 'lamp', label: aboutLampOn ? 'Lamp · On' : 'Lamp · Off' },
-                      { id: 'tumbler', label: 'Tumbler · Steam' },
-                    ] as Array<{ id: AboutInteractTarget; label: string }>
-                  ).map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      data-about-obj-btn={item.id}
-                      onFocus={() => onAboutHoverChange(item.id)}
-                      onBlur={() => onAboutHoverChange(null)}
-                      onMouseEnter={() => onAboutHoverChange(item.id)}
-                      onMouseLeave={() => onAboutHoverChange(null)}
-                      onClick={() => onAboutInteract(item.id)}
-                      className="border border-[#F7C843]/45 bg-[#1B1613]/92 hover:bg-[#F7C843] hover:text-[#15110F] text-[#EFE6D2] px-2.5 py-1 poster-body text-[12px] font-semibold cursor-pointer transition-colors"
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-                {aboutFactCard && (
-                  <div
-                    data-about-fact-card
-                    role="status"
-                    className="border border-[#F7C843]/70 bg-[#1B1613]/96 px-3 py-2 flex items-start justify-between gap-2 shadow-xl"
-                  >
-                    <div>
-                      <p className="poster-eyebrow text-[10px] text-[#F7C843] m-0">{aboutFactCard.title}</p>
-                      <p className="poster-body text-[12.5px] sm:text-[13px] leading-snug text-[#EFE6D2] m-0 mt-0.5">
-                        {aboutFactCard.body}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      aria-label="Dismiss note"
-                      onClick={onDismissAboutFact}
-                      className="text-[#EFE6D2]/70 hover:text-[#F7C843] bg-transparent border-0 text-[16px] leading-none cursor-pointer px-1"
-                    >
-                      ×
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
           </>
         )}
 

@@ -5,7 +5,7 @@ import type { DioramaChapterId } from './chapters';
 import { ArchipelagoRoadAndRider } from './ArchipelagoRoadAndRider';
 import { GreyBlockIsland } from './GreyBlockIsland';
 import { AboutDeskIsland } from './islands/AboutDeskIsland';
-import type { AboutInteractTarget } from './islands/AboutCc0Props';
+import type { AboutCardId } from './aboutTrainData';
 import { ExperienceIsland } from './islands/ExperienceIsland';
 import type { NarlInteractTarget } from './islands/NarlCc0Pad';
 import type { BaInteractTarget } from './islands/BaCc0Pad';
@@ -160,12 +160,10 @@ interface SceneRigProps {
   homeHoverLabelRef?: React.RefObject<HTMLDivElement | null>;
   onHomeInteract?: (target: HomeInteractTarget) => void;
   onHomeHoverChange?: (target: HomeInteractTarget | null) => void;
-  aboutLampOn?: boolean;
-  aboutSteamBoost?: number;
-  aboutHoveredTarget?: AboutInteractTarget | null;
+  aboutFedCards?: AboutCardId[];
+  aboutPulseCount?: number;
   aboutHoverLabelRef?: React.RefObject<HTMLDivElement | null>;
-  onAboutInteract?: (target: AboutInteractTarget) => void;
-  onAboutHoverChange?: (target: AboutInteractTarget | null) => void;
+  onAboutFeedNext?: () => void;
   postcardLaunched: boolean;
   inOrbitEnding: boolean;
   onActiveChapterChange: (index: number, id: DioramaChapterId) => void;
@@ -232,12 +230,10 @@ function SceneRig({
   homeHoverLabelRef,
   onHomeInteract,
   onHomeHoverChange,
-  aboutLampOn = true,
-  aboutSteamBoost = 0,
-  aboutHoveredTarget = null,
+  aboutFedCards = [],
+  aboutPulseCount = 0,
   aboutHoverLabelRef,
-  onAboutInteract,
-  onAboutHoverChange,
+  onAboutFeedNext,
   postcardLaunched,
   inOrbitEnding,
   onActiveChapterChange,
@@ -613,12 +609,10 @@ function SceneRig({
               position={st.center}
               isMobile={isMobile}
               isActive={st.index === activeIndex}
-              lampOn={aboutLampOn}
-              steamBoostCount={aboutSteamBoost}
-              hoveredTarget={aboutHoveredTarget}
+              fedCards={aboutFedCards}
+              pulseCount={aboutPulseCount}
               hoverLabelRef={aboutHoverLabelRef}
-              onInteract={onAboutInteract}
-              onHoverChange={onAboutHoverChange}
+              onFeedNext={onAboutFeedNext}
             />
           );
         }
@@ -701,12 +695,10 @@ interface DioramaCanvasProps {
   homeHoverLabelRef?: React.RefObject<HTMLDivElement | null>;
   onHomeInteract?: (target: HomeInteractTarget) => void;
   onHomeHoverChange?: (target: HomeInteractTarget | null) => void;
-  aboutLampOn?: boolean;
-  aboutSteamBoost?: number;
-  aboutHoveredTarget?: AboutInteractTarget | null;
+  aboutFedCards?: AboutCardId[];
+  aboutPulseCount?: number;
   aboutHoverLabelRef?: React.RefObject<HTMLDivElement | null>;
-  onAboutInteract?: (target: AboutInteractTarget) => void;
-  onAboutHoverChange?: (target: AboutInteractTarget | null) => void;
+  onAboutFeedNext?: () => void;
   canvasInteractive?: boolean;
   postcardLaunched: boolean;
   inOrbitEnding: boolean;
@@ -747,12 +739,10 @@ export function DioramaCanvas({
   homeHoverLabelRef,
   onHomeInteract,
   onHomeHoverChange,
-  aboutLampOn,
-  aboutSteamBoost,
-  aboutHoveredTarget,
+  aboutFedCards,
+  aboutPulseCount,
   aboutHoverLabelRef,
-  onAboutInteract,
-  onAboutHoverChange,
+  onAboutFeedNext,
   canvasInteractive = false,
   postcardLaunched,
   inOrbitEnding,
@@ -828,12 +818,10 @@ export function DioramaCanvas({
           homeHoverLabelRef={homeHoverLabelRef}
           onHomeInteract={onHomeInteract}
           onHomeHoverChange={onHomeHoverChange}
-          aboutLampOn={aboutLampOn}
-          aboutSteamBoost={aboutSteamBoost}
-          aboutHoveredTarget={aboutHoveredTarget}
+          aboutFedCards={aboutFedCards}
+          aboutPulseCount={aboutPulseCount}
           aboutHoverLabelRef={aboutHoverLabelRef}
-          onAboutInteract={onAboutInteract}
-          onAboutHoverChange={onAboutHoverChange}
+          onAboutFeedNext={onAboutFeedNext}
           postcardLaunched={postcardLaunched}
           inOrbitEnding={inOrbitEnding}
           onActiveChapterChange={onActiveChapterChange}
