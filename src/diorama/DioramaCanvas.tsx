@@ -11,8 +11,7 @@ import { HomeIsland } from './islands/HomeIsland';
 import { JourneyHillIsland } from './islands/JourneyHillIsland';
 import { OffDutyNightRideIsland } from './islands/OffDutyNightRideIsland';
 import { PROJECT_CITY_CENTER, ProjectCityIsland } from './islands/ProjectCityIsland';
-import { SkillsWorkshopIsland } from './islands/SkillsWorkshopIsland';
-import type { ToolboxId } from './skillsData';
+import { SkillObservatoryIsland } from './islands/SkillObservatoryIsland';
 import { EXPERIENCE_AREA_IDS, PROJECT_AREA_IDS } from './chapters';
 import {
   EXPERIENCE_AREA_MOBILE_FRAMING,
@@ -129,8 +128,8 @@ interface SceneRigProps {
   travelPillRef: React.RefObject<HTMLDivElement | null>;
   activeIndex: number;
   activeJourneyStop: number;
-  activeToolboxId: ToolboxId | null;
-  onSelectToolbox: (id: ToolboxId) => void;
+  selectedSkills: string[];
+  lastSelectedSkill: string | null;
   postcardLaunched: boolean;
   inOrbitEnding: boolean;
   onActiveChapterChange: (index: number, id: DioramaChapterId) => void;
@@ -175,8 +174,8 @@ function SceneRig({
   travelPillRef,
   activeIndex,
   activeJourneyStop,
-  activeToolboxId,
-  onSelectToolbox,
+  selectedSkills,
+  lastSelectedSkill,
   postcardLaunched,
   inOrbitEnding,
   onActiveChapterChange,
@@ -287,7 +286,7 @@ function SceneRig({
           { id: 'experience', fov: 72, viewOffsetFrac: 0.14 },
           { id: 'about', fov: 74, viewOffsetFrac: 0.22 },
           { id: 'journey', fov: 76, viewOffsetFrac: 0.22 },
-          { id: 'skills', fov: 76, viewOffsetFrac: 0.22 },
+          { id: 'skills', fov: 72, viewOffsetFrac: 0.24 },
           { id: 'off-duty', fov: 76, viewOffsetFrac: 0.22 },
           { id: 'contact', fov: 76, viewOffsetFrac: 0.22 },
         ];
@@ -477,12 +476,12 @@ function SceneRig({
         }
         if (st.id === 'skills') {
           return (
-            <SkillsWorkshopIsland
+            <SkillObservatoryIsland
               key={st.id}
               position={st.center}
               isMobile={isMobile}
-              activeToolboxId={activeToolboxId}
-              onSelectToolbox={onSelectToolbox}
+              selectedSkills={selectedSkills}
+              lastSelectedSkill={lastSelectedSkill}
             />
           );
         }
@@ -520,8 +519,8 @@ interface DioramaCanvasProps {
   travelPillRef: React.RefObject<HTMLDivElement | null>;
   activeIndex: number;
   activeJourneyStop: number;
-  activeToolboxId: ToolboxId | null;
-  onSelectToolbox: (id: ToolboxId) => void;
+  selectedSkills: string[];
+  lastSelectedSkill: string | null;
   postcardLaunched: boolean;
   inOrbitEnding: boolean;
   onActiveChapterChange: (index: number, id: DioramaChapterId) => void;
@@ -539,8 +538,8 @@ export function DioramaCanvas({
   travelPillRef,
   activeIndex,
   activeJourneyStop,
-  activeToolboxId,
-  onSelectToolbox,
+  selectedSkills,
+  lastSelectedSkill,
   postcardLaunched,
   inOrbitEnding,
   onActiveChapterChange,
@@ -593,8 +592,8 @@ export function DioramaCanvas({
           travelPillRef={travelPillRef}
           activeIndex={activeIndex}
           activeJourneyStop={activeJourneyStop}
-          activeToolboxId={activeToolboxId}
-          onSelectToolbox={onSelectToolbox}
+          selectedSkills={selectedSkills}
+          lastSelectedSkill={lastSelectedSkill}
           postcardLaunched={postcardLaunched}
           inOrbitEnding={inOrbitEnding}
           onActiveChapterChange={onActiveChapterChange}

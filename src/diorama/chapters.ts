@@ -346,21 +346,21 @@ export const DIORAMA_CHAPTERS: DioramaChapter[] = [
   {
     id: 'skills',
     number: '07',
-    eyebrow: '07 · Workshop',
+    eyebrow: '07 · Skill Observatory',
     shortLabel: 'Skills',
-    heading: 'Workshop',
-    oneLiner: 'Five toolboxes on the workbench — only the tools I actually reach for.',
-    activityHint: 'Click a toolbox to open its lid and jump to projects using each tool.',
+    heading: 'What I know',
+    oneLiner: 'Pick up to 3. See what I built.',
+    activityHint: 'Tap a star chip to turn the telescope and connect constellations.',
     readMoreTitle: 'Confirmed Technical Skills',
     readMoreParagraphs: [
-      'Grouped from src/content.ts across languages, machine learning, LLMs, data processing, backend, testing, and hardware.',
+      'Grouped from src/content.ts across Languages, AI and ML, Data, Web and Backend, and Hardware and Tools.',
     ],
     readMoreBullets: SITE_CONTENT.skills.map(
       (group) => `${group.category}: ${group.items.join(', ')}`,
     ),
     readMoreTags: ['Python', 'Java', 'SQL', 'FastAPI', 'React', 'ChromaDB', 'ESP32'],
     scrollVh: 155,
-    targetPhase: 'Step 5',
+    targetPhase: 'Task 2',
   },
   {
     id: 'off-duty',

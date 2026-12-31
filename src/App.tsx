@@ -34,8 +34,7 @@ import { RythuVaniCaseStudyModal } from './diorama/RythuVaniCaseStudyModal';
 import { RythuVaniGameModal } from './diorama/RythuVaniGameModal';
 import { SareeTryOnCaseStudyModal } from './diorama/SareeTryOnCaseStudyModal';
 import { SareeTryOnGameModal } from './diorama/SareeTryOnGameModal';
-import { SkillsWorkshopModal } from './diorama/SkillsWorkshopModal';
-import type { ToolboxId } from './diorama/skillsData';
+import { MAX_SELECTED_SKILLS } from './diorama/skillsData';
 import {
   DIORAMA_CHAPTERS,
   type DioramaChapter,
@@ -89,9 +88,8 @@ export function App() {
   const [sareeCaseStudyOpen, setSareeCaseStudyOpen] = useState(false);
   const [aboutModalOpen, setAboutModalOpen] = useState(false);
   const [aboutInstantReveal, setAboutInstantReveal] = useState(false);
-  const [skillsModalOpen, setSkillsModalOpen] = useState(false);
-  const [skillsShowAll, setSkillsShowAll] = useState(false);
-  const [activeToolboxId, setActiveToolboxId] = useState<ToolboxId | null>(null);
+  const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
+  const [lastSelectedSkill, setLastSelectedSkill] = useState<string | null>(null);
   const [offDutyOpen, setOffDutyOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
   const [postcardLaunched, setPostcardLaunched] = useState(false);
@@ -138,7 +136,6 @@ export function App() {
     sareeGameOpen ||
     sareeCaseStudyOpen ||
     aboutModalOpen ||
-    skillsModalOpen ||
     offDutyOpen ||
     contactOpen ||
     Boolean(readMoreChapter);
@@ -188,17 +185,22 @@ export function App() {
     setAboutModalOpen(true);
   }, []);
   const handleCloseAboutLaptop = useCallback(() => setAboutModalOpen(false), []);
-  const handleOpenSkillsWorkshop = useCallback((showAll: boolean) => {
-    setSkillsShowAll(showAll);
-    setActiveToolboxId((prev) => prev ?? 'languages');
-    setSkillsModalOpen(true);
+  const handleToggleSkill = useCallback((skill: string) => {
+    setSelectedSkills((prev) => {
+      if (prev.includes(skill)) {
+        const next = prev.filter((s) => s !== skill);
+        setLastSelectedSkill(next.length > 0 ? next[next.length - 1] : null);
+        return next;
+      }
+      if (prev.length >= MAX_SELECTED_SKILLS) return prev;
+      setLastSelectedSkill(skill);
+      return [...prev, skill];
+    });
   }, []);
-  const handleSelectToolbox = useCallback((id: ToolboxId) => {
-    setActiveToolboxId(id);
-    setSkillsShowAll(false);
-    setSkillsModalOpen(true);
+  const handleClearSkills = useCallback(() => {
+    setSelectedSkills([]);
+    setLastSelectedSkill(null);
   }, []);
-  const handleCloseSkillsWorkshop = useCallback(() => setSkillsModalOpen(false), []);
 
   // Save & restore trigger focus across modal open/close for keyboard accessibility
   useEffect(() => {
@@ -367,7 +369,6 @@ export function App() {
       else if (eduCaseStudyOpen) setEduCaseStudyOpen(false);
       else if (sareeCaseStudyOpen) setSareeCaseStudyOpen(false);
       else if (aboutModalOpen) setAboutModalOpen(false);
-      else if (skillsModalOpen) setSkillsModalOpen(false);
       else if (offDutyOpen) setOffDutyOpen(false);
       else if (contactOpen) setContactOpen(false);
       else if (readMoreChapter) setReadMoreChapter(null);
@@ -393,7 +394,6 @@ export function App() {
     rythuGameOpen,
     sareeCaseStudyOpen,
     sareeGameOpen,
-    skillsModalOpen,
   ]);
 
   const handleSkipIntro = useCallback(() => {
@@ -518,8 +518,8 @@ export function App() {
               travelPillRef={travelPillRef}
               activeIndex={activeIndex}
               activeJourneyStop={activeJourneyStop}
-              activeToolboxId={activeToolboxId}
-              onSelectToolbox={handleSelectToolbox}
+              selectedSkills={selectedSkills}
+              lastSelectedSkill={lastSelectedSkill}
               postcardLaunched={postcardLaunched}
               inOrbitEnding={inOrbitEnding}
               onActiveChapterChange={handleActiveChapterChange}
@@ -606,7 +606,9 @@ export function App() {
             onOpenSareeGame={() => setSareeGameOpen(true)}
             onOpenSareeCaseStudy={() => setSareeCaseStudyOpen(true)}
             onOpenAboutLaptop={handleOpenAboutLaptop}
-            onOpenSkillsWorkshop={handleOpenSkillsWorkshop}
+            selectedSkills={selectedSkills}
+            onToggleSkill={handleToggleSkill}
+            onClearSkills={handleClearSkills}
             onOpenOffDutyRide={() => setOffDutyOpen(true)}
             onOpenContactModal={() => setContactOpen(true)}
             inOrbitEnding={inOrbitEnding}
@@ -761,16 +763,6 @@ export function App() {
             open={aboutModalOpen}
             instantReveal={aboutInstantReveal}
             onClose={handleCloseAboutLaptop}
-          />
-
-          {/* Skills Workshop 5 toolboxes modal (1000px desktop, fullscreen mobile) */}
-          <SkillsWorkshopModal
-            open={skillsModalOpen}
-            initialToolboxId={activeToolboxId}
-            initialShowAll={skillsShowAll}
-            onClose={handleCloseSkillsWorkshop}
-            onSelectToolbox={setActiveToolboxId}
-            onJumpToChapter={handleJumpToChapter}
           />
 
           {/* Off duty "Night ride" interactive lane mini-game */}

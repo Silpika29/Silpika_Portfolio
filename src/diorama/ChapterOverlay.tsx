@@ -6,6 +6,7 @@ import {
   TOTAL_MAX_CITY_STARS,
   getTotalCityStars,
 } from './cityScore';
+import { SkillObservatoryOverlay } from './SkillObservatoryOverlay';
 import {
   APPROVED_NARL_BULLETS,
   BA_BULLETS,
@@ -38,7 +39,9 @@ interface ChapterHudProps {
   onOpenSareeGame: () => void;
   onOpenSareeCaseStudy: () => void;
   onOpenAboutLaptop: (instant: boolean) => void;
-  onOpenSkillsWorkshop: (showAll: boolean) => void;
+  selectedSkills: string[];
+  onToggleSkill: (skill: string) => void;
+  onClearSkills: () => void;
   onOpenOffDutyRide: () => void;
   onOpenContactModal: () => void;
   inOrbitEnding: boolean;
@@ -109,7 +112,9 @@ export function ChapterHud({
   onOpenSareeGame,
   onOpenSareeCaseStudy,
   onOpenAboutLaptop,
-  onOpenSkillsWorkshop,
+  selectedSkills,
+  onToggleSkill,
+  onClearSkills,
   onOpenOffDutyRide,
   onOpenContactModal,
   inOrbitEnding,
@@ -152,7 +157,11 @@ export function ChapterHud({
   return (
     <div
       aria-live="polite"
-      className={`fixed top-14 inset-x-0 bottom-16 z-[30] pointer-events-none flex flex-col justify-end md:justify-center px-5 sm:px-9 lg:px-12 pb-3 md:pb-4 transition-opacity duration-250 ${
+      className={`fixed top-14 inset-x-0 bottom-16 z-[30] pointer-events-none flex flex-col ${
+        isSkills
+          ? 'justify-between px-3 sm:px-4 py-1.5 sm:py-1.5'
+          : 'justify-end md:justify-center px-5 sm:px-9 lg:px-12 pb-3 md:pb-4'
+      } transition-opacity duration-250 ${
         visible ? 'opacity-100' : 'opacity-0'
       }`}
     >
@@ -165,18 +174,32 @@ export function ChapterHud({
           transition: 'opacity 250ms ease, transform 250ms ease',
           willChange: 'opacity, transform',
         }}
-        className="relative z-10 w-full flex flex-col gap-2.5 sm:gap-3.5 [&[data-clickable=false]_button]:pointer-events-none [&[data-clickable=false]_a]:pointer-events-none md:max-w-[35%] lg:max-w-[440px]"
+        className={`relative z-10 w-full flex flex-col gap-2.5 sm:gap-3.5 [&[data-clickable=false]_button]:pointer-events-none [&[data-clickable=false]_a]:pointer-events-none ${
+          isSkills ? 'h-full' : 'md:max-w-[35%] lg:max-w-[440px]'
+        }`}
       >
         {/* Calm protective backdrop fades WITH the panel (only active while PARKED — bright clear travel!) */}
-        <div
-          aria-hidden="true"
-          className="hidden md:block fixed -top-40 -left-16 -bottom-40 w-[520px] -z-10 pointer-events-none bg-gradient-to-r from-[#15110F] via-[#15110F]/94 to-transparent"
-        />
-        <div
-          aria-hidden="true"
-          className="md:hidden fixed -inset-x-8 -bottom-16 h-[380px] -z-10 pointer-events-none bg-gradient-to-t from-[#15110F] via-[#15110F]/94 to-transparent"
-        />
-        {isExperienceArea ? (
+        {!isSkills && (
+          <>
+            <div
+              aria-hidden="true"
+              className="hidden md:block fixed -top-40 -left-16 -bottom-40 w-[520px] -z-10 pointer-events-none bg-gradient-to-r from-[#15110F] via-[#15110F]/94 to-transparent"
+            />
+            <div
+              aria-hidden="true"
+              className="md:hidden fixed -inset-x-8 -bottom-16 h-[380px] -z-10 pointer-events-none bg-gradient-to-t from-[#15110F] via-[#15110F]/94 to-transparent"
+            />
+          </>
+        )}
+        {isSkills ? (
+          <SkillObservatoryOverlay
+            visible={visible}
+            selectedSkills={selectedSkills}
+            onToggleSkill={onToggleSkill}
+            onClearSkills={onClearSkills}
+            onJumpToChapter={onJumpToChapter}
+          />
+        ) : isExperienceArea ? (
           <>
             <div>
               <p className="poster-eyebrow text-[11px] sm:text-[14px] text-[#F7C843] m-0 mb-0.5 sm:mb-1 drop-shadow-[0_2px_6px_rgba(21,17,15,0.92)]">
@@ -550,27 +573,6 @@ export function ChapterHud({
                 >
                   Start night ride
                 </button>
-              )}
-              {isSkills && (
-                <>
-                  <button
-                    type="button"
-                    data-skills-open-btn
-                    onClick={() => onOpenSkillsWorkshop(false)}
-                    className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-primary min-h-[56px] sm:min-h-[60px] px-5 text-[15px]`}
-                  >
-                    Open toolboxes
-                  </button>
-                  <button
-                    type="button"
-                    data-skills-show-all-btn
-                    onClick={() => onOpenSkillsWorkshop(true)}
-                    className={`${visible ? 'pointer-events-auto' : 'pointer-events-none'} poster-btn-secondary min-h-[56px] sm:min-h-[60px] px-5 text-[15px]`}
-                    style={{ backgroundColor: 'rgba(21, 17, 15, 0.9)' }}
-                  >
-                    Show all
-                  </button>
-                </>
               )}
               {isAbout && (
                 <>
