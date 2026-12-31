@@ -4,11 +4,11 @@ import { useFrame } from '@react-three/fiber';
 import { buildGiantCityBase, makeParkingTexture, makeSignTexture } from '../cityShared';
 import { EntranceGate } from '../EntranceGate';
 import { NarlCc0Pad, type NarlInteractTarget } from './NarlCc0Pad';
+import { BaCc0Pad, type BaInteractTarget } from './BaCc0Pad';
 import {
   PALETTE,
   buildRoundedHillGeometry,
   getContactShadowTexture,
-  getInkEdgeMaterial,
   getInkOutlineMaterial,
   getPaintedGroundTexture,
   getPaintedPlasterTexture,
@@ -195,6 +195,12 @@ interface ExperienceIslandProps {
   narlHoverLabelRef?: React.RefObject<HTMLDivElement | null>;
   narlHoveredTarget?: NarlInteractTarget | null;
   onNarlHoverChange?: (target: NarlInteractTarget | null) => void;
+  onBaInteract?: (target: BaInteractTarget) => void;
+  baTakeoffCount?: number;
+  baRadarPulseCount?: number;
+  baHoverLabelRef?: React.RefObject<HTMLDivElement | null>;
+  baHoveredTarget?: BaInteractTarget | null;
+  onBaHoverChange?: (target: BaInteractTarget | null) => void;
 }
 
 export const ExperienceIsland = memo(function ExperienceIsland({
@@ -207,6 +213,12 @@ export const ExperienceIsland = memo(function ExperienceIsland({
   narlHoverLabelRef,
   narlHoveredTarget = null,
   onNarlHoverChange,
+  onBaInteract,
+  baTakeoffCount = 0,
+  baRadarPulseCount = 0,
+  baHoverLabelRef,
+  baHoveredTarget = null,
+  onBaHoverChange,
 }: ExperienceIslandProps) {
   const treeTrunksRef = useRef<THREE.InstancedMesh>(null);
   const treeCanopiesRef = useRef<THREE.InstancedMesh>(null);
@@ -220,16 +232,11 @@ export const ExperienceIsland = memo(function ExperienceIsland({
   const antTipInstRef = useRef<THREE.InstancedMesh>(null);
   const fencePostRef = useRef<THREE.InstancedMesh>(null);
   const rockInstRef = useRef<THREE.InstancedMesh>(null);
-  const beaconInstRef = useRef<THREE.InstancedMesh>(null);
 
   const dishYawRef = useRef<THREE.Group>(null);
   const satRef = useRef<THREE.Group>(null);
   const satBlinkMatRef = useRef<THREE.MeshBasicMaterial>(null);
   const ringRefs = useRef<Array<THREE.Mesh | null>>([]);
-  const radarBarRef = useRef<THREE.Group>(null);
-  const towerBeaconRef = useRef<THREE.MeshBasicMaterial>(null);
-  const sockRef = useRef<THREE.Group>(null);
-  const circlingPlaneRef = useRef<THREE.Group>(null);
   const scrTimerRef = useRef(0);
 
   const ramp = useMemo(() => getToonRamp(), []);
@@ -238,7 +245,6 @@ export const ExperienceIsland = memo(function ExperienceIsland({
   const plasterTex = useMemo(() => getPaintedPlasterTexture(), []);
   const shadowTex = useMemo(() => getContactShadowTexture(), []);
   const inkMat = useMemo(() => getInkOutlineMaterial(), []);
-  const edgeMat = useMemo(() => getInkEdgeMaterial(), []);
 
   const islandGeo = useMemo(() => buildGiantCityBase(18.8, 12.0, 2.8), []);
   const gateTex = useMemo(() => makeSignTexture('EXPERIENCE', PALETTE.sun, '#15110F'), []);
@@ -475,22 +481,6 @@ export const ExperienceIsland = memo(function ExperienceIsland({
       });
       rockInstRef.current.instanceMatrix.needsUpdate = true;
     }
-
-    // BA runway beacons (10 bulbs)
-    if (beaconInstRef.current) {
-      let i = 0;
-      for (let bx = 0; bx < 5; bx++) {
-        const x = -2.85 + bx * 1.42;
-        for (const z of [-1.72, -0.36]) {
-          dummy.position.set(x, 0.16, z);
-          dummy.scale.setScalar(0.11);
-          dummy.rotation.set(0, 0, 0);
-          dummy.updateMatrix();
-          beaconInstRef.current.setMatrixAt(i++, dummy.matrix);
-        }
-      }
-      beaconInstRef.current.instanceMatrix.needsUpdate = true;
-    }
   }, [lamps, trees]);
 
   useEffect(() => {
@@ -551,18 +541,6 @@ export const ExperienceIsland = memo(function ExperienceIsland({
       if (p > 0.88) blink = true;
     });
     if (satBlinkMatRef.current) satBlinkMatRef.current.color.set(blink ? '#FFF4B8' : '#E0452F');
-    if (radarBarRef.current) radarBarRef.current.rotation.y = t * 1.15;
-    if (towerBeaconRef.current) {
-      const p = 0.5 + 0.5 * Math.sin(t * 4.2);
-      towerBeaconRef.current.color.setRGB(0.88, 0.24 + p * 0.24, 0.14);
-    }
-    if (sockRef.current) sockRef.current.rotation.y = 0.22 + Math.sin(t * 1.4) * 0.22;
-    // Second plane slowly circling overhead on BA pad
-    if (circlingPlaneRef.current) {
-      const ang = t * 0.52;
-      circlingPlaneRef.current.position.set(Math.cos(ang) * 2.85, 3.1 + Math.sin(ang * 2) * 0.18, Math.sin(ang) * 1.9 - 0.4);
-      circlingPlaneRef.current.rotation.y = -ang;
-    }
   });
 
   return (
@@ -616,85 +594,21 @@ export const ExperienceIsland = memo(function ExperienceIsland({
       </group>
 
       {/* ================================================================ */}
-      {/* PAD 2: BRITISH AIRWAYS (FORAGE)                                  */}
+      {/* PAD 2: BRITISH AIRWAYS (FORAGE — CC0 Kenney GLB + interactions!) */}
       {/* ================================================================ */}
       <group position={EXPERIENCE_CITY_AREAS[1].localPos} name="exp-pad-ba">
-        <mesh
-          position={[EXPERIENCE_CITY_AREAS[1].signOffset[0], EXPERIENCE_CITY_AREAS[1].signOffset[1] + 0.36, EXPERIENCE_CITY_AREAS[1].signOffset[2] + 0.058]}
-          scale={[2.28, 0.5, 1]}
-          geometry={planeGeo}
-        >
-          <meshBasicMaterial map={areaSignTextures[1]} color="#FFFFFF" />
-        </mesh>
-
-        {/* Runway with glowing lights */}
-        <mesh position={[0, 0.13, -1.04]} rotation={[-Math.PI / 2, 0, 0]} material={mats.runway}>
-          <planeGeometry args={[6.9, 1.48]} />
-        </mesh>
-        <instancedMesh ref={beaconInstRef} args={[sphereGeo, mats.lampBulb, 10]} />
-
-        {/* Parked plane (no logos) */}
-        <group position={[0.15, 0.46, -1.05]} rotation={[0, 0.14, 0]} scale={0.9}>
-          <mesh rotation={[0, 0, Math.PI / 2]} material={mats.cream}><capsuleGeometry args={[0.24, 1.9, 6, 12]} /></mesh>
-          <mesh position={[0, -0.04, 0]} rotation={[0, 0, Math.PI / 2]} material={mats.navy}><cylinderGeometry args={[0.245, 0.245, 1.8, 12]} /></mesh>
-          <mesh position={[0, 0.03, 0]} rotation={[0, 0, Math.PI / 2]} material={mats.saffron}><cylinderGeometry args={[0.248, 0.248, 1.8, 12]} /></mesh>
-          <mesh position={[0.04, -0.07, 0.8]} rotation={[0, -0.22, 0]} material={mats.cream}><boxGeometry args={[0.6, 0.06, 1.45]} /></mesh>
-          <mesh position={[0.04, -0.07, -0.8]} rotation={[0, 0.22, 0]} material={mats.cream}><boxGeometry args={[0.6, 0.06, 1.45]} /></mesh>
-          <mesh position={[-0.98, 0.38, 0]} rotation={[0, 0, 0.34]} material={mats.navy}><boxGeometry args={[0.48, 0.72, 0.08]} /></mesh>
-        </group>
-
-        {/* Second tiny plane slowly circling overhead (no logos) */}
-        <group ref={circlingPlaneRef} position={[2.2, 3.1, -0.4]} scale={0.44} name="ba-circling-plane">
-          <mesh rotation={[0, 0, Math.PI / 2]} material={mats.cream}><capsuleGeometry args={[0.22, 1.5, 5, 10]} /></mesh>
-          <mesh position={[0, -0.05, 0]} material={mats.saffron}><boxGeometry args={[0.5, 0.06, 1.95]} /></mesh>
-          <mesh position={[-0.75, 0.26, 0]} material={mats.navy}><boxGeometry args={[0.36, 0.52, 0.08]} /></mesh>
-        </group>
-
-        {/* Control tower with rotating radar */}
-        <group position={[-2.55, 0.12, 0.35]}>
-          <mesh position={[0, 0.14, 0]} scale={[1.4, 0.28, 1.4]} geometry={cylGeo} material={mats.warmWall} />
-          <mesh position={[0, 1.0, 0]} scale={[0.9, 1.6, 0.9]} geometry={cylGeo} material={mats.cream} />
-          <mesh position={[0, 1.52, 0]} scale={[0.94, 0.18, 0.94]} geometry={cylGeo} material={mats.navy} />
-          <mesh position={[0, 1.96, 0]} scale={[1.34, 0.18, 1.34]} geometry={cylGeo} material={mats.darkMetal} />
-          <mesh position={[0, 2.32, 0]} scale={[1.24, 0.54, 1.24]} geometry={cylGeo} material={mats.glass} />
-          <mesh position={[0, 2.66, 0]} scale={[1.4, 0.16, 1.4]} geometry={cylGeo} material={mats.navy} />
-          <group ref={radarBarRef} position={[0, 2.86, 0]}>
-            <mesh scale={[0.9, 0.12, 0.16]} geometry={boxGeo} material={mats.saffron} />
-          </group>
-          <mesh position={[0.4, 3.04, -0.2]} scale={[0.04, 0.6, 0.04]} geometry={cylGeo} material={mats.metal} />
-          <mesh position={[0.4, 3.36, -0.2]}>
-            <sphereGeometry args={[0.085, 8, 8]} />
-            <meshBasicMaterial ref={towerBeaconRef} color="#E0452F" />
-          </mesh>
-        </group>
-
-        {/* Data desk with chart screens */}
-        <group position={[1.45, 0.12, 1.3]} rotation={[0, -0.2, 0]} scale={0.86}>
-          <mesh position={[0, 0.62, 0]} scale={[2.0, 0.1, 0.88]} geometry={boxGeo} material={mats.wood} />
-          <lineSegments position={[0, 0.62, 0]} scale={[2.0, 0.1, 0.88]} geometry={boxEdges} material={edgeMat} />
-          <mesh position={[0.64, 0.32, 0]} scale={[0.48, 0.58, 0.76]} geometry={boxGeo} material={mats.teal} />
-          <mesh position={[-0.44, 1.02, -0.08]} scale={[0.82, 0.52, 0.06]} geometry={boxGeo} material={mats.darkMetal} />
-          <mesh position={[-0.44, 1.02, -0.04]} scale={[0.74, 0.44, 1]} geometry={planeGeo} material={mats.baTable} />
-          <mesh position={[0.44, 1.02, -0.08]} scale={[0.82, 0.52, 0.06]} geometry={boxGeo} material={mats.darkMetal} />
-          <mesh position={[0.44, 1.02, -0.04]} scale={[0.74, 0.44, 1]} geometry={planeGeo} material={mats.baChart} />
-        </group>
-
-        {/* Waving striped windsock */}
-        <group position={[3.15, 0.12, -0.45]}>
-          <mesh position={[0, 1.15, 0]} scale={[0.08, 2.25, 0.08]} geometry={cylGeo} material={mats.metal} />
-          <group ref={sockRef} position={[0, 2.18, 0]}>
-            {[0, 1, 2, 3].map((idx) => (
-              <mesh
-                key={idx}
-                position={[0.14 + idx * 0.2, -idx * 0.03, 0]}
-                rotation={[0, 0, -Math.PI / 2 + 0.12]}
-                material={idx % 2 === 0 ? mats.red : mats.cream}
-              >
-                <cylinderGeometry args={[0.14 - idx * 0.02, 0.16 - idx * 0.02, 0.2, 8, 1, true]} />
-              </mesh>
-            ))}
-          </group>
-        </group>
+        <BaCc0Pad
+          onInteract={onBaInteract ?? (() => {})}
+          planeTakeoffCount={baTakeoffCount}
+          radarPulseCount={baRadarPulseCount}
+          hoverLabelRef={baHoverLabelRef}
+          hoveredTarget={baHoveredTarget}
+          onHoverChange={onBaHoverChange ?? (() => {})}
+          runwayMat={mats.runway}
+          screenMats={{ table: mats.baTable, chart: mats.baChart }}
+          signTexture={areaSignTextures[1]}
+          signOffset={EXPERIENCE_CITY_AREAS[1].signOffset}
+        />
       </group>
     </group>
   );

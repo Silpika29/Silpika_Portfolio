@@ -7,6 +7,7 @@ import { GreyBlockIsland } from './GreyBlockIsland';
 import { AboutDeskIsland } from './islands/AboutDeskIsland';
 import { ExperienceIsland } from './islands/ExperienceIsland';
 import type { NarlInteractTarget } from './islands/NarlCc0Pad';
+import type { BaInteractTarget } from './islands/BaCc0Pad';
 import { GroundStationIsland } from './islands/GroundStationIsland';
 import { HomeIsland } from './islands/HomeIsland';
 import { JourneyHillIsland } from './islands/JourneyHillIsland';
@@ -145,6 +146,12 @@ interface SceneRigProps {
   narlHoverLabelRef?: React.RefObject<HTMLDivElement | null>;
   narlHoveredTarget?: NarlInteractTarget | null;
   onNarlHoverChange?: (target: NarlInteractTarget | null) => void;
+  onBaInteract?: (target: BaInteractTarget) => void;
+  baTakeoffCount?: number;
+  baRadarPulseCount?: number;
+  baHoverLabelRef?: React.RefObject<HTMLDivElement | null>;
+  baHoveredTarget?: BaInteractTarget | null;
+  onBaHoverChange?: (target: BaInteractTarget | null) => void;
   postcardLaunched: boolean;
   inOrbitEnding: boolean;
   onActiveChapterChange: (index: number, id: DioramaChapterId) => void;
@@ -198,6 +205,12 @@ function SceneRig({
   narlHoverLabelRef,
   narlHoveredTarget,
   onNarlHoverChange,
+  onBaInteract,
+  baTakeoffCount,
+  baRadarPulseCount,
+  baHoverLabelRef,
+  baHoveredTarget,
+  onBaHoverChange,
   postcardLaunched,
   inOrbitEnding,
   onActiveChapterChange,
@@ -539,6 +552,12 @@ function SceneRig({
               narlHoverLabelRef={narlHoverLabelRef}
               narlHoveredTarget={narlHoveredTarget}
               onNarlHoverChange={onNarlHoverChange}
+              onBaInteract={onBaInteract}
+              baTakeoffCount={baTakeoffCount}
+              baRadarPulseCount={baRadarPulseCount}
+              baHoverLabelRef={baHoverLabelRef}
+              baHoveredTarget={baHoveredTarget}
+              onBaHoverChange={onBaHoverChange}
             />
           );
         }
@@ -611,6 +630,13 @@ interface DioramaCanvasProps {
   narlHoverLabelRef?: React.RefObject<HTMLDivElement | null>;
   narlHoveredTarget?: NarlInteractTarget | null;
   onNarlHoverChange?: (target: NarlInteractTarget | null) => void;
+  onBaInteract?: (target: BaInteractTarget) => void;
+  baTakeoffCount?: number;
+  baRadarPulseCount?: number;
+  baHoverLabelRef?: React.RefObject<HTMLDivElement | null>;
+  baHoveredTarget?: BaInteractTarget | null;
+  onBaHoverChange?: (target: BaInteractTarget | null) => void;
+  canvasInteractive?: boolean;
   postcardLaunched: boolean;
   inOrbitEnding: boolean;
   onActiveChapterChange: (index: number, id: DioramaChapterId) => void;
@@ -637,6 +663,13 @@ export function DioramaCanvas({
   narlHoverLabelRef,
   narlHoveredTarget,
   onNarlHoverChange,
+  onBaInteract,
+  baTakeoffCount,
+  baRadarPulseCount,
+  baHoverLabelRef,
+  baHoveredTarget,
+  onBaHoverChange,
+  canvasInteractive = false,
   postcardLaunched,
   inOrbitEnding,
   onActiveChapterChange,
@@ -657,7 +690,7 @@ export function DioramaCanvas({
   return (
     <div
       data-diorama-canvas
-      className="fixed inset-0 z-0 pointer-events-none"
+      className={`fixed inset-0 z-0 ${canvasInteractive ? 'pointer-events-auto' : 'pointer-events-none'}`}
       aria-hidden="true"
     >
       <Canvas
@@ -698,6 +731,12 @@ export function DioramaCanvas({
           narlHoverLabelRef={narlHoverLabelRef}
           narlHoveredTarget={narlHoveredTarget}
           onNarlHoverChange={onNarlHoverChange}
+          onBaInteract={onBaInteract}
+          baTakeoffCount={baTakeoffCount}
+          baRadarPulseCount={baRadarPulseCount}
+          baHoverLabelRef={baHoverLabelRef}
+          baHoveredTarget={baHoveredTarget}
+          onBaHoverChange={onBaHoverChange}
           postcardLaunched={postcardLaunched}
           inOrbitEnding={inOrbitEnding}
           onActiveChapterChange={onActiveChapterChange}

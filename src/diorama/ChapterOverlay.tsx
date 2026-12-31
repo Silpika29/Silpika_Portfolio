@@ -8,6 +8,7 @@ import {
 } from './cityScore';
 import { SkillObservatoryOverlay } from './SkillObservatoryOverlay';
 import type { NarlInteractTarget } from './islands/NarlCc0Pad';
+import type { BaInteractTarget } from './islands/BaCc0Pad';
 import {
   APPROVED_NARL_BULLETS,
   BA_BULLETS,
@@ -33,6 +34,10 @@ interface ChapterHudProps {
   onDismissNarlFact: () => void;
   onNarlInteract: (target: NarlInteractTarget) => void;
   onNarlHoverChange: (target: NarlInteractTarget | null) => void;
+  baFactCard: { title: string; body: string } | null;
+  onDismissBaFact: () => void;
+  onBaInteract: (target: BaInteractTarget) => void;
+  onBaHoverChange: (target: BaInteractTarget | null) => void;
   onOpenMineGame: () => void;
   onOpenMineCaseStudy: () => void;
   onOpenRythuGame: () => void;
@@ -110,6 +115,10 @@ export function ChapterHud({
   onDismissNarlFact,
   onNarlInteract,
   onNarlHoverChange,
+  baFactCard,
+  onDismissBaFact,
+  onBaInteract,
+  onBaHoverChange,
   onOpenMineGame,
   onOpenMineCaseStudy,
   onOpenRythuGame,
@@ -324,6 +333,55 @@ export function ChapterHud({
                       type="button"
                       aria-label="Dismiss note"
                       onClick={onDismissNarlFact}
+                      className="text-[#EFE6D2]/70 hover:text-[#F7C843] bg-transparent border-0 text-[16px] leading-none cursor-pointer px-1"
+                    >
+                      ×
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+            {isBa && (
+              <div className="flex flex-col gap-1.5 pt-0.5 pointer-events-auto">
+                <div className="flex flex-wrap items-center gap-1.5" aria-label="Interactive British Airways objects">
+                  {(
+                    [
+                      { id: 'plane', label: 'Plane' },
+                      { id: 'radar', label: 'Radar' },
+                      { id: 'desk', label: 'Data desk' },
+                    ] as Array<{ id: BaInteractTarget; label: string }>
+                  ).map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      data-ba-obj-btn={item.id}
+                      onFocus={() => onBaHoverChange(item.id)}
+                      onBlur={() => onBaHoverChange(null)}
+                      onMouseEnter={() => onBaHoverChange(item.id)}
+                      onMouseLeave={() => onBaHoverChange(null)}
+                      onClick={() => onBaInteract(item.id)}
+                      className="border border-[#F7C843]/45 bg-[#1B1613]/92 hover:bg-[#F7C843] hover:text-[#15110F] text-[#EFE6D2] px-2.5 py-1 poster-body text-[12px] font-semibold cursor-pointer transition-colors"
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+                {baFactCard && (
+                  <div
+                    data-ba-fact-card
+                    role="status"
+                    className="border border-[#F7C843]/70 bg-[#1B1613]/96 px-3 py-2 flex items-start justify-between gap-2 shadow-xl"
+                  >
+                    <div>
+                      <p className="poster-eyebrow text-[10px] text-[#F7C843] m-0">{baFactCard.title}</p>
+                      <p className="poster-body text-[12.5px] sm:text-[13px] leading-snug text-[#EFE6D2] m-0 mt-0.5">
+                        {baFactCard.body}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      aria-label="Dismiss note"
+                      onClick={onDismissBaFact}
                       className="text-[#EFE6D2]/70 hover:text-[#F7C843] bg-transparent border-0 text-[16px] leading-none cursor-pointer px-1"
                     >
                       ×

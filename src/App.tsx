@@ -25,6 +25,7 @@ import {
   ExperienceCaseStudyModal,
 } from './diorama/ExperienceCaseStudyModal';
 import type { NarlInteractTarget } from './diorama/islands/NarlCc0Pad';
+import type { BaInteractTarget } from './diorama/islands/BaCc0Pad';
 import {
   APPROVED_NARL_BULLETS,
   DIORAMA_CHAPTERS,
@@ -82,6 +83,11 @@ export function App() {
   const [narlFactCard, setNarlFactCard] = useState<{ title: string; body: string } | null>(null);
   const narlHoverLabelRef = useRef<HTMLDivElement | null>(null);
   const [baModalOpen, setBaModalOpen] = useState(false);
+  const [baTakeoffCount, setBaTakeoffCount] = useState(0);
+  const [baRadarPulseCount, setBaRadarPulseCount] = useState(0);
+  const [baHoveredTarget, setBaHoveredTarget] = useState<BaInteractTarget | null>(null);
+  const [baFactCard, setBaFactCard] = useState<{ title: string; body: string } | null>(null);
+  const baHoverLabelRef = useRef<HTMLDivElement | null>(null);
   const [expCaseId, setExpCaseId] = useState<ExperienceCaseId>(null);
   const [mineGameOpen, setMineGameOpen] = useState(false);
   const [mineCaseStudyOpen, setMineCaseStudyOpen] = useState(false);
@@ -213,6 +219,23 @@ export function App() {
         title: 'Silpika Jattimyni · Role',
         body: 'AI/ML Research Intern at NARL, ISRO (Jun 2025 – Jul 2025).',
       });
+    }
+  }, []);
+  const handleBaInteract = useCallback((target: BaInteractTarget) => {
+    if (target === 'plane') {
+      setBaTakeoffCount((c) => c + 1);
+      setBaFactCard({
+        title: 'Takeoff cleared',
+        body: 'Plane departing on runway circuit — British Airways virtual experience program (Forage, Dec 2024).',
+      });
+    } else if (target === 'radar') {
+      setBaRadarPulseCount((c) => c + 1);
+      setBaFactCard({
+        title: 'Tower radar sweep',
+        body: 'Control tower radar active — monitoring the runway. Task: cleaned 1,000+ records using Python and Pandas.',
+      });
+    } else if (target === 'desk') {
+      setBaModalOpen(true);
     }
   }, []);
   const handleToggleSkill = useCallback((skill: string) => {
@@ -557,6 +580,13 @@ export function App() {
               narlHoverLabelRef={narlHoverLabelRef}
               narlHoveredTarget={narlHoveredTarget}
               onNarlHoverChange={setNarlHoveredTarget}
+              onBaInteract={handleBaInteract}
+              baTakeoffCount={baTakeoffCount}
+              baRadarPulseCount={baRadarPulseCount}
+              baHoverLabelRef={baHoverLabelRef}
+              baHoveredTarget={baHoveredTarget}
+              onBaHoverChange={setBaHoveredTarget}
+              canvasInteractive={!inIntro && !anyModalOpen && (activeId === 'narl' || activeId === 'ba')}
               postcardLaunched={postcardLaunched}
               inOrbitEnding={inOrbitEnding}
               onActiveChapterChange={handleActiveChapterChange}
@@ -592,6 +622,17 @@ export function App() {
             <div
               ref={narlHoverLabelRef}
               data-narl-hover-label
+              aria-hidden="true"
+              style={{ opacity: 0, transition: 'opacity 140ms ease' }}
+              className="fixed top-0 left-0 z-[27] pointer-events-none select-none px-2.5 py-1 bg-[#15110F]/94 border border-[#F7C843] text-[#FFD447] poster-body text-[12px] font-bold tracking-wide whitespace-nowrap shadow-lg"
+            />
+          )}
+
+          {/* Floating hover label for interactive CC0 British Airways objects */}
+          {!inIntro && activeId === 'ba' && (
+            <div
+              ref={baHoverLabelRef}
+              data-ba-hover-label
               aria-hidden="true"
               style={{ opacity: 0, transition: 'opacity 140ms ease' }}
               className="fixed top-0 left-0 z-[27] pointer-events-none select-none px-2.5 py-1 bg-[#15110F]/94 border border-[#F7C843] text-[#FFD447] poster-body text-[12px] font-bold tracking-wide whitespace-nowrap shadow-lg"
@@ -666,6 +707,10 @@ export function App() {
             onDismissNarlFact={() => setNarlFactCard(null)}
             onNarlInteract={handleNarlInteract}
             onNarlHoverChange={setNarlHoveredTarget}
+            baFactCard={baFactCard}
+            onDismissBaFact={() => setBaFactCard(null)}
+            onBaInteract={handleBaInteract}
+            onBaHoverChange={setBaHoveredTarget}
             onOpenMineGame={() => setMineGameOpen(true)}
             onOpenMineCaseStudy={() => setMineCaseStudyOpen(true)}
             onOpenRythuGame={() => setRythuGameOpen(true)}
