@@ -9,7 +9,7 @@ import { ExperienceIsland } from './islands/ExperienceIsland';
 import type { NarlInteractTarget } from './islands/NarlCc0Pad';
 import type { BaInteractTarget } from './islands/BaCc0Pad';
 import { GroundStationIsland } from './islands/GroundStationIsland';
-import { HomeIsland } from './islands/HomeIsland';
+import { HOME_SKY_PRESETS, HomeIsland, type HomeInteractTarget } from './islands/HomeIsland';
 import { JourneyHillIsland } from './islands/JourneyHillIsland';
 import { OffDutyNightRideIsland } from './islands/OffDutyNightRideIsland';
 import { PROJECT_CITY_CENTER, ProjectCityIsland } from './islands/ProjectCityIsland';
@@ -152,6 +152,13 @@ interface SceneRigProps {
   baHoverLabelRef?: React.RefObject<HTMLDivElement | null>;
   baHoveredTarget?: BaInteractTarget | null;
   onBaHoverChange?: (target: BaInteractTarget | null) => void;
+  homeHousesLit?: boolean;
+  homeGopuramGlow?: boolean;
+  homeSkyPreset?: number;
+  homeHoveredTarget?: HomeInteractTarget | null;
+  homeHoverLabelRef?: React.RefObject<HTMLDivElement | null>;
+  onHomeInteract?: (target: HomeInteractTarget) => void;
+  onHomeHoverChange?: (target: HomeInteractTarget | null) => void;
   postcardLaunched: boolean;
   inOrbitEnding: boolean;
   onActiveChapterChange: (index: number, id: DioramaChapterId) => void;
@@ -211,6 +218,13 @@ function SceneRig({
   baHoverLabelRef,
   baHoveredTarget,
   onBaHoverChange,
+  homeHousesLit = true,
+  homeGopuramGlow = false,
+  homeSkyPreset = 0,
+  homeHoveredTarget = null,
+  homeHoverLabelRef,
+  onHomeInteract,
+  onHomeHoverChange,
   postcardLaunched,
   inOrbitEnding,
   onActiveChapterChange,
@@ -219,6 +233,9 @@ function SceneRig({
   isModalOpen,
 }: SceneRigProps) {
   const { camera, gl, size } = useThree();
+  const bgColorRef = useRef<THREE.Color>(null);
+  const fogRef = useRef<THREE.Fog>(null);
+  const skyTargetCol = useMemo(() => new THREE.Color('#15110F'), []);
   const targetPos = useMemo(() => new THREE.Vector3(), []);
   const targetLook = useMemo(() => new THREE.Vector3(), []);
   const projTmp = useMemo(() => new THREE.Vector3(), []);
@@ -460,6 +477,14 @@ function SceneRig({
       fpsAccum.current.time = 0;
     }
 
+    skyTargetCol.set(
+      scrollStateRef.current.activeId === 'home'
+        ? HOME_SKY_PRESETS[homeSkyPreset % HOME_SKY_PRESETS.length].bg
+        : '#15110F',
+    );
+    if (bgColorRef.current) bgColorRef.current.lerp(skyTargetCol, Math.min(1, rawDelta * 4.5));
+    if (fogRef.current) fogRef.current.color.lerp(skyTargetCol, Math.min(1, rawDelta * 4.5));
+
     window.__DIORAMA_DEBUG__ = {
       fps: fpsAccum.current.fps,
       drawCalls: gl.info.render.calls,
@@ -501,8 +526,8 @@ function SceneRig({
 
   return (
     <>
-      <color attach="background" args={['#15110F']} />
-      <fog attach="fog" args={['#15110F', 58, 135]} />
+      <color ref={bgColorRef} attach="background" args={['#15110F']} />
+      <fog ref={fogRef} attach="fog" args={['#15110F', 58, 135]} />
 
       {/* Constant warm night miniature lighting — zero arrival dimming */}
       <hemisphereLight args={['#EFE6D2', '#443228', 1.45]} />
@@ -536,6 +561,13 @@ function SceneRig({
               position={st.center}
               isActive={st.index === activeIndex}
               isMobile={isMobile}
+              housesLit={homeHousesLit}
+              gopuramGlowOn={homeGopuramGlow}
+              skyPresetIndex={homeSkyPreset}
+              hoveredTarget={homeHoveredTarget}
+              hoverLabelRef={homeHoverLabelRef}
+              onInteract={onHomeInteract}
+              onHoverChange={onHomeHoverChange}
             />
           );
         }
@@ -636,6 +668,13 @@ interface DioramaCanvasProps {
   baHoverLabelRef?: React.RefObject<HTMLDivElement | null>;
   baHoveredTarget?: BaInteractTarget | null;
   onBaHoverChange?: (target: BaInteractTarget | null) => void;
+  homeHousesLit?: boolean;
+  homeGopuramGlow?: boolean;
+  homeSkyPreset?: number;
+  homeHoveredTarget?: HomeInteractTarget | null;
+  homeHoverLabelRef?: React.RefObject<HTMLDivElement | null>;
+  onHomeInteract?: (target: HomeInteractTarget) => void;
+  onHomeHoverChange?: (target: HomeInteractTarget | null) => void;
   canvasInteractive?: boolean;
   postcardLaunched: boolean;
   inOrbitEnding: boolean;
@@ -669,6 +708,13 @@ export function DioramaCanvas({
   baHoverLabelRef,
   baHoveredTarget,
   onBaHoverChange,
+  homeHousesLit,
+  homeGopuramGlow,
+  homeSkyPreset,
+  homeHoveredTarget,
+  homeHoverLabelRef,
+  onHomeInteract,
+  onHomeHoverChange,
   canvasInteractive = false,
   postcardLaunched,
   inOrbitEnding,
@@ -696,7 +742,7 @@ export function DioramaCanvas({
       <Canvas
         dpr={isMobile ? [1, 1.25] : [1, 1.5]}
         frameloop={isHidden ? 'never' : 'always'}
-        camera={{ fov: isMobile ? 52 : 44, near: 0.25, far: 180, position: [0, 5.2, 16.5] }}
+        camera={{ fov: isMobile ? 52 : 44, near: 0.25, far: 136, position: [0, 5.2, 16.5] }}
         gl={{
           antialias: !isMobile,
           powerPreference: 'high-performance',
@@ -737,6 +783,13 @@ export function DioramaCanvas({
           baHoverLabelRef={baHoverLabelRef}
           baHoveredTarget={baHoveredTarget}
           onBaHoverChange={onBaHoverChange}
+          homeHousesLit={homeHousesLit}
+          homeGopuramGlow={homeGopuramGlow}
+          homeSkyPreset={homeSkyPreset}
+          homeHoveredTarget={homeHoveredTarget}
+          homeHoverLabelRef={homeHoverLabelRef}
+          onHomeInteract={onHomeInteract}
+          onHomeHoverChange={onHomeHoverChange}
           postcardLaunched={postcardLaunched}
           inOrbitEnding={inOrbitEnding}
           onActiveChapterChange={onActiveChapterChange}

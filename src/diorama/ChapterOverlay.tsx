@@ -9,6 +9,7 @@ import {
 import { SkillObservatoryOverlay } from './SkillObservatoryOverlay';
 import type { NarlInteractTarget } from './islands/NarlCc0Pad';
 import type { BaInteractTarget } from './islands/BaCc0Pad';
+import type { HomeInteractTarget } from './islands/HomeIsland';
 import {
   APPROVED_NARL_BULLETS,
   BA_BULLETS,
@@ -38,6 +39,13 @@ interface ChapterHudProps {
   onDismissBaFact: () => void;
   onBaInteract: (target: BaInteractTarget) => void;
   onBaHoverChange: (target: BaInteractTarget | null) => void;
+  homeHousesLit: boolean;
+  homeGopuramGlow: boolean;
+  homeSkyName: string;
+  homeFactCard: { title: string; body: string } | null;
+  onDismissHomeFact: () => void;
+  onHomeInteract: (target: HomeInteractTarget) => void;
+  onHomeHoverChange: (target: HomeInteractTarget | null) => void;
   onOpenMineGame: () => void;
   onOpenMineCaseStudy: () => void;
   onOpenRythuGame: () => void;
@@ -119,6 +127,13 @@ export function ChapterHud({
   onDismissBaFact,
   onBaInteract,
   onBaHoverChange,
+  homeHousesLit,
+  homeGopuramGlow,
+  homeSkyName,
+  homeFactCard,
+  onDismissHomeFact,
+  onHomeInteract,
+  onHomeHoverChange,
   onOpenMineGame,
   onOpenMineCaseStudy,
   onOpenRythuGame,
@@ -739,6 +754,56 @@ export function ChapterHud({
                 </button>
               )}
             </div>
+
+            {isHome && (
+              <div className="flex flex-col gap-1.5 pt-0.5 pointer-events-auto">
+                <div className="flex flex-wrap items-center gap-1.5" aria-label="Interactive Home objects">
+                  {(
+                    [
+                      { id: 'houses', label: homeHousesLit ? 'Houses · On' : 'Houses · Off' },
+                      { id: 'gopuram', label: homeGopuramGlow ? 'Gopuram · Glow' : 'Gopuram' },
+                      { id: 'sun', label: `Sky · ${homeSkyName}` },
+                    ] as Array<{ id: HomeInteractTarget; label: string }>
+                  ).map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      data-home-obj-btn={item.id}
+                      onFocus={() => onHomeHoverChange(item.id)}
+                      onBlur={() => onHomeHoverChange(null)}
+                      onMouseEnter={() => onHomeHoverChange(item.id)}
+                      onMouseLeave={() => onHomeHoverChange(null)}
+                      onClick={() => onHomeInteract(item.id)}
+                      className="border border-[#F7C843]/45 bg-[#1B1613]/92 hover:bg-[#F7C843] hover:text-[#15110F] text-[#EFE6D2] px-2.5 py-1 poster-body text-[12px] font-semibold cursor-pointer transition-colors"
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+                {homeFactCard && (
+                  <div
+                    data-home-fact-card
+                    role="status"
+                    className="border border-[#F7C843]/70 bg-[#1B1613]/96 px-3 py-2 flex items-start justify-between gap-2 shadow-xl"
+                  >
+                    <div>
+                      <p className="poster-eyebrow text-[10px] text-[#F7C843] m-0">{homeFactCard.title}</p>
+                      <p className="poster-body text-[12.5px] sm:text-[13px] leading-snug text-[#EFE6D2] m-0 mt-0.5">
+                        {homeFactCard.body}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      aria-label="Dismiss note"
+                      onClick={onDismissHomeFact}
+                      className="text-[#EFE6D2]/70 hover:text-[#F7C843] bg-transparent border-0 text-[16px] leading-none cursor-pointer px-1"
+                    >
+                      ×
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </>
         )}
 

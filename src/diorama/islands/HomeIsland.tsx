@@ -1,11 +1,12 @@
 import { memo, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { HomeCc0Props } from './HomeCc0Props';
 import {
   PALETTE,
   buildRoundIslandGeometry,
   getContactShadowTexture,
-  getInkEdgeMaterial,
   getInkOutlineMaterial,
   getPaintedGroundTexture,
   getPaintedHillTexture,
@@ -15,6 +16,23 @@ import {
   getToonRamp,
   mulberry32,
 } from '../dioramaArt';
+
+export type HomeInteractTarget = 'houses' | 'gopuram' | 'sun';
+
+export interface HomeSkyPreset {
+  name: string;
+  bg: string;
+  sun: string;
+  ray: string;
+  cloud: string;
+  glow: string;
+}
+
+export const HOME_SKY_PRESETS: HomeSkyPreset[] = [
+  { name: 'Warm night', bg: '#15110F', sun: PALETTE.sun, ray: PALETTE.saffron, cloud: '#3A312C', glow: '#FFCE6B' },
+  { name: 'Golden dusk', bg: '#2D1822', sun: '#FF9E44', ray: '#E0452F', cloud: '#5A3138', glow: '#FF7B54' },
+  { name: 'Starry indigo', bg: '#0F172A', sun: '#EFE6D2', ray: '#3E8C84', cloud: '#263449', glow: '#7DE2D1' },
+];
 
 interface HillSpec {
   x: number;
@@ -35,15 +53,31 @@ const SEVEN_HILLS: HillSpec[] = [
   { x: 5.3, z: -1.8, r: 1.75, h: 2.4, seed: 8.8 },
 ];
 
+const GOPURAM_TIERS = [
+  { y: 1.5, w: 2.32, d: 1.72, h: 0.56, color: '#F0CFA0' },
+  { y: 2.08, w: 2.04, d: 1.52, h: 0.52, color: PALETTE.terracotta },
+  { y: 2.6, w: 1.78, d: 1.32, h: 0.48, color: '#F0CFA0' },
+  { y: 3.08, w: 1.54, d: 1.16, h: 0.44, color: PALETTE.saffron },
+  { y: 3.52, w: 1.32, d: 1.0, h: 0.4, color: '#F0CFA0' },
+  { y: 3.92, w: 1.12, d: 0.86, h: 0.36, color: PALETTE.teal },
+  { y: 4.28, w: 0.94, d: 0.72, h: 0.32, color: '#F0CFA0' },
+];
+
+const HOVER_LABELS: Record<HomeInteractTarget, string> = {
+  houses: 'Houses · Toggle window lights',
+  gopuram: 'Gopuram · Soft golden glow',
+  sun: 'Sun · Change the sky',
+};
+
 /** Build a tall steep rocky peak with angular cliff faces (NOT a soft dome or plain cone). */
 function buildRockyPeakGeo(radius: number, height: number, seed: number): THREE.BufferGeometry {
   const pts: THREE.Vector2[] = [
     new THREE.Vector2(radius * 1.02, 0),
-    new THREE.Vector2(radius * 0.88, height * 0.22), // lower forested slope
-    new THREE.Vector2(radius * 0.72, height * 0.42), // cliff bench
-    new THREE.Vector2(radius * 0.56, height * 0.58), // steep cliff face
-    new THREE.Vector2(radius * 0.46, height * 0.78), // upper rock shoulder
-    new THREE.Vector2(radius * 0.28, height * 0.94), // craggy crest
+    new THREE.Vector2(radius * 0.88, height * 0.22),
+    new THREE.Vector2(radius * 0.72, height * 0.42),
+    new THREE.Vector2(radius * 0.56, height * 0.58),
+    new THREE.Vector2(radius * 0.46, height * 0.78),
+    new THREE.Vector2(radius * 0.28, height * 0.94),
     new THREE.Vector2(radius * 0.08, height),
   ];
   const geo = new THREE.LatheGeometry(pts, 10);
@@ -52,7 +86,6 @@ function buildRockyPeakGeo(radius: number, height: number, seed: number): THREE.
   for (let i = 0; i < pos.count; i++) {
     v.fromBufferAttribute(pos, i);
     const yn = v.y / Math.max(0.01, height);
-    // Angular craggy facet displacement stronger on upper cliff faces
     const ang = Math.atan2(v.z, v.x);
     const ridge = Math.sin(ang * 3 + seed) * 0.14 + Math.cos(ang * 5 - seed * 1.4) * 0.09;
     const cliffStep = yn > 0.35 ? 1 + ridge : 1 + ridge * 0.45;
@@ -70,7 +103,6 @@ function buildRockyPeakGeo(radius: number, height: number, seed: number): THREE.
   return faceted;
 }
 
-/** Sample lower-slope height for trees so trees sit ONLY on lower slopes below cliff faces. */
 function sampleHillLowerSlopeY(x: number, z: number): { y: number; frac: number } {
   let maxY = 0;
   let maxFrac = 1;
@@ -112,7 +144,6 @@ interface LampSpec {
   delay: number;
 }
 
-/** Build the curved town road spline wrapping in front of the gopuram steps. */
 function buildTownRoadCurve(): THREE.CatmullRomCurve3 {
   return new THREE.CatmullRomCurve3([
     new THREE.Vector3(-5.95, 0.08, 1.55),
@@ -153,7 +184,6 @@ function buildRoadRibbonGeometry(curve: THREE.CatmullRomCurve3, width: number, s
   return geo;
 }
 
-/** Build a sculpted gable roof prism via ExtrudeGeometry. */
 function buildGableRoofGeo(): THREE.BufferGeometry {
   const shape = new THREE.Shape();
   shape.moveTo(-0.56, 0);
@@ -166,7 +196,6 @@ function buildGableRoofGeo(): THREE.BufferGeometry {
   return geo;
 }
 
-/** Build a curved South-Indian barrel-vault crest (sala) for the gopuram top. */
 function buildGopuramCrestGeo(): THREE.BufferGeometry {
   const shape = new THREE.Shape();
   shape.moveTo(-0.48, 0);
@@ -180,7 +209,6 @@ function buildGopuramCrestGeo(): THREE.BufferGeometry {
   return geo;
 }
 
-/** Build a sculpted kalasha (gold finial) via LatheGeometry. */
 function buildKalashaGeo(): THREE.BufferGeometry {
   const pts = [
     new THREE.Vector2(0.01, 0),
@@ -194,7 +222,6 @@ function buildKalashaGeo(): THREE.BufferGeometry {
   return new THREE.LatheGeometry(pts, 10);
 }
 
-/** Build a rounded arched doorway cut frame via ExtrudeGeometry. */
 function buildDoorwayArchGeo(): THREE.BufferGeometry {
   const outer = new THREE.Shape();
   outer.moveTo(-0.42, 0);
@@ -216,7 +243,6 @@ function buildDoorwayArchGeo(): THREE.BufferGeometry {
   return geo;
 }
 
-/** Build a multi-lobe low-poly tree canopy (NOT a plain sphere/cone). */
 function buildTreeCanopyGeo(): THREE.BufferGeometry {
   const geo = new THREE.IcosahedronGeometry(0.18, 1);
   const pos = geo.attributes.position as THREE.BufferAttribute;
@@ -240,27 +266,50 @@ interface HomeIslandProps {
   position: [number, number, number];
   isActive: boolean;
   isMobile: boolean;
+  housesLit?: boolean;
+  gopuramGlowOn?: boolean;
+  skyPresetIndex?: number;
+  hoveredTarget?: HomeInteractTarget | null;
+  hoverLabelRef?: React.RefObject<HTMLDivElement | null>;
+  onInteract?: (target: HomeInteractTarget) => void;
+  onHoverChange?: (target: HomeInteractTarget | null) => void;
 }
 
 export const HomeIsland = memo(function HomeIsland({
   position,
   isActive,
   isMobile,
+  housesLit = true,
+  gopuramGlowOn = false,
+  skyPresetIndex = 0,
+  hoveredTarget = null,
+  hoverLabelRef,
+  onInteract,
+  onHoverChange,
 }: HomeIslandProps) {
+  const { camera, size } = useThree();
   const arrivalClockRef = useRef(0);
+  const windowWaveRef = useRef(1.8);
+  const lastHousesLitRef = useRef(housesLit);
+  const gopuramGlowMixRef = useRef(0);
   const sunGlowRef = useRef<THREE.Mesh>(null);
+  const gopuramAuraRef = useRef<THREE.Mesh>(null);
+  const gopuramGroundGlowRef = useRef<THREE.Mesh>(null);
   const sunRaysGroupRef = useRef<THREE.Group>(null);
-  const cloudsRef = useRef<THREE.Group>(null);
-  const birdsRef = useRef<THREE.Group>(null);
   const autoRef = useRef<THREE.Group>(null);
   const autoProgressRef = useRef(0.15);
 
   const windowsInstRef = useRef<THREE.InstancedMesh>(null);
   const lampsInstRef = useRef<THREE.InstancedMesh>(null);
   const lampPolesInstRef = useRef<THREE.InstancedMesh>(null);
-  const lampArmsInstRef = useRef<THREE.InstancedMesh>(null);
   const lampPoolsInstRef = useRef<THREE.InstancedMesh>(null);
+  const gopuramTiersInstRef = useRef<THREE.InstancedMesh>(null);
+  const gopuramStepsInstRef = useRef<THREE.InstancedMesh>(null);
   const gopuramTrimInstRef = useRef<THREE.InstancedMesh>(null);
+  const kalashaInstRef = useRef<THREE.InstancedMesh>(null);
+  const kalashaInkInstRef = useRef<THREE.InstancedMesh>(null);
+  const cloudInstRef = useRef<THREE.InstancedMesh>(null);
+  const birdInstRef = useRef<THREE.InstancedMesh>(null);
   const treeTrunksRef = useRef<THREE.InstancedMesh>(null);
   const treeCanopiesRef = useRef<THREE.InstancedMesh>(null);
   const wallInstRef = useRef<THREE.InstancedMesh>(null);
@@ -272,6 +321,13 @@ export const HomeIsland = memo(function HomeIsland({
   const palmTrunksRef = useRef<THREE.InstancedMesh>(null);
   const palmFrondsRef = useRef<THREE.InstancedMesh>(null);
 
+  const dummyTmp = useMemo(() => new THREE.Object3D(), []);
+  const projTmp = useMemo(() => new THREE.Vector3(), []);
+  const targetSunCol = useMemo(() => new THREE.Color(), []);
+  const targetRayCol = useMemo(() => new THREE.Color(), []);
+  const targetCloudCol = useMemo(() => new THREE.Color(), []);
+  const targetGlowCol = useMemo(() => new THREE.Color(), []);
+
   const ramp = useMemo(() => getToonRamp(), []);
   const shadowTex = useMemo(() => getContactShadowTexture(), []);
   const glowTex = useMemo(() => getSoftGlowTexture(), []);
@@ -280,30 +336,43 @@ export const HomeIsland = memo(function HomeIsland({
   const groundTex = useMemo(() => getPaintedGroundTexture(), []);
   const plasterTex = useMemo(() => getPaintedPlasterTexture(), []);
   const inkMat = useMemo(() => getInkOutlineMaterial(), []);
-  const edgeMat = useMemo(() => getInkEdgeMaterial(), []);
 
   // Round layered island base
   const islandGeo = useMemo(() => buildRoundIslandGeometry(7.25, 2.35, 1.7, isMobile ? 28 : 42), [isMobile]);
 
-  // Seven tall rocky peaks with angular cliff faces
-  const hillGeos = useMemo(
-    () => SEVEN_HILLS.map((h) => buildRockyPeakGeo(h.r, h.h, h.seed)),
-    [],
-  );
+  // Seven hills MERGED into 1 mesh + 1 ink mesh (-12 draw calls!)
+  const mergedHillsGeo = useMemo(() => {
+    const parts = SEVEN_HILLS.map((h) => {
+      const g = buildRockyPeakGeo(h.r, h.h, h.seed);
+      g.translate(h.x, -0.02, h.z);
+      return g;
+    });
+    const merged = mergeGeometries(parts, false);
+    parts.forEach((g) => g.dispose());
+    return merged!;
+  }, []);
 
-  // Curved town road
+  const mergedHillsInkGeo = useMemo(() => {
+    const parts = SEVEN_HILLS.map((h) => {
+      const g = buildRockyPeakGeo(h.r * 1.032, h.h * 1.028, h.seed);
+      g.translate(h.x, -0.02, h.z);
+      return g;
+    });
+    const merged = mergeGeometries(parts, false);
+    parts.forEach((g) => g.dispose());
+    return merged!;
+  }, []);
+
   const roadCurve = useMemo(() => buildTownRoadCurve(), []);
   const roadGeo = useMemo(() => buildRoadRibbonGeometry(roadCurve, 0.92, isMobile ? 30 : 48), [roadCurve, isMobile]);
   const roadStripeGeo = useMemo(() => buildRoadRibbonGeometry(roadCurve, 0.06, isMobile ? 30 : 48), [roadCurve, isMobile]);
 
-  // Architectural & organic geometries
   const gopuramCrestGeo = useMemo(() => buildGopuramCrestGeo(), []);
   const kalashaGeo = useMemo(() => buildKalashaGeo(), []);
   const archGeo = useMemo(() => buildDoorwayArchGeo(), []);
   const gableGeo = useMemo(() => buildGableRoofGeo(), []);
   const hipGeo = useMemo(() => new THREE.CylinderGeometry(0.28, 0.72, 0.36, 4), []);
   const boxGeo = useMemo(() => new THREE.BoxGeometry(1, 1, 1), []);
-  const boxEdges = useMemo(() => new THREE.EdgesGeometry(boxGeo), [boxGeo]);
   const cylGeo = useMemo(() => new THREE.CylinderGeometry(0.5, 0.5, 1, 10), []);
   const sunGeo = useMemo(() => new THREE.CircleGeometry(3.45, 72), []);
   const rayGeo = useMemo(() => {
@@ -350,7 +419,6 @@ export const HomeIsland = memo(function HomeIsland({
     const roofColors = [PALETTE.terracotta, '#8F3E28', '#524942', '#3E8C84', '#C47733'];
     const roofs: Array<'gable' | 'flat' | 'hip'> = ['gable', 'flat', 'hip'];
 
-    // Candidate rings around town plaza, avoiding the gopuram steps & curved road
     let attempts = 0;
     while (list.length < targetCount && attempts < 900) {
       attempts++;
@@ -360,12 +428,10 @@ export const HomeIsland = memo(function HomeIsland({
       const x = Math.cos(angle) * radius * (rand() > 0.5 ? 1 : -1) * 1.05;
       const z = Math.abs(Math.sin(angle)) * radius * 0.88 + 0.15;
 
-      // Stay inside round island & outside road centerline & gopuram core
       if (Math.hypot(x, z) > 6.35) continue;
       if (Math.abs(x) < 1.55 && z < 2.25) continue;
       if (z < 0.1) continue;
 
-      // Keep clear of the road ribbon
       let tooCloseToRoad = false;
       for (let t = 0; t <= 1; t += 0.05) {
         const rp = roadCurve.getPointAt(t);
@@ -376,7 +442,6 @@ export const HomeIsland = memo(function HomeIsland({
       }
       if (tooCloseToRoad) continue;
 
-      // Avoid overlap with existing houses
       let overlaps = false;
       for (const other of list) {
         if (Math.hypot(x - other.x, z - other.z) < 0.96) {
@@ -397,13 +462,12 @@ export const HomeIsland = memo(function HomeIsland({
         wallColor: wallColors[Math.floor(rand() * wallColors.length)],
         roofColor: roofColors[Math.floor(rand() * roofColors.length)],
         hasTank: rand() > 0.42,
-        delay: (list.length / targetCount) * 1.15,
+        delay: (list.length / targetCount) * 1.05,
       });
     }
     return list;
   }, [isMobile, roadCurve]);
 
-  // Street lamps hugging the curved road
   const lamps = useMemo<LampSpec[]>(() => {
     const count = isMobile ? 6 : 10;
     return Array.from({ length: count }, (_, i) => {
@@ -422,7 +486,6 @@ export const HomeIsland = memo(function HomeIsland({
     });
   }, [isMobile, roadCurve]);
 
-  // 240 instanced trees ONLY on lower slopes (below steep upper cliff faces!)
   const hillTrees = useMemo(() => {
     const rand = mulberry32(9907);
     const target = isMobile ? 96 : 240;
@@ -433,14 +496,12 @@ export const HomeIsland = memo(function HomeIsland({
       tries++;
       const h = SEVEN_HILLS[Math.floor(rand() * SEVEN_HILLS.length)];
       const a = rand() * Math.PI * 2;
-      // Only spawn along the outer lower skirt radius (0.58..0.98)
       const r = (0.58 + Math.sqrt(rand()) * 0.4) * h.r;
       const x = h.x + Math.cos(a) * r;
       const z = h.z + Math.sin(a) * r;
       if (Math.hypot(x, z) > 6.85) continue;
       if (z > -0.7) continue;
       const { y, frac } = sampleHillLowerSlopeY(x, z);
-      // Strictly keep trees off upper rocky cliff faces!
       if (y < 0.08 || frac > 0.36) continue;
       items.push({
         x,
@@ -454,7 +515,6 @@ export const HomeIsland = memo(function HomeIsland({
     return items;
   }, [isMobile]);
 
-  // Coconut palms around the front town
   const palms = useMemo(() => {
     const pts: Array<[number, number, number]> = [
       [-4.6, 0.05, 3.6],
@@ -469,17 +529,19 @@ export const HomeIsland = memo(function HomeIsland({
     return isMobile ? pts.slice(0, 5) : pts;
   }, [isMobile]);
 
-  // Precomputed window instances (2–3 lit windows per house front/side)
+  // Windows on BOTH front & back walls so EVERY house glows vividly toward the camera!
   const windowSpecs = useMemo(() => {
     const arr: Array<{ matrix: THREE.Matrix4; delay: number }> = [];
     const dummy = new THREE.Object3D();
     for (const h of houses) {
       const localWins: Array<[number, number, number, number]> = [
-        [-h.w * 0.22, h.h * 0.56, h.d * 0.51, 0],
-        [h.w * 0.22, h.h * 0.56, h.d * 0.51, 0],
+        [-h.w * 0.22, h.h * 0.56, h.d * 0.515, 0],
+        [h.w * 0.22, h.h * 0.56, h.d * 0.515, 0],
+        [-h.w * 0.22, h.h * 0.56, -h.d * 0.515, 0],
+        [h.w * 0.22, h.h * 0.56, -h.d * 0.515, 0],
       ];
       if (h.w > 0.68) {
-        localWins.push([h.w * 0.51, h.h * 0.55, 0, Math.PI / 2]);
+        localWins.push([h.w * 0.515, h.h * 0.55, 0, Math.PI / 2]);
       }
       localWins.forEach(([lx, ly, lz, ry], idx) => {
         const cos = Math.cos(h.rotY);
@@ -488,24 +550,32 @@ export const HomeIsland = memo(function HomeIsland({
         const wz = h.z - lx * sin + lz * cos;
         dummy.position.set(wx, ly, wz);
         dummy.rotation.set(0, h.rotY + ry, 0);
-        dummy.scale.set(0.11, 0.12, 0.02);
+        dummy.scale.set(0.13, 0.14, 0.025);
         dummy.updateMatrix();
-        arr.push({ matrix: dummy.matrix.clone(), delay: h.delay + idx * 0.09 });
+        arr.push({ matrix: dummy.matrix.clone(), delay: h.delay + (idx % 3) * 0.07 });
       });
     }
     return arr;
   }, [houses]);
 
-  // Shared materials
+  const cloudsData = useMemo(
+    () => [
+      { x: -5.2, y: 5.2, z: -5.6, s: 1.0, speed: 0.22 },
+      { x: 3.6, y: 5.75, z: -5.8, s: 0.86, speed: 0.29 },
+      { x: -0.8, y: 6.2, z: -6.1, s: 0.72, speed: 0.36 },
+    ],
+    [],
+  );
+
+  // Stable materials — zero churn on hover/toggle!
   const mats = useMemo(() => {
     return {
       islandSide: new THREE.MeshToonMaterial({ map: strataTex, color: '#D7C6B2', gradientMap: ramp }),
       islandTop: new THREE.MeshToonMaterial({ map: groundTex, color: '#BDA68E', gradientMap: ramp }),
       hill: new THREE.MeshToonMaterial({ map: hillTex, color: '#D4B698', gradientMap: ramp }),
       plaster: new THREE.MeshToonMaterial({ map: plasterTex, color: PALETTE.plasterCream, gradientMap: ramp }),
-      gopuramWarm: new THREE.MeshToonMaterial({ map: plasterTex, color: '#F0CFA0', gradientMap: ramp }),
+      gopuramTier: new THREE.MeshToonMaterial({ map: plasterTex, color: '#FFFFFF', gradientMap: ramp }),
       gopuramSaffron: new THREE.MeshToonMaterial({ map: plasterTex, color: PALETTE.saffron, gradientMap: ramp }),
-      gopuramTeal: new THREE.MeshToonMaterial({ map: plasterTex, color: PALETTE.teal, gradientMap: ramp }),
       gopuramRed: new THREE.MeshToonMaterial({ map: plasterTex, color: PALETTE.terracotta, gradientMap: ramp }),
       gold: new THREE.MeshToonMaterial({ color: PALETTE.gold, emissive: PALETTE.saffron, emissiveIntensity: 0.35, gradientMap: ramp }),
       doorGlow: new THREE.MeshBasicMaterial({ color: '#FFE082' }),
@@ -513,8 +583,10 @@ export const HomeIsland = memo(function HomeIsland({
       road: new THREE.MeshToonMaterial({ color: PALETTE.road, gradientMap: ramp }),
       roadLine: new THREE.MeshBasicMaterial({ color: PALETTE.cream, transparent: true, opacity: 0.55 }),
       sun: new THREE.MeshBasicMaterial({ color: PALETTE.sun }),
-      sunRay: new THREE.MeshBasicMaterial({ color: PALETTE.saffron, transparent: true, opacity: 0.72, side: THREE.DoubleSide }),
-      sunGlow: new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }),
+      sunRay: new THREE.MeshBasicMaterial({ color: PALETTE.saffron, transparent: true, opacity: 0.76, side: THREE.DoubleSide }),
+      sunGlow: new THREE.MeshBasicMaterial({ map: glowTex, color: '#FFCE6B', transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }),
+      gopuramAura: new THREE.MeshBasicMaterial({ map: glowTex, color: '#FFD447', transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false }),
+      gopuramFloorGlow: new THREE.MeshBasicMaterial({ map: glowTex, color: '#FFCE6B', transparent: true, opacity: 0.62, blending: THREE.AdditiveBlending, depthWrite: false }),
       trunk: new THREE.MeshToonMaterial({ color: '#4B3629', gradientMap: ramp }),
       canopy: new THREE.MeshToonMaterial({ color: '#FFFFFF', gradientMap: ramp }),
       palmLeaf: new THREE.MeshToonMaterial({ color: '#3E8C84', gradientMap: ramp, side: THREE.DoubleSide }),
@@ -533,11 +605,29 @@ export const HomeIsland = memo(function HomeIsland({
     };
   }, [glowTex, groundTex, hillTex, plasterTex, ramp, strataTex]);
 
+  // Update pointer cursor cleanly on hover
+  useEffect(() => {
+    document.body.style.cursor = hoveredTarget ? 'pointer' : '';
+    return () => {
+      document.body.style.cursor = '';
+    };
+  }, [hoveredTarget]);
+
+  // Trigger dramatic window wave whenever user toggles housesLit
+  useEffect(() => {
+    if (housesLit !== lastHousesLitRef.current) {
+      lastHousesLitRef.current = housesLit;
+      windowWaveRef.current = 0;
+    }
+  }, [housesLit]);
+
+  // Clean disposal on unmount ONLY
   useEffect(() => {
     return () => {
       islandGeo.sideGeo.dispose();
       islandGeo.topGeo.dispose();
-      hillGeos.forEach((g) => g.dispose());
+      mergedHillsGeo.dispose();
+      mergedHillsInkGeo.dispose();
       roadGeo.dispose();
       roadStripeGeo.dispose();
       gopuramCrestGeo.dispose();
@@ -546,7 +636,6 @@ export const HomeIsland = memo(function HomeIsland({
       gableGeo.dispose();
       hipGeo.dispose();
       boxGeo.dispose();
-      boxEdges.dispose();
       cylGeo.dispose();
       sunGeo.dispose();
       rayGeo.dispose();
@@ -560,9 +649,9 @@ export const HomeIsland = memo(function HomeIsland({
       Object.values(mats).forEach((m) => m.dispose());
     };
   }, [
-    archGeo, boxEdges, boxGeo, canopyGeo, cloudPuffGeo, cylGeo, gableGeo, gopuramCrestGeo,
-    hillGeos, hipGeo, islandGeo, kalashaGeo, lampBulbGeo, mats, palmFrondGeo, palmTrunkGeo, rayGeo,
-    roadGeo, roadStripeGeo, sunGeo, trunkGeo, unitPlaneGeo,
+    archGeo, boxGeo, canopyGeo, cloudPuffGeo, cylGeo, gableGeo, gopuramCrestGeo,
+    hipGeo, islandGeo, kalashaGeo, lampBulbGeo, mats, mergedHillsGeo, mergedHillsInkGeo,
+    palmFrondGeo, palmTrunkGeo, rayGeo, roadGeo, roadStripeGeo, sunGeo, trunkGeo, unitPlaneGeo,
   ]);
 
   // Populate static instanced meshes once
@@ -570,21 +659,18 @@ export const HomeIsland = memo(function HomeIsland({
     const dummy = new THREE.Object3D();
     const color = new THREE.Color();
 
-    // 24 sun rays
     if (sunRaysInstRef.current) {
       for (let i = 0; i < 24; i++) {
         const a = (i / 24) * Math.PI * 2;
         dummy.position.set(Math.cos(a) * 3.62, Math.sin(a) * 3.62, -0.05);
         dummy.rotation.set(0, 0, a - Math.PI / 2);
-        const lenScale = i % 2 === 0 ? 1.15 : 0.72;
-        dummy.scale.set(1.0, lenScale, 1.0);
+        dummy.scale.set(1.0, i % 2 === 0 ? 1.15 : 0.72, 1.0);
         dummy.updateMatrix();
         sunRaysInstRef.current.setMatrixAt(i, dummy.matrix);
       }
       sunRaysInstRef.current.instanceMatrix.needsUpdate = true;
     }
 
-    // 200+ hill trees
     if (treeTrunksRef.current && treeCanopiesRef.current) {
       hillTrees.forEach((t, i) => {
         dummy.position.set(t.x, t.y + 0.09 * t.s, t.z);
@@ -606,18 +692,17 @@ export const HomeIsland = memo(function HomeIsland({
       if (treeCanopiesRef.current.instanceColor) treeCanopiesRef.current.instanceColor.needsUpdate = true;
     }
 
-    // Coconut palms (trunks + 6 arched fronds per palm)
     if (palmTrunksRef.current && palmFrondsRef.current) {
       let fi = 0;
       palms.forEach(([px, py, pz], i) => {
         const yaw = i * 1.7 + 0.4;
         dummy.position.set(px, py, pz);
         dummy.rotation.set(0, yaw, 0);
-        dummy.scale.setScalar(0.82 + (i % 3) * 0.14);
+        const s = 0.82 + (i % 3) * 0.14;
+        dummy.scale.setScalar(s);
         dummy.updateMatrix();
         palmTrunksRef.current!.setMatrixAt(i, dummy.matrix);
 
-        const s = 0.82 + (i % 3) * 0.14;
         const crownX = px + Math.cos(yaw) * 0.32 * s + Math.sin(yaw) * 0.1 * s;
         const crownZ = pz - Math.sin(yaw) * 0.32 * s + Math.cos(yaw) * 0.1 * s;
         const crownY = py + 1.26 * s;
@@ -634,7 +719,6 @@ export const HomeIsland = memo(function HomeIsland({
       palmFrondsRef.current.instanceMatrix.needsUpdate = true;
     }
 
-    // House walls, roofs, and rooftop water tanks
     const gableList: HouseSpec[] = [];
     const hipList: HouseSpec[] = [];
     const flatList: HouseSpec[] = [];
@@ -649,7 +733,6 @@ export const HomeIsland = memo(function HomeIsland({
         wallInstRef.current!.setMatrixAt(i, dummy.matrix);
         color.set(h.wallColor);
         wallInstRef.current!.setColorAt(i, color);
-
         if (h.roof === 'gable') gableList.push(h);
         else if (h.roof === 'hip') hipList.push(h);
         else flatList.push(h);
@@ -712,7 +795,6 @@ export const HomeIsland = memo(function HomeIsland({
       tankInstRef.current.instanceMatrix.needsUpdate = true;
     }
 
-    // Lit window matrices (initial dim state before arrival animation)
     if (windowsInstRef.current) {
       const dimCol = new THREE.Color('#2E2620');
       windowSpecs.forEach((w, i) => {
@@ -723,21 +805,20 @@ export const HomeIsland = memo(function HomeIsland({
       if (windowsInstRef.current.instanceColor) windowsInstRef.current.instanceColor.needsUpdate = true;
     }
 
-    // Street lamp poles, arms, bulbs & soft ground pools (instanced — drops 20 draw calls!)
-    if (lampPolesInstRef.current && lampArmsInstRef.current && lampsInstRef.current && lampPoolsInstRef.current) {
+    if (lampPolesInstRef.current && lampsInstRef.current && lampPoolsInstRef.current) {
       const dimCol = new THREE.Color('#2B231E');
       lamps.forEach((l, i) => {
         dummy.position.set(l.x, 0.4, l.z);
         dummy.rotation.set(0, l.rotY, 0);
         dummy.scale.set(0.045, 0.72, 0.045);
         dummy.updateMatrix();
-        lampPolesInstRef.current!.setMatrixAt(i, dummy.matrix);
+        lampPolesInstRef.current!.setMatrixAt(i * 2, dummy.matrix);
 
         dummy.position.set(l.x + Math.sin(l.rotY) * 0.08, 0.76, l.z + Math.cos(l.rotY) * 0.08);
         dummy.rotation.set(0, l.rotY, Math.PI / 2);
         dummy.scale.set(0.03, 0.18, 0.03);
         dummy.updateMatrix();
-        lampArmsInstRef.current!.setMatrixAt(i, dummy.matrix);
+        lampPolesInstRef.current!.setMatrixAt(i * 2 + 1, dummy.matrix);
 
         dummy.position.set(l.x, 0.72, l.z);
         dummy.rotation.set(0, 0, 0);
@@ -754,27 +835,75 @@ export const HomeIsland = memo(function HomeIsland({
         lampPoolsInstRef.current!.setColorAt(i, new THREE.Color('#000000'));
       });
       lampPolesInstRef.current.instanceMatrix.needsUpdate = true;
-      lampArmsInstRef.current.instanceMatrix.needsUpdate = true;
       lampsInstRef.current.instanceMatrix.needsUpdate = true;
       lampPoolsInstRef.current.instanceMatrix.needsUpdate = true;
     }
 
-    // Gopuram decorative cornice & niche accents (instanced — drops ~28 draw calls!)
+    // Instanced gopuram 7 tier bodies + ground-floor base (index 7) (-7 draw calls)
+    if (gopuramTiersInstRef.current) {
+      GOPURAM_TIERS.forEach((tier, i) => {
+        dummy.position.set(0, tier.y, 0.25);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(tier.w, tier.h, tier.d);
+        dummy.updateMatrix();
+        gopuramTiersInstRef.current!.setMatrixAt(i, dummy.matrix);
+        color.set(tier.color);
+        gopuramTiersInstRef.current!.setColorAt(i, color);
+      });
+      dummy.position.set(0, 0.9, 0.25);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(2.6, 1.18, 1.92);
+      dummy.updateMatrix();
+      gopuramTiersInstRef.current!.setMatrixAt(7, dummy.matrix);
+      color.set(PALETTE.plasterCream);
+      gopuramTiersInstRef.current!.setColorAt(7, color);
+
+      gopuramTiersInstRef.current.instanceMatrix.needsUpdate = true;
+      if (gopuramTiersInstRef.current.instanceColor) gopuramTiersInstRef.current.instanceColor.needsUpdate = true;
+    }
+
+    // Instanced gopuram 4 stone steps + stepped plinth (index 4) (-4 draw calls)
+    if (gopuramStepsInstRef.current) {
+      for (let s = 0; s < 4; s++) {
+        dummy.position.set(0, 0.04 + (3 - s) * 0.055, 0.25 + 1.32 + s * 0.22);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(1.4, 0.07, 0.28);
+        dummy.updateMatrix();
+        gopuramStepsInstRef.current.setMatrixAt(s, dummy.matrix);
+      }
+      dummy.position.set(0, 0.18, 0.25);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(3.25, 0.28, 2.45);
+      dummy.updateMatrix();
+      gopuramStepsInstRef.current.setMatrixAt(4, dummy.matrix);
+      gopuramStepsInstRef.current.instanceMatrix.needsUpdate = true;
+    }
+
+    // Instanced 5 gold kalashas + ink outlines (-8 draw calls)
+    if (kalashaInstRef.current && kalashaInkInstRef.current) {
+      [-0.36, -0.18, 0, 0.18, 0.36].forEach((kx, i) => {
+        const s = i === 2 ? 1.28 : 1.0;
+        dummy.position.set(kx, 5.0, 0.25);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.setScalar(s);
+        dummy.updateMatrix();
+        kalashaInstRef.current!.setMatrixAt(i, dummy.matrix);
+
+        dummy.scale.set(s * 1.22, s * 1.08, s * 1.22);
+        dummy.updateMatrix();
+        kalashaInkInstRef.current!.setMatrixAt(i, dummy.matrix);
+      });
+      kalashaInstRef.current.instanceMatrix.needsUpdate = true;
+      kalashaInkInstRef.current.instanceMatrix.needsUpdate = true;
+    }
+
+    // Gopuram decorative cornice & niche accents
     if (gopuramTrimInstRef.current) {
-      const tiers = [
-        { y: 1.5, w: 2.32, d: 1.72, h: 0.56 },
-        { y: 2.08, w: 2.04, d: 1.52, h: 0.52 },
-        { y: 2.6, w: 1.78, d: 1.32, h: 0.48 },
-        { y: 3.08, w: 1.54, d: 1.16, h: 0.44 },
-        { y: 3.52, w: 1.32, d: 1.0, h: 0.4 },
-        { y: 3.92, w: 1.12, d: 0.86, h: 0.36 },
-        { y: 4.28, w: 0.94, d: 0.72, h: 0.32 },
-      ];
       let gi = 0;
       const saffron = new THREE.Color(PALETTE.saffron);
       const gold = new THREE.Color(PALETTE.gold);
       const red = new THREE.Color(PALETTE.terracotta);
-      for (const tier of tiers) {
+      for (const tier of GOPURAM_TIERS) {
         dummy.position.set(0, tier.y - tier.h * 0.42, 0.25);
         dummy.rotation.set(0, 0, 0);
         dummy.scale.set(tier.w + 0.18, 0.1, tier.d + 0.16);
@@ -803,6 +932,21 @@ export const HomeIsland = memo(function HomeIsland({
       gopuramTrimInstRef.current.instanceMatrix.needsUpdate = true;
       if (gopuramTrimInstRef.current.instanceColor) gopuramTrimInstRef.current.instanceColor.needsUpdate = true;
     }
+
+    // Add the 2 ground-floor red pilasters into the trim instanced mesh? (indices 28 & 29)
+    if (gopuramTrimInstRef.current) {
+      const red = new THREE.Color(PALETTE.terracotta);
+      [-0.96, 0.96].forEach((px, idx) => {
+        dummy.position.set(px, 0.86, 1.23);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(0.2, 1.08, 0.12);
+        dummy.updateMatrix();
+        gopuramTrimInstRef.current!.setMatrixAt(28 + idx, dummy.matrix);
+        gopuramTrimInstRef.current!.setColorAt(28 + idx, red);
+      });
+      gopuramTrimInstRef.current.instanceMatrix.needsUpdate = true;
+      if (gopuramTrimInstRef.current.instanceColor) gopuramTrimInstRef.current.instanceColor.needsUpdate = true;
+    }
   }, [hillTrees, houses, lamps, palms, windowSpecs]);
 
   const gableCount = useMemo(() => houses.filter((h) => h.roof === 'gable').length, [houses]);
@@ -812,7 +956,7 @@ export const HomeIsland = memo(function HomeIsland({
 
   const tempColor = useMemo(() => new THREE.Color(), []);
   const dimWinColor = useMemo(() => new THREE.Color('#2E2620'), []);
-  const litWinColor = useMemo(() => new THREE.Color('#FFD970'), []);
+  const litWinColor = useMemo(() => new THREE.Color('#FFE07D'), []);
   const litLampColor = useMemo(() => new THREE.Color('#FFF0B8'), []);
   const offPoolColor = useMemo(() => new THREE.Color('#000000'), []);
   const onPoolColor = useMemo(() => new THREE.Color('#F7C843'), []);
@@ -821,7 +965,7 @@ export const HomeIsland = memo(function HomeIsland({
     const dt = Math.min(rawDelta, 0.05);
     const t = state.clock.elapsedTime;
 
-    // 1. Arrival light-up sequence: windows & lamps light one by one over 1.5s
+    // 1. Arrival light-up sequence + interactive house window toggle wave
     if (isActive) {
       arrivalClockRef.current = Math.min(1.65, arrivalClockRef.current + dt);
     } else {
@@ -829,15 +973,21 @@ export const HomeIsland = memo(function HomeIsland({
     }
     const clock = arrivalClockRef.current;
 
-    if (windowsInstRef.current && clock < 1.66) {
-      let dirty = false;
+    if (windowWaveRef.current < 1.65) {
+      windowWaveRef.current = Math.min(1.65, windowWaveRef.current + dt * 1.35);
+    }
+
+    if (windowsInstRef.current && (clock < 1.66 || windowWaveRef.current < 1.66)) {
+      const hoverBoost = hoveredTarget === 'houses' ? 0.28 : 0;
       for (let i = 0; i < windowSpecs.length; i++) {
-        const p = Math.max(0, Math.min(1, (clock - windowSpecs[i].delay) / 0.22));
-        tempColor.lerpColors(dimWinColor, litWinColor, p);
+        const arrivalP = Math.max(0, Math.min(1, (clock - windowSpecs[i].delay) / 0.22));
+        const waveP = Math.max(0, Math.min(1, (windowWaveRef.current - windowSpecs[i].delay * 0.72) / 0.22));
+        const targetLit = housesLit ? waveP : 1 - waveP;
+        const level = Math.min(1, arrivalP * targetLit + hoverBoost);
+        tempColor.lerpColors(dimWinColor, litWinColor, level);
         windowsInstRef.current.setColorAt(i, tempColor);
-        dirty = true;
       }
-      if (dirty && windowsInstRef.current.instanceColor) {
+      if (windowsInstRef.current.instanceColor) {
         windowsInstRef.current.instanceColor.needsUpdate = true;
       }
     }
@@ -854,40 +1004,99 @@ export const HomeIsland = memo(function HomeIsland({
       if (lampPoolsInstRef.current.instanceColor) lampPoolsInstRef.current.instanceColor.needsUpdate = true;
     }
 
-    // 2. Slow sun rays turn & soft breathing glow
+    // Gentle hover highlight on houses & gopuram
+    const houseHover = hoveredTarget === 'houses' ? 0.26 : 0;
+    mats.wallInst.emissive.set(hoveredTarget === 'houses' ? '#F7C843' : '#000000');
+    mats.wallInst.emissiveIntensity = THREE.MathUtils.damp(mats.wallInst.emissiveIntensity, houseHover, 9, dt);
+
+    // 2. Interactive soft golden gopuram glow
+    const desiredGlow = gopuramGlowOn ? 1 : hoveredTarget === 'gopuram' ? 0.55 : 0;
+    gopuramGlowMixRef.current = THREE.MathUtils.damp(gopuramGlowMixRef.current, desiredGlow, 5, dt);
+    const gm = gopuramGlowMixRef.current;
+    const pulse = 1 + Math.sin(t * 2.2) * 0.08;
+    mats.gopuramAura.opacity = gm * 0.78 * pulse;
+    mats.gopuramFloorGlow.opacity = 0.62 + gm * 0.36;
+    mats.gopuramTier.emissive.set('#F7C843');
+    mats.gopuramTier.emissiveIntensity = gm * 0.42;
+    mats.plaster.emissive.set('#F7C843');
+    mats.plaster.emissiveIntensity = gm * 0.36;
+    mats.gold.emissiveIntensity = 0.35 + gm * 0.85;
+    if (gopuramAuraRef.current) {
+      gopuramAuraRef.current.visible = gm > 0.015;
+      gopuramAuraRef.current.scale.set(9.2 * pulse, 9.2 * pulse, 1);
+    }
+
+    // 3. Interactive Sun / Sky preset color smooth transition
+    const preset = HOME_SKY_PRESETS[skyPresetIndex % HOME_SKY_PRESETS.length];
+    targetSunCol.set(preset.sun);
+    targetRayCol.set(preset.ray);
+    targetCloudCol.set(preset.cloud);
+    targetGlowCol.set(preset.glow);
+    mats.sun.color.lerp(targetSunCol, Math.min(1, dt * 5));
+    mats.sunRay.color.lerp(targetRayCol, Math.min(1, dt * 5));
+    mats.cloud.color.lerp(targetCloudCol, Math.min(1, dt * 5));
+    mats.sunGlow.color.lerp(targetGlowCol, Math.min(1, dt * 5));
+
     if (sunRaysGroupRef.current) {
       sunRaysGroupRef.current.rotation.z = t * 0.045;
     }
     if (sunGlowRef.current) {
-      const s = 1 + Math.sin(t * 0.9) * 0.055;
+      const sunBoost = hoveredTarget === 'sun' ? 1.12 : 1.0;
+      const s = (1 + Math.sin(t * 0.9) * 0.055) * sunBoost;
       sunGlowRef.current.scale.set(11.4 * s, 11.4 * s, 1);
     }
 
-    // 3. Drifting clouds
-    if (cloudsRef.current) {
-      cloudsRef.current.children.forEach((c, i) => {
-        const speed = 0.22 + i * 0.07;
-        c.position.x = ((c.position.x + speed * dt + 8.5) % 17) - 8.5;
-      });
+    // 4. Instanced drifting clouds (1 draw call!)
+    if (cloudInstRef.current) {
+      let ci = 0;
+      for (const c of cloudsData) {
+        const cx = ((c.x + t * c.speed + 8.5) % 17) - 8.5;
+        dummyTmp.position.set(cx, c.y, c.z);
+        dummyTmp.rotation.set(0, 0, 0);
+        dummyTmp.scale.setScalar(c.s);
+        dummyTmp.updateMatrix();
+        cloudInstRef.current.setMatrixAt(ci++, dummyTmp.matrix);
+
+        dummyTmp.position.set(cx + 0.62 * c.s, c.y - 0.1 * c.s, c.z + 0.06 * c.s);
+        dummyTmp.scale.set(0.72 * c.s, 0.78 * c.s, 0.9 * c.s);
+        dummyTmp.updateMatrix();
+        cloudInstRef.current.setMatrixAt(ci++, dummyTmp.matrix);
+
+        dummyTmp.position.set(cx - 0.58 * c.s, c.y - 0.08 * c.s, c.z + 0.04 * c.s);
+        dummyTmp.scale.set(0.65 * c.s, 0.72 * c.s, 0.9 * c.s);
+        dummyTmp.updateMatrix();
+        cloudInstRef.current.setMatrixAt(ci++, dummyTmp.matrix);
+      }
+      cloudInstRef.current.instanceMatrix.needsUpdate = true;
     }
 
-    // 4. Flapping birds circling lazily around the sun & gopuram
-    if (birdsRef.current) {
-      birdsRef.current.children.forEach((b, i) => {
+    // 5. Instanced flapping birds (1 draw call!)
+    if (birdInstRef.current) {
+      let bi = 0;
+      for (let i = 0; i < 5; i++) {
         const ang = t * (0.28 + i * 0.03) + i * 1.4;
-        b.position.set(
-          Math.cos(ang) * (3.6 + i * 0.45),
-          4.1 + Math.sin(ang * 2) * 0.32 + i * 0.28,
-          -2.8 + Math.sin(ang) * 1.6,
-        );
-        b.rotation.y = -ang;
+        const bx = Math.cos(ang) * (3.6 + i * 0.45);
+        const by = 4.1 + Math.sin(ang * 2) * 0.32 + i * 0.28;
+        const bz = -2.8 + Math.sin(ang) * 1.6;
+        const bs = 0.75 + (i % 2) * 0.25;
         const flap = Math.sin(t * 7.5 + i * 2.1) * 0.42;
-        if (b.children[0]) b.children[0].rotation.z = flap;
-        if (b.children[1]) b.children[1].rotation.z = -flap;
-      });
+
+        dummyTmp.position.set(bx + Math.cos(-ang) * 0.11 * bs, by, bz - Math.sin(-ang) * 0.11 * bs);
+        dummyTmp.rotation.set(0, -ang, flap);
+        dummyTmp.scale.set(0.24 * bs, 0.025 * bs, 0.08 * bs);
+        dummyTmp.updateMatrix();
+        birdInstRef.current.setMatrixAt(bi++, dummyTmp.matrix);
+
+        dummyTmp.position.set(bx - Math.cos(-ang) * 0.11 * bs, by, bz + Math.sin(-ang) * 0.11 * bs);
+        dummyTmp.rotation.set(0, -ang, -flap);
+        dummyTmp.scale.set(0.24 * bs, 0.025 * bs, 0.08 * bs);
+        dummyTmp.updateMatrix();
+        birdInstRef.current.setMatrixAt(bi++, dummyTmp.matrix);
+      }
+      birdInstRef.current.instanceMatrix.needsUpdate = true;
     }
 
-    // 5. Tiny auto-rickshaw looping smoothly along the curved road
+    // 6. Tiny auto-rickshaw looping smoothly along the curved road
     if (autoRef.current) {
       autoProgressRef.current = (autoProgressRef.current + dt * 0.068) % 1;
       const p = roadCurve.getPointAt(autoProgressRef.current);
@@ -895,21 +1104,28 @@ export const HomeIsland = memo(function HomeIsland({
       autoRef.current.position.set(p.x, p.y + 0.05, p.z);
       autoRef.current.rotation.y = Math.atan2(tan.x, tan.z);
     }
-  });
 
-  // 7-tier carved gopuram data (biggest object on the island!)
-  const gopuramTiers = useMemo(
-    () => [
-      { y: 1.5, w: 2.32, d: 1.72, h: 0.56, mat: 'gopuramWarm' as const },
-      { y: 2.08, w: 2.04, d: 1.52, h: 0.52, mat: 'gopuramRed' as const },
-      { y: 2.6, w: 1.78, d: 1.32, h: 0.48, mat: 'gopuramWarm' as const },
-      { y: 3.08, w: 1.54, d: 1.16, h: 0.44, mat: 'gopuramSaffron' as const },
-      { y: 3.52, w: 1.32, d: 1.0, h: 0.4, mat: 'gopuramWarm' as const },
-      { y: 3.92, w: 1.12, d: 0.86, h: 0.36, mat: 'gopuramTeal' as const },
-      { y: 4.28, w: 0.94, d: 0.72, h: 0.32, mat: 'gopuramWarm' as const },
-    ],
-    [],
-  );
+    // 7. Floating hover label projecting hovered 3D Home object
+    const lblEl = hoverLabelRef?.current;
+    if (lblEl) {
+      if (!hoveredTarget || !isActive) {
+        lblEl.style.opacity = '0';
+      } else {
+        const anchors: Record<HomeInteractTarget, [number, number, number]> = {
+          houses: [position[0] - 2.6, position[1] + 1.45, position[2] + 3.2],
+          gopuram: [position[0], position[1] + 5.75, position[2] + 0.25],
+          sun: [position[0] + 0.1, position[1] + 7.65, position[2] - 5.2],
+        };
+        const a = anchors[hoveredTarget];
+        projTmp.set(a[0], a[1], a[2]).project(camera);
+        const sx = (projTmp.x * 0.5 + 0.5) * size.width;
+        const sy = (-projTmp.y * 0.5 + 0.5) * size.height;
+        lblEl.textContent = HOVER_LABELS[hoveredTarget];
+        lblEl.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%)`;
+        lblEl.style.opacity = '1';
+      }
+    }
+  });
 
   return (
     <group position={position} name="island-home-finished">
@@ -924,8 +1140,20 @@ export const HomeIsland = memo(function HomeIsland({
       <mesh geometry={islandGeo.sideGeo} material={inkMat} scale={[1.018, 1.018, 1.018]} />
       <mesh geometry={islandGeo.topGeo} material={mats.islandTop} />
 
-      {/* ============ HUGE SMOOTH SUN (72 segments) + 24 RAYS + GLOW ============ */}
-      <group position={[0.1, 4.15, -5.2]}>
+      {/* ============ 1. INTERACTIVE HUGE SUN (72 segments) + 24 RAYS ============ */}
+      <group
+        position={[0.1, 4.15, -5.2]}
+        name="home-interactive-sun"
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          onHoverChange?.('sun');
+        }}
+        onPointerOut={() => onHoverChange?.(null)}
+        onClick={(e) => {
+          e.stopPropagation();
+          onInteract?.('sun');
+        }}
+      >
         <mesh ref={sunGlowRef} material={mats.sunGlow} position={[0, 0, -0.25]} scale={[11.4, 11.4, 1]}>
           <planeGeometry args={[1, 1]} />
         </mesh>
@@ -935,84 +1163,76 @@ export const HomeIsland = memo(function HomeIsland({
         </group>
       </group>
 
-      {/* ============ SEVEN ROUNDED ROCKY HILLS + 200+ INSTANCED TREES ============ */}
-      {SEVEN_HILLS.map((h, i) => (
-        <group key={i} position={[h.x, -0.02, h.z]}>
-          <mesh geometry={hillGeos[i]} material={mats.hill} />
-          <mesh geometry={hillGeos[i]} material={inkMat} scale={[1.032, 1.028, 1.032]} />
-        </group>
-      ))}
+      {/* ============ SEVEN MERGED ROCKY HILLS + 200+ INSTANCED TREES ============ */}
+      <mesh geometry={mergedHillsGeo} material={mats.hill} />
+      <mesh geometry={mergedHillsInkGeo} material={inkMat} />
       <instancedMesh ref={treeTrunksRef} args={[trunkGeo, mats.trunk, hillTrees.length]} />
       <instancedMesh ref={treeCanopiesRef} args={[canopyGeo, mats.canopy, hillTrees.length]} />
 
-      {/* ============ CENTRE: 7-TIER CARVED GOPURAM (BIGGEST OBJECT) ============ */}
-      <group position={[0, 0.04, 0.25]} name="tirupati-gopuram">
-        {/* Stepped carved stone plinth */}
-        <mesh position={[0, 0.14, 0]} scale={[3.25, 0.28, 2.45]} geometry={boxGeo} material={mats.stone} />
-        <lineSegments position={[0, 0.14, 0]} scale={[3.25, 0.28, 2.45]} geometry={boxEdges} material={edgeMat} />
+      {/* ============ CC0 KENNEY NATURE PROPS (55.1 KB, zero external textures) ============ */}
+      <HomeCc0Props />
 
-        {/* Stone steps leading down toward town road */}
-        {[0, 1, 2, 3].map((s) => (
-          <mesh
-            key={s}
-            position={[0, 0.04 + (3 - s) * 0.055, 1.32 + s * 0.22]}
-            scale={[1.4, 0.07, 0.28]}
-            geometry={boxGeo}
-            material={mats.stone}
-          />
-        ))}
+      {/* ============ 2. INTERACTIVE 7-TIER CARVED GOPURAM ============ */}
+      <group
+        name="home-interactive-gopuram"
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          onHoverChange?.('gopuram');
+        }}
+        onPointerOut={() => onHoverChange?.(null)}
+        onClick={(e) => {
+          e.stopPropagation();
+          onInteract?.('gopuram');
+        }}
+      >
+        {/* Soft golden temple aura revealed on click/hover */}
+        <mesh ref={gopuramAuraRef} visible={false} position={[0, 2.9, -0.35]} scale={[9.2, 9.2, 1]} geometry={unitPlaneGeo} material={mats.gopuramAura} />
 
-        {/* Ground base walls & lit arched doorway */}
-        <mesh position={[0, 0.86, 0]} scale={[2.6, 1.18, 1.92]} geometry={boxGeo} material={mats.plaster} />
-        <lineSegments position={[0, 0.86, 0]} scale={[2.6, 1.18, 1.92]} geometry={boxEdges} material={edgeMat} />
-        {/* Warm glowing inner doorway */}
-        <mesh position={[0, 0.56, 0.94]} scale={[0.56, 0.88, 0.08]} geometry={boxGeo} material={mats.doorGlow} />
-        <mesh position={[0, 0.28, 0.96]} geometry={archGeo} material={mats.gopuramSaffron} />
-        {/* Side pilasters */}
-        <mesh position={[-0.96, 0.82, 0.98]} scale={[0.2, 1.08, 0.12]} geometry={boxGeo} material={mats.gopuramRed} />
-        <mesh position={[0.96, 0.82, 0.98]} scale={[0.2, 1.08, 0.12]} geometry={boxGeo} material={mats.gopuramRed} />
-        {/* Warm lantern glow spill in front of temple doorway */}
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, 1.75]} scale={[2.4, 1.8, 1]}>
-          <planeGeometry args={[1, 1]} />
-          <meshBasicMaterial map={glowTex} transparent opacity={0.62} blending={THREE.AdditiveBlending} depthWrite={false} />
-        </mesh>
+        <group position={[0, 0.04, 0.25]} name="tirupati-gopuram">
+          <mesh position={[0, 0.56, 0.94]} scale={[0.56, 0.88, 0.08]} geometry={boxGeo} material={mats.doorGlow} />
+          <mesh position={[0, 0.28, 0.96]} geometry={archGeo} material={mats.gopuramSaffron} />
+          <mesh ref={gopuramGroundGlowRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, 1.75]} scale={[2.6, 2.0, 1]} geometry={unitPlaneGeo} material={mats.gopuramFloorGlow} />
 
-        {/* 7 distinct carved tiers tapering upward (cornices & niches instanced for low draw calls) */}
-        {gopuramTiers.map((tier, idx) => (
-          <group key={idx} position={[0, tier.y, 0]}>
-            <mesh scale={[tier.w, tier.h, tier.d]} geometry={boxGeo} material={mats[tier.mat]} />
-            <lineSegments scale={[tier.w, tier.h, tier.d]} geometry={boxEdges} material={edgeMat} />
-          </group>
-        ))}
+          <mesh position={[0, 4.44, 0]} geometry={gopuramCrestGeo} material={mats.gopuramSaffron} />
+          <mesh position={[0, 4.44, 0]} geometry={gopuramCrestGeo} material={inkMat} scale={[1.055, 1.055, 1.055]} />
+        </group>
 
-        {/* Barrel-vault crest (sala) + 5 gold finials (kalashas) with crisp ink outline against sun */}
-        <mesh position={[0, 4.44, 0]} geometry={gopuramCrestGeo} material={mats.gopuramSaffron} />
-        <mesh position={[0, 4.44, 0]} geometry={gopuramCrestGeo} material={inkMat} scale={[1.055, 1.055, 1.055]} />
-        {[-0.36, -0.18, 0, 0.18, 0.36].map((kx, i) => (
-          <group key={i} position={[kx, 4.96, 0]} scale={i === 2 ? 1.28 : 1.0}>
-            <mesh geometry={kalashaGeo} material={mats.gold} />
-            <mesh geometry={kalashaGeo} material={inkMat} scale={[1.22, 1.08, 1.22]} />
-          </group>
-        ))}
+        <instancedMesh ref={gopuramStepsInstRef} args={[boxGeo, mats.stone, 5]} />
+        <instancedMesh ref={gopuramTiersInstRef} args={[boxGeo, mats.gopuramTier, 8]} />
+        <instancedMesh ref={gopuramTrimInstRef} args={[boxGeo, mats.roofInst, 30]} />
+        <instancedMesh ref={kalashaInstRef} args={[kalashaGeo, mats.gold, 5]} />
+        <instancedMesh ref={kalashaInkInstRef} args={[kalashaGeo, inkMat, 5]} />
       </group>
-      <instancedMesh ref={gopuramTrimInstRef} args={[boxGeo, mats.roofInst, 28]} />
 
       {/* ============ CURVED ROAD + STREET LAMPS (INSTANCED) ============ */}
       <mesh geometry={roadGeo} material={mats.road} />
       <mesh position={[0, 0.008, 0]} geometry={roadStripeGeo} material={mats.roadLine} />
 
-      <instancedMesh ref={lampPolesInstRef} args={[cylGeo, mats.lampPost, lamps.length]} />
-      <instancedMesh ref={lampArmsInstRef} args={[cylGeo, mats.lampPost, lamps.length]} />
+      <instancedMesh ref={lampPolesInstRef} args={[cylGeo, mats.lampPost, lamps.length * 2]} />
       <instancedMesh ref={lampsInstRef} args={[lampBulbGeo, mats.lampBulb, lamps.length]} />
       <instancedMesh ref={lampPoolsInstRef} args={[unitPlaneGeo, mats.lampPool, lamps.length]} />
 
-      {/* ============ 25+ HOUSES, VARIED ROOFS, WATER TANKS, WINDOWS, COCONUT TREES ============ */}
-      <instancedMesh ref={wallInstRef} args={[boxGeo, mats.wallInst, houses.length]} />
-      {gableCount > 0 && <instancedMesh ref={gableInstRef} args={[gableGeo, mats.roofInst, gableCount]} />}
-      {hipCount > 0 && <instancedMesh ref={hipInstRef} args={[hipGeo, mats.roofInst, hipCount]} />}
-      {flatCount > 0 && <instancedMesh ref={parapetInstRef} args={[boxGeo, mats.roofInst, flatCount]} />}
-      {tankCount > 0 && <instancedMesh ref={tankInstRef} args={[cylGeo, mats.tank, tankCount]} />}
-      <instancedMesh ref={windowsInstRef} args={[boxGeo, mats.winInst, windowSpecs.length]} />
+      {/* ============ 3. INTERACTIVE HOUSES (tap to toggle/wave window lights!) ============ */}
+      <group
+        name="home-interactive-houses"
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          onHoverChange?.('houses');
+        }}
+        onPointerOut={() => onHoverChange?.(null)}
+        onClick={(e) => {
+          e.stopPropagation();
+          onInteract?.('houses');
+        }}
+      >
+        <instancedMesh ref={wallInstRef} args={[boxGeo, mats.wallInst, houses.length]} />
+        {gableCount > 0 && <instancedMesh ref={gableInstRef} args={[gableGeo, mats.roofInst, gableCount]} />}
+        {hipCount > 0 && <instancedMesh ref={hipInstRef} args={[hipGeo, mats.roofInst, hipCount]} />}
+        {flatCount > 0 && <instancedMesh ref={parapetInstRef} args={[boxGeo, mats.roofInst, flatCount]} />}
+        {tankCount > 0 && <instancedMesh ref={tankInstRef} args={[cylGeo, mats.tank, tankCount]} />}
+        <instancedMesh ref={windowsInstRef} args={[boxGeo, mats.winInst, windowSpecs.length]} />
+      </group>
+
       <instancedMesh ref={palmTrunksRef} args={[palmTrunkGeo, mats.trunk, palms.length]} />
       <instancedMesh ref={palmFrondsRef} args={[palmFrondGeo, mats.palmLeaf, palms.length * 6]} />
 
@@ -1021,40 +1241,12 @@ export const HomeIsland = memo(function HomeIsland({
         <mesh position={[0, 0.16, 0]} scale={[0.24, 0.18, 0.38]} geometry={boxGeo} material={mats.autoGreen} />
         <mesh position={[0, 0.31, -0.02]} scale={[0.23, 0.15, 0.34]} geometry={boxGeo} material={mats.autoYellow} />
         <mesh position={[0, 0.25, 0.17]} scale={[0.16, 0.1, 0.04]} geometry={boxGeo} material={mats.doorGlow} />
-        <mesh position={[0, 0.06, 0.16]} rotation={[0, 0, Math.PI / 2]} scale={[0.1, 0.06, 0.1]} geometry={cylGeo} material={mats.autoDark} />
-        <mesh position={[-0.12, 0.06, -0.14]} rotation={[0, 0, Math.PI / 2]} scale={[0.1, 0.05, 0.1]} geometry={cylGeo} material={mats.autoDark} />
-        <mesh position={[0.12, 0.06, -0.14]} rotation={[0, 0, Math.PI / 2]} scale={[0.1, 0.05, 0.1]} geometry={cylGeo} material={mats.autoDark} />
-        {/* Soft headlight cone */}
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.04, 0.45]} scale={[0.42, 0.58, 1]}>
-          <planeGeometry args={[1, 1]} />
-          <meshBasicMaterial map={glowTex} transparent opacity={0.45} blending={THREE.AdditiveBlending} depthWrite={false} />
-        </mesh>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.04, 0.45]} scale={[0.42, 0.58, 1]} geometry={unitPlaneGeo} material={mats.gopuramFloorGlow} />
       </group>
 
-      {/* ============ DRIFTING CLOUDS ============ */}
-      <group ref={cloudsRef}>
-        {[
-          [-5.2, 5.2, -5.6, 1.0],
-          [3.6, 5.75, -5.8, 0.86],
-          [-0.8, 6.2, -6.1, 0.72],
-        ].map(([cx, cy, cz, cs], i) => (
-          <group key={i} position={[cx, cy, cz]} scale={cs}>
-            <mesh geometry={cloudPuffGeo} material={mats.cloud} />
-            <mesh position={[0.62, -0.1, 0.06]} scale={[0.72, 0.78, 0.9]} geometry={cloudPuffGeo} material={mats.cloud} />
-            <mesh position={[-0.58, -0.08, 0.04]} scale={[0.65, 0.72, 0.9]} geometry={cloudPuffGeo} material={mats.cloud} />
-          </group>
-        ))}
-      </group>
-
-      {/* ============ FLAPPING BIRDS ============ */}
-      <group ref={birdsRef}>
-        {[0, 1, 2, 3, 4].map((i) => (
-          <group key={i} scale={0.75 + (i % 2) * 0.25}>
-            <mesh position={[0.12, 0, 0]} rotation={[0, 0, 0.25]} geometry={boxGeo} scale={[0.24, 0.025, 0.08]} material={mats.bird} />
-            <mesh position={[-0.12, 0, 0]} rotation={[0, 0, -0.25]} geometry={boxGeo} scale={[0.24, 0.025, 0.08]} material={mats.bird} />
-          </group>
-        ))}
-      </group>
+      {/* ============ INSTANCED CLOUDS (1 draw call) & BIRDS (1 draw call) ============ */}
+      <instancedMesh ref={cloudInstRef} args={[cloudPuffGeo, mats.cloud, cloudsData.length * 3]} />
+      <instancedMesh ref={birdInstRef} args={[boxGeo, mats.bird, 10]} />
     </group>
   );
 });

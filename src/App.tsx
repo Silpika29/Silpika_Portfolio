@@ -26,6 +26,7 @@ import {
 } from './diorama/ExperienceCaseStudyModal';
 import type { NarlInteractTarget } from './diorama/islands/NarlCc0Pad';
 import type { BaInteractTarget } from './diorama/islands/BaCc0Pad';
+import { HOME_SKY_PRESETS, type HomeInteractTarget } from './diorama/islands/HomeIsland';
 import {
   APPROVED_NARL_BULLETS,
   DIORAMA_CHAPTERS,
@@ -88,6 +89,12 @@ export function App() {
   const [baHoveredTarget, setBaHoveredTarget] = useState<BaInteractTarget | null>(null);
   const [baFactCard, setBaFactCard] = useState<{ title: string; body: string } | null>(null);
   const baHoverLabelRef = useRef<HTMLDivElement | null>(null);
+  const [homeHousesLit, setHomeHousesLit] = useState(true);
+  const [homeGopuramGlow, setHomeGopuramGlow] = useState(false);
+  const [homeSkyPreset, setHomeSkyPreset] = useState(0);
+  const [homeHoveredTarget, setHomeHoveredTarget] = useState<HomeInteractTarget | null>(null);
+  const [homeFactCard, setHomeFactCard] = useState<{ title: string; body: string } | null>(null);
+  const homeHoverLabelRef = useRef<HTMLDivElement | null>(null);
   const [expCaseId, setExpCaseId] = useState<ExperienceCaseId>(null);
   const [mineGameOpen, setMineGameOpen] = useState(false);
   const [mineCaseStudyOpen, setMineCaseStudyOpen] = useState(false);
@@ -236,6 +243,36 @@ export function App() {
       });
     } else if (target === 'desk') {
       setBaModalOpen(true);
+    }
+  }, []);
+  const handleHomeInteract = useCallback((target: HomeInteractTarget) => {
+    if (target === 'houses') {
+      setHomeHousesLit((prev) => {
+        const next = !prev;
+        setHomeFactCard({
+          title: 'Seven hills town',
+          body: next ? 'Town house windows lit in a warm wave.' : 'Town lights dimmed for a quiet night view.',
+        });
+        return next;
+      });
+    } else if (target === 'gopuram') {
+      setHomeGopuramGlow((prev) => {
+        const next = !prev;
+        setHomeFactCard({
+          title: 'Gopuram aura',
+          body: next ? 'Soft golden glow illuminated around the 7-tier gopuram.' : 'Gopuram returned to standard night lighting.',
+        });
+        return next;
+      });
+    } else if (target === 'sun') {
+      setHomeSkyPreset((prev) => {
+        const next = (prev + 1) % HOME_SKY_PRESETS.length;
+        setHomeFactCard({
+          title: `Sky · ${HOME_SKY_PRESETS[next].name}`,
+          body: 'Tap the sun again to cycle between Warm night, Golden dusk, and Starry indigo.',
+        });
+        return next;
+      });
     }
   }, []);
   const handleToggleSkill = useCallback((skill: string) => {
@@ -586,7 +623,14 @@ export function App() {
               baHoverLabelRef={baHoverLabelRef}
               baHoveredTarget={baHoveredTarget}
               onBaHoverChange={setBaHoveredTarget}
-              canvasInteractive={!inIntro && !anyModalOpen && (activeId === 'narl' || activeId === 'ba')}
+              homeHousesLit={homeHousesLit}
+              homeGopuramGlow={homeGopuramGlow}
+              homeSkyPreset={homeSkyPreset}
+              homeHoveredTarget={homeHoveredTarget}
+              homeHoverLabelRef={homeHoverLabelRef}
+              onHomeInteract={handleHomeInteract}
+              onHomeHoverChange={setHomeHoveredTarget}
+              canvasInteractive={!inIntro && !anyModalOpen && (activeId === 'home' || activeId === 'narl' || activeId === 'ba')}
               postcardLaunched={postcardLaunched}
               inOrbitEnding={inOrbitEnding}
               onActiveChapterChange={handleActiveChapterChange}
@@ -633,6 +677,17 @@ export function App() {
             <div
               ref={baHoverLabelRef}
               data-ba-hover-label
+              aria-hidden="true"
+              style={{ opacity: 0, transition: 'opacity 140ms ease' }}
+              className="fixed top-0 left-0 z-[27] pointer-events-none select-none px-2.5 py-1 bg-[#15110F]/94 border border-[#F7C843] text-[#FFD447] poster-body text-[12px] font-bold tracking-wide whitespace-nowrap shadow-lg"
+            />
+          )}
+
+          {/* Floating hover label for interactive Home objects */}
+          {!inIntro && activeId === 'home' && (
+            <div
+              ref={homeHoverLabelRef}
+              data-home-hover-label
               aria-hidden="true"
               style={{ opacity: 0, transition: 'opacity 140ms ease' }}
               className="fixed top-0 left-0 z-[27] pointer-events-none select-none px-2.5 py-1 bg-[#15110F]/94 border border-[#F7C843] text-[#FFD447] poster-body text-[12px] font-bold tracking-wide whitespace-nowrap shadow-lg"
@@ -711,6 +766,13 @@ export function App() {
             onDismissBaFact={() => setBaFactCard(null)}
             onBaInteract={handleBaInteract}
             onBaHoverChange={setBaHoveredTarget}
+            homeHousesLit={homeHousesLit}
+            homeGopuramGlow={homeGopuramGlow}
+            homeSkyName={HOME_SKY_PRESETS[homeSkyPreset % HOME_SKY_PRESETS.length].name}
+            homeFactCard={homeFactCard}
+            onDismissHomeFact={() => setHomeFactCard(null)}
+            onHomeInteract={handleHomeInteract}
+            onHomeHoverChange={setHomeHoveredTarget}
             onOpenMineGame={() => setMineGameOpen(true)}
             onOpenMineCaseStudy={() => setMineCaseStudyOpen(true)}
             onOpenRythuGame={() => setRythuGameOpen(true)}
