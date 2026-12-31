@@ -211,20 +211,20 @@ const RAW_LAYOUT: Array<{
     id: 'ba',
     center: [48, 0.8, -14],
     roadOffset: [3.2, 0.14, 3.0],
-    camOffset: [-2.65, 3.45, 15.2],
-    lookOffset: [-2.65, 1.82, -0.2],
+    camOffset: [-3.1, 3.45, 15.2],
+    lookOffset: [-3.1, 1.82, -0.2],
     mobileCamOffset: [0, 3.65, 15.8],
     mobileLookOffset: [0, 1.82, -0.2],
   },
-  // ==== PROJECT CITY OVERVIEW: bike enters west "PROJECTS" gate; ~1.5-1.6× larger overview framing ====
+  // ==== PROJECT CITY OVERVIEW: bike enters west "PROJECTS" gate cleanly right of text panel ====
   {
     id: 'projects',
     center: [CITY_X, CITY_Y, CITY_Z],
     roadOffset: [-25.8, 0.14, 11.4],
-    camOffset: [-14.5, 17.5, 34.5],
-    lookOffset: [-8.5, 0.9, -0.5],
-    mobileCamOffset: [0, 26.5, 58.0],
-    mobileLookOffset: [0, -7.2, -0.5],
+    camOffset: [-22.5, 17.5, 36.5],
+    lookOffset: [-16.5, 0.9, -0.5],
+    mobileCamOffset: [-2.5, 26.5, 58.0],
+    mobileLookOffset: [-2.5, -7.2, -0.5],
   },
   // Area 1: Mine Minds (shared eye-level straight-on camera from bounding box)
   {
@@ -273,7 +273,7 @@ const RAW_LAYOUT: Array<{
   {
     id: 'journey',
     center: [176, 5.0, -20],
-    roadOffset: [-4.1, 0.14, 3.85],
+    roadOffset: [2.2, 0.14, 4.15],
     camOffset: [-2.55, 4.15, 15.2],
     lookOffset: [-2.55, 2.35, -0.3],
     mobileCamOffset: [0.1, 4.2, 16.0],
@@ -513,8 +513,8 @@ export const TOTAL_TRACK_VH = DIORAMA_CHAPTERS.reduce((sum, ch) => sum + ch.scro
  */
 export const ISLAND_STATIONS: IslandStation[] = (() => {
   const N = DIORAMA_CHAPTERS.length; // 14 stops
-  const parkWidth = 0.042; // 14 * 0.042 = 0.588 (~57% PARK, ~43% TRAVEL)
-  const travelWidth = (1 - N * parkWidth) / Math.max(1, N - 1); // ~0.03169
+  const parkWidth = 0.048; // 14 * 0.048 = 0.672 (~67% PARK, ~33% short crisp TRAVEL)
+  const travelWidth = (1 - N * parkWidth) / Math.max(1, N - 1); // ~0.02523
 
   return DIORAMA_CHAPTERS.map((ch, idx) => {
     const raw = RAW_LAYOUT[idx];
@@ -641,8 +641,8 @@ export function evaluateTimelineAtProgress(
         return {
           progress: p,
           phase: 'travel',
-          activeIndex: nearStop.index,
-          activeId: nearStop.id,
+          activeIndex: next.index,
+          activeId: next.id,
           parkStart: nearStop.parkStart,
           parkEnd: nearStop.parkEnd,
           roadU,

@@ -8,9 +8,7 @@ import {
   getSoftGlowTexture,
   getToonRamp,
 } from './dioramaArt';
-import { PROJECT_AREA_IDS } from './chapters';
 import {
-  ISLAND_STATIONS,
   PROJECT_CITY_END_IDX,
   PROJECT_CITY_START_IDX,
   ROAD_CURVE,
@@ -269,22 +267,16 @@ export const ArchipelagoRoadAndRider = memo(function ArchipelagoRoadAndRider({
 
     g.position.set(tmpPos.x, tmpPos.y + 0.04, tmpPos.z);
 
-    // Keep bike compact & parked (< 25% screen height) at ALL 5 Project City areas
-    let cityParkBlend = 0;
-    for (const areaId of PROJECT_AREA_IDS) {
-      const st = ISLAND_STATIONS.find((s) => s.id === areaId);
-      if (!st) continue;
-      const d = Math.abs(u - st.roadU);
-      const span = 0.036;
-      if (d < span) {
-        const k = 1 - d / span;
-        const b = k * k * (3 - 2 * k);
-        if (b > cityParkBlend) cityParkBlend = b;
-      }
-    }
-    const baseScale = isMobile ? 0.36 : 0.48;
-    const parkScale = isMobile ? 0.32 : 0.42;
-    const currentBikeScale = baseScale + (parkScale - baseScale) * cityParkBlend;
+    // Camera-distance-adaptive bike scale so the bike reads clearly at 13-18% screen height
+    // at EVERY single stop (desktop & mobile), never disappearing tiny or bloating oversized!
+    const distToCam = camera.position.distanceTo(tmpPos);
+    const fovRad =
+      camera instanceof THREE.PerspectiveCamera
+        ? (camera.fov * Math.PI) / 180
+        : (44 * Math.PI) / 180;
+    const visH = 2 * Math.max(1, distToCam) * Math.tan(fovRad * 0.5);
+    const targetFrac = isMobile ? 0.105 : 0.148;
+    const currentBikeScale = THREE.MathUtils.clamp((targetFrac * visH) / 1.65, 0.35, isMobile ? 1.55 : 2.2);
     g.scale.setScalar(currentBikeScale);
 
     // Track driving direction & smoothly turn around over 0.3s when reversing on scroll up
@@ -410,7 +402,7 @@ export const ArchipelagoRoadAndRider = memo(function ArchipelagoRoadAndRider({
         if (onScreen) {
           const sx = (tmpProj.x * 0.5 + 0.5) * size.width;
           const sy = (-tmpProj.y * 0.5 + 0.5) * size.height;
-          const safeLeft = !isMobile && sx < 440;
+          const safeLeft = !isMobile && sx < 460;
           const safeEdgeX = sx < 44 || sx > size.width - 44;
           const safeTopBottom = sy < 72 || sy > size.height - 64;
           tagEl.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%)`;
@@ -422,7 +414,7 @@ export const ArchipelagoRoadAndRider = memo(function ArchipelagoRoadAndRider({
     }
   });
 
-  const bikeScale = isMobile ? 0.36 : 0.48;
+  const bikeScale = isMobile ? 0.55 : 0.85;
 
   return (
     <group name="archipelago-road-and-rider">

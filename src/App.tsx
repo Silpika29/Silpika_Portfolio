@@ -106,6 +106,7 @@ export function App() {
   const progressFillRef = useRef<HTMLDivElement | null>(null);
   const bikeTagRef = useRef<HTMLDivElement | null>(null);
   const panelWrapRef = useRef<HTMLDivElement | null>(null);
+  const travelPillRef = useRef<HTMLDivElement | null>(null);
   const lenisRef = useRef<Lenis | null>(null);
   const skipIntroRef = useRef<(() => void) | null>(null);
   const audioRef = useRef<IntroAudioEngine | null>(null);
@@ -506,6 +507,7 @@ export function App() {
               scrollStateRef={scrollStateRef}
               bikeTagRef={bikeTagRef}
               panelWrapRef={panelWrapRef}
+              travelPillRef={travelPillRef}
               activeIndex={activeIndex}
               activeJourneyStop={activeJourneyStop}
               activeToolboxId={activeToolboxId}
@@ -528,9 +530,27 @@ export function App() {
               data-bike-tag
               aria-hidden="true"
               style={{ opacity: 0, transition: 'opacity 140ms ease' }}
-              className="fixed top-0 left-0 z-[18] pointer-events-none select-none px-2 py-0.5 bg-[#15110F]/90 border border-[#46C93A]/90 text-[#EFE6D2] poster-body text-[12px] leading-tight font-bold tracking-wide whitespace-nowrap"
+              className="fixed top-0 left-0 z-[18] pointer-events-none select-none px-2 py-0.5 bg-[#15110F]/92 border border-[#46C93A] text-[#EFE6D2] poster-body text-[12px] leading-tight font-bold tracking-wide whitespace-nowrap"
             >
               Silpika
+            </div>
+          )}
+
+          {/* Compact travel indicator pill so screen never feels empty during brief transitions */}
+          {!inIntro && (
+            <div
+              ref={travelPillRef}
+              data-travel-pill
+              data-visible="false"
+              aria-hidden="true"
+              style={{
+                opacity: 0,
+                transform: 'translate(-50%, 8px)',
+                transition: 'opacity 180ms ease, transform 180ms ease',
+              }}
+              className="fixed bottom-20 left-1/2 z-[28] pointer-events-none select-none px-4 py-1.5 bg-[#15110F]/92 border border-[#F7C843]/70 text-[#F7C843] poster-eyebrow text-[12px] tracking-wider whitespace-nowrap"
+            >
+              Riding to {DIORAMA_CHAPTERS[activeIndex]?.shortLabel ?? 'next stop'} →
             </div>
           )}
 

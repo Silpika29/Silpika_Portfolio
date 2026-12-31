@@ -139,7 +139,7 @@ export function ChapterHud({
   return (
     <div
       aria-live="polite"
-      className={`fixed top-14 inset-x-0 bottom-16 z-[30] pointer-events-none flex flex-col justify-end md:justify-center px-5 sm:px-9 lg:px-12 pb-3 md:pb-4 transition-opacity duration-200 ${
+      className={`fixed top-14 inset-x-0 bottom-16 z-[30] pointer-events-none flex flex-col justify-end md:justify-center px-5 sm:px-9 lg:px-12 pb-3 md:pb-4 transition-opacity duration-250 ${
         visible ? 'opacity-100' : 'opacity-0'
       }`}
     >
@@ -147,9 +147,22 @@ export function ChapterHud({
         ref={panelWrapRef}
         data-chapter-hud-panel
         data-clickable="true"
-        style={{ opacity: 1, willChange: 'opacity, transform' }}
-        className="w-full md:max-w-[35%] lg:max-w-[440px] flex flex-col gap-2.5 sm:gap-3.5 [&[data-clickable=false]_button]:pointer-events-none [&[data-clickable=false]_a]:pointer-events-none"
+        style={{
+          opacity: 1,
+          transition: 'opacity 250ms ease, transform 250ms ease',
+          willChange: 'opacity, transform',
+        }}
+        className="relative z-10 w-full md:max-w-[35%] lg:max-w-[440px] flex flex-col gap-2.5 sm:gap-3.5 [&[data-clickable=false]_button]:pointer-events-none [&[data-clickable=false]_a]:pointer-events-none"
       >
+        {/* Calm protective backdrop fades WITH the panel (only active while PARKED — bright clear travel!) */}
+        <div
+          aria-hidden="true"
+          className="hidden md:block fixed -top-40 -left-16 -bottom-40 w-[520px] -z-10 pointer-events-none bg-gradient-to-r from-[#15110F] via-[#15110F]/94 to-transparent"
+        />
+        <div
+          aria-hidden="true"
+          className="md:hidden fixed -inset-x-8 -bottom-16 h-[380px] -z-10 pointer-events-none bg-gradient-to-t from-[#15110F] via-[#15110F]/94 to-transparent"
+        />
         {isJourney ? (
           <div className="flex flex-col gap-3 pointer-events-auto">
             <p className="poster-eyebrow text-[12px] sm:text-[14px] text-[#F7C843] m-0 drop-shadow-[0_2px_6px_rgba(21,17,15,0.92)]">

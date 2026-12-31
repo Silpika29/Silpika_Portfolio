@@ -126,6 +126,7 @@ interface SceneRigProps {
   scrollStateRef: React.MutableRefObject<ScrollStateRef>;
   bikeTagRef: React.RefObject<HTMLDivElement | null>;
   panelWrapRef: React.RefObject<HTMLDivElement | null>;
+  travelPillRef: React.RefObject<HTMLDivElement | null>;
   activeIndex: number;
   activeJourneyStop: number;
   activeToolboxId: ToolboxId | null;
@@ -171,6 +172,7 @@ function SceneRig({
   scrollStateRef,
   bikeTagRef,
   panelWrapRef,
+  travelPillRef,
   activeIndex,
   activeJourneyStop,
   activeToolboxId,
@@ -313,15 +315,24 @@ function SceneRig({
       }
     }
 
-    // Panel HUD reveal (islands stay permanently lit & fixed at full scale/position)
-    const ar = timeline.arrival;
+    // Phase 4: Panels ONLY visible during PARK, crisp 250ms fade, buttons clickable IMMEDIATELY!
+    // During brief TRAVEL, show a compact route pill so the screen never looks empty.
+    const isParked = timeline.phase === 'park';
     const panelEl = panelWrapRef.current;
     if (panelEl) {
-      panelEl.style.opacity = ar.panelFactor.toFixed(3);
-      panelEl.style.transform = `translate3d(0, ${((1 - ar.panelFactor) * 18).toFixed(1)}px, 0)`;
-      panelEl.style.setProperty('--arrival-buttons', ar.buttonsFactor.toFixed(3));
-      panelEl.dataset.clickable = ar.buttonsFactor > 0.2 ? 'true' : 'false';
-      panelEl.dataset.arrival = ar.arrival.toFixed(2);
+      panelEl.style.opacity = isParked ? '1' : '0';
+      panelEl.style.transform = isParked ? 'translate3d(0, 0, 0)' : 'translate3d(0, 10px, 0)';
+      panelEl.style.setProperty('--arrival-buttons', isParked ? '1' : '0');
+      panelEl.dataset.clickable = isParked ? 'true' : 'false';
+      panelEl.dataset.phase = timeline.phase;
+    }
+    const pillEl = travelPillRef.current;
+    if (pillEl) {
+      pillEl.style.opacity = isParked ? '0' : '1';
+      pillEl.style.transform = isParked
+        ? 'translate(-50%, 8px)'
+        : 'translate(-50%, 0)';
+      pillEl.dataset.visible = isParked ? 'false' : 'true';
     }
 
     // Track local scroll progress inside Journey's PARK window so camera stays
@@ -381,10 +392,10 @@ function SceneRig({
       roadU: Number(u.toFixed(5)),
       splineU: Number(u.toFixed(5)),
       panelAlpha: Number(timeline.panelAlpha.toFixed(3)),
-      arrival: Number(ar.arrival.toFixed(3)),
-      lampFactor: Number(ar.lampFactor.toFixed(3)),
-      riseFactor: Number(ar.riseFactor.toFixed(3)),
-      buttonsFactor: Number(ar.buttonsFactor.toFixed(3)),
+      arrival: Number(timeline.arrival.arrival.toFixed(3)),
+      lampFactor: Number(timeline.arrival.lampFactor.toFixed(3)),
+      riseFactor: Number(timeline.arrival.riseFactor.toFixed(3)),
+      buttonsFactor: Number(timeline.arrival.buttonsFactor.toFixed(3)),
       islandScreenPos: [islX, islY],
       bikeHeightPct: bikeMetricsRef.current.heightPct,
       bikeRect: bikeMetricsRef.current.rect,
@@ -502,6 +513,7 @@ interface DioramaCanvasProps {
   scrollStateRef: React.MutableRefObject<ScrollStateRef>;
   bikeTagRef: React.RefObject<HTMLDivElement | null>;
   panelWrapRef: React.RefObject<HTMLDivElement | null>;
+  travelPillRef: React.RefObject<HTMLDivElement | null>;
   activeIndex: number;
   activeJourneyStop: number;
   activeToolboxId: ToolboxId | null;
@@ -520,6 +532,7 @@ export function DioramaCanvas({
   scrollStateRef,
   bikeTagRef,
   panelWrapRef,
+  travelPillRef,
   activeIndex,
   activeJourneyStop,
   activeToolboxId,
@@ -573,6 +586,7 @@ export function DioramaCanvas({
           scrollStateRef={scrollStateRef}
           bikeTagRef={bikeTagRef}
           panelWrapRef={panelWrapRef}
+          travelPillRef={travelPillRef}
           activeIndex={activeIndex}
           activeJourneyStop={activeJourneyStop}
           activeToolboxId={activeToolboxId}
