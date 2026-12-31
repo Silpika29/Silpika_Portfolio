@@ -27,6 +27,7 @@ import {
 import type { NarlInteractTarget } from './diorama/islands/NarlCc0Pad';
 import type { BaInteractTarget } from './diorama/islands/BaCc0Pad';
 import { HOME_SKY_PRESETS, type HomeInteractTarget } from './diorama/islands/HomeIsland';
+import type { AboutInteractTarget } from './diorama/islands/AboutCc0Props';
 import {
   APPROVED_NARL_BULLETS,
   DIORAMA_CHAPTERS,
@@ -95,6 +96,11 @@ export function App() {
   const [homeHoveredTarget, setHomeHoveredTarget] = useState<HomeInteractTarget | null>(null);
   const [homeFactCard, setHomeFactCard] = useState<{ title: string; body: string } | null>(null);
   const homeHoverLabelRef = useRef<HTMLDivElement | null>(null);
+  const [aboutLampOn, setAboutLampOn] = useState(true);
+  const [aboutSteamBoost, setAboutSteamBoost] = useState(0);
+  const [aboutHoveredTarget, setAboutHoveredTarget] = useState<AboutInteractTarget | null>(null);
+  const [aboutFactCard, setAboutFactCard] = useState<{ title: string; body: string } | null>(null);
+  const aboutHoverLabelRef = useRef<HTMLDivElement | null>(null);
   const [expCaseId, setExpCaseId] = useState<ExperienceCaseId>(null);
   const [mineGameOpen, setMineGameOpen] = useState(false);
   const [mineCaseStudyOpen, setMineCaseStudyOpen] = useState(false);
@@ -272,6 +278,27 @@ export function App() {
           body: 'Tap the sun again to cycle between Warm night, Golden dusk, and Starry indigo.',
         });
         return next;
+      });
+    }
+  }, []);
+  const handleAboutInteract = useCallback((target: AboutInteractTarget) => {
+    if (target === 'laptop') {
+      setAboutInstantReveal(false);
+      setAboutModalOpen(true);
+    } else if (target === 'lamp') {
+      setAboutLampOn((prev) => {
+        const next = !prev;
+        setAboutFactCard({
+          title: next ? 'Desk lamp · On' : 'Desk lamp · Off',
+          body: next ? 'Warm amber lamp lit across the study desk.' : 'Desk lamp dimmed for a quiet view of the hills.',
+        });
+        return next;
+      });
+    } else if (target === 'tumbler') {
+      setAboutSteamBoost((c) => c + 1);
+      setAboutFactCard({
+        title: 'Fresh steam',
+        body: 'Steel tumbler steaming softly by the laptop.',
       });
     }
   }, []);
@@ -630,7 +657,13 @@ export function App() {
               homeHoverLabelRef={homeHoverLabelRef}
               onHomeInteract={handleHomeInteract}
               onHomeHoverChange={setHomeHoveredTarget}
-              canvasInteractive={!inIntro && !anyModalOpen && (activeId === 'home' || activeId === 'narl' || activeId === 'ba')}
+              aboutLampOn={aboutLampOn}
+              aboutSteamBoost={aboutSteamBoost}
+              aboutHoveredTarget={aboutHoveredTarget}
+              aboutHoverLabelRef={aboutHoverLabelRef}
+              onAboutInteract={handleAboutInteract}
+              onAboutHoverChange={setAboutHoveredTarget}
+              canvasInteractive={!inIntro && !anyModalOpen && (activeId === 'home' || activeId === 'narl' || activeId === 'ba' || activeId === 'about')}
               postcardLaunched={postcardLaunched}
               inOrbitEnding={inOrbitEnding}
               onActiveChapterChange={handleActiveChapterChange}
@@ -688,6 +721,17 @@ export function App() {
             <div
               ref={homeHoverLabelRef}
               data-home-hover-label
+              aria-hidden="true"
+              style={{ opacity: 0, transition: 'opacity 140ms ease' }}
+              className="fixed top-0 left-0 z-[27] pointer-events-none select-none px-2.5 py-1 bg-[#15110F]/94 border border-[#F7C843] text-[#FFD447] poster-body text-[12px] font-bold tracking-wide whitespace-nowrap shadow-lg"
+            />
+          )}
+
+          {/* Floating hover label for interactive About desk objects */}
+          {!inIntro && activeId === 'about' && (
+            <div
+              ref={aboutHoverLabelRef}
+              data-about-hover-label
               aria-hidden="true"
               style={{ opacity: 0, transition: 'opacity 140ms ease' }}
               className="fixed top-0 left-0 z-[27] pointer-events-none select-none px-2.5 py-1 bg-[#15110F]/94 border border-[#F7C843] text-[#FFD447] poster-body text-[12px] font-bold tracking-wide whitespace-nowrap shadow-lg"
@@ -773,6 +817,11 @@ export function App() {
             onDismissHomeFact={() => setHomeFactCard(null)}
             onHomeInteract={handleHomeInteract}
             onHomeHoverChange={setHomeHoveredTarget}
+            aboutLampOn={aboutLampOn}
+            aboutFactCard={aboutFactCard}
+            onDismissAboutFact={() => setAboutFactCard(null)}
+            onAboutInteract={handleAboutInteract}
+            onAboutHoverChange={setAboutHoveredTarget}
             onOpenMineGame={() => setMineGameOpen(true)}
             onOpenMineCaseStudy={() => setMineCaseStudyOpen(true)}
             onOpenRythuGame={() => setRythuGameOpen(true)}

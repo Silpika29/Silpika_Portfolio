@@ -1,15 +1,14 @@
 import { memo, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
+import { AboutCc0Props, type AboutInteractTarget } from './AboutCc0Props';
 import {
   PALETTE,
   buildRoundIslandGeometry,
   getContactShadowTexture,
-  getInkEdgeMaterial,
   getInkOutlineMaterial,
   getPaintedPlasterTexture,
   getPaintedRockStrataTexture,
-  getSoftGlowTexture,
   getToonRamp,
 } from '../dioramaArt';
 
@@ -147,36 +146,44 @@ function makeLaptopScreenTexture(): THREE.CanvasTexture {
 interface AboutDeskIslandProps {
   position: [number, number, number];
   isMobile: boolean;
+  isActive?: boolean;
+  lampOn?: boolean;
+  steamBoostCount?: number;
+  hoveredTarget?: AboutInteractTarget | null;
+  hoverLabelRef?: React.RefObject<HTMLDivElement | null>;
+  onInteract?: (target: AboutInteractTarget) => void;
+  onHoverChange?: (target: AboutInteractTarget | null) => void;
 }
 
 export const AboutDeskIsland = memo(function AboutDeskIsland({
   position,
   isMobile,
+  isActive = false,
+  lampOn = true,
+  steamBoostCount = 0,
+  hoveredTarget = null,
+  hoverLabelRef,
+  onInteract,
+  onHoverChange,
 }: AboutDeskIslandProps) {
-  const torsoRef = useRef<THREE.Mesh>(null);
-  const armLRef = useRef<THREE.Mesh>(null);
-  const armRRef = useRef<THREE.Mesh>(null);
   const curtainLRef = useRef<THREE.Mesh>(null);
   const curtainRRef = useRef<THREE.Mesh>(null);
-  const steamRefs = useRef<Array<THREE.Mesh | null>>([]);
-  const lampGlowRef = useRef<THREE.Mesh>(null);
 
   const ramp = useMemo(() => getToonRamp(), []);
   const strataTex = useMemo(() => getPaintedRockStrataTexture(), []);
   const plasterTex = useMemo(() => getPaintedPlasterTexture(), []);
   const shadowTex = useMemo(() => getContactShadowTexture(), []);
-  const glowTex = useMemo(() => getSoftGlowTexture(), []);
   const winTex = useMemo(() => makeWindowTexture(), []);
   const posterTex = useMemo(() => makeRadarPosterTexture(), []);
   const screenTex = useMemo(() => makeLaptopScreenTexture(), []);
   const inkMat = useMemo(() => getInkOutlineMaterial(), []);
-  const edgeMat = useMemo(() => getInkEdgeMaterial(), []);
+  const shelfBooksInstRef = useRef<THREE.InstancedMesh>(null);
+  const winFrameInstRef = useRef<THREE.InstancedMesh>(null);
+  const wallInstRef = useRef<THREE.InstancedMesh>(null);
+  const trimInstRef = useRef<THREE.InstancedMesh>(null);
 
   const baseGeo = useMemo(() => buildRoundIslandGeometry(5.6, 1.9, 13.7, isMobile ? 24 : 34), [isMobile]);
   const boxGeo = useMemo(() => new THREE.BoxGeometry(1, 1, 1), []);
-  const boxEdges = useMemo(() => new THREE.EdgesGeometry(boxGeo), [boxGeo]);
-  const cylGeo = useMemo(() => new THREE.CylinderGeometry(0.5, 0.5, 1, 10), []);
-  const sphereGeo = useMemo(() => new THREE.IcosahedronGeometry(0.5, 1), []);
   const planeGeo = useMemo(() => new THREE.PlaneGeometry(1, 1), []);
 
   const mats = useMemo(() => ({
@@ -190,80 +197,87 @@ export const AboutDeskIsland = memo(function AboutDeskIsland({
     winSky: new THREE.MeshBasicMaterial({ map: winTex }),
     curtain: new THREE.MeshToonMaterial({ color: '#F2E7D2', gradientMap: ramp, side: THREE.DoubleSide }),
     poster: new THREE.MeshBasicMaterial({ map: posterTex }),
-    laptopBody: new THREE.MeshToonMaterial({ color: '#2F2C2A', gradientMap: ramp }),
     laptopScreen: new THREE.MeshBasicMaterial({ map: screenTex }),
-    steel: new THREE.MeshToonMaterial({ color: '#C5C9C8', gradientMap: ramp }),
-    lampShade: new THREE.MeshToonMaterial({ color: PALETTE.saffron, gradientMap: ramp }),
-    lampBulb: new THREE.MeshBasicMaterial({ color: '#FFF0AC' }),
-    glow: new THREE.MeshBasicMaterial({
-      map: glowTex,
-      transparent: true,
-      opacity: 0.56,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    }),
-    steam: new THREE.MeshBasicMaterial({ color: '#EFE6D2', transparent: true, opacity: 0.45, depthWrite: false }),
-    chair: new THREE.MeshToonMaterial({ color: '#2E4F4C', gradientMap: ramp }),
-    hoodie: new THREE.MeshToonMaterial({ color: PALETTE.teal, gradientMap: ramp }),
-    pants: new THREE.MeshToonMaterial({ color: '#24201E', gradientMap: ramp }),
-    skin: new THREE.MeshToonMaterial({ color: '#C68B62', gradientMap: ramp }),
-    hair: new THREE.MeshToonMaterial({ color: '#221713', gradientMap: ramp }),
-    bookColors: [
-      new THREE.MeshToonMaterial({ color: PALETTE.red, gradientMap: ramp }),
-      new THREE.MeshToonMaterial({ color: PALETTE.teal, gradientMap: ramp }),
-      new THREE.MeshToonMaterial({ color: PALETTE.sun, gradientMap: ramp }),
-      new THREE.MeshToonMaterial({ color: PALETTE.saffron, gradientMap: ramp }),
-      new THREE.MeshToonMaterial({ color: '#5A4A6E', gradientMap: ramp }),
-    ],
-    pot: new THREE.MeshToonMaterial({ color: PALETTE.terracotta, gradientMap: ramp }),
-    plant: new THREE.MeshToonMaterial({ color: '#3E7E5D', gradientMap: ramp }),
-  }), [glowTex, plasterTex, posterTex, ramp, screenTex, strataTex, winTex]);
+    booksInst: new THREE.MeshToonMaterial({ color: '#FFFFFF', gradientMap: ramp }),
+  }), [plasterTex, posterTex, ramp, screenTex, strataTex, winTex]);
+
+  useEffect(() => {
+    const dummy = new THREE.Object3D();
+    const col = new THREE.Color();
+    if (shelfBooksInstRef.current) {
+      const palette = [PALETTE.red, PALETTE.teal, PALETTE.sun, PALETTE.saffron, '#5A4A6E'];
+      [-0.45, -0.25, -0.08, 0.1, 0.3, 0.46].forEach((bx, i) => {
+        dummy.position.set(-2.18 + bx, 2.85 + 0.28 + (i % 2) * 0.04, -1.62);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(0.14, 0.46 + (i % 2) * 0.08, 0.28);
+        dummy.updateMatrix();
+        shelfBooksInstRef.current!.setMatrixAt(i, dummy.matrix);
+        col.set(palette[i % palette.length]);
+        shelfBooksInstRef.current!.setColorAt(i, col);
+      });
+      shelfBooksInstRef.current.instanceMatrix.needsUpdate = true;
+      if (shelfBooksInstRef.current.instanceColor) shelfBooksInstRef.current.instanceColor.needsUpdate = true;
+    }
+    if (winFrameInstRef.current) {
+      const bars: Array<[number, number, number, number, number, number]> = [
+        [0, 0.96, 0.04, 2.98, 0.12, 0.12],
+        [0, -0.96, 0.04, 3.04, 0.14, 0.18],
+        [-1.44, 0, 0.04, 0.12, 1.98, 0.12],
+        [1.44, 0, 0.04, 0.12, 1.98, 0.12],
+        [0, 0, 0.04, 0.07, 1.86, 0.08],
+      ];
+      bars.forEach(([x, y, z, sx, sy, sz], i) => {
+        dummy.position.set(0.05 + x, 2.55 + y, -1.81 + z);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(sx, sy, sz);
+        dummy.updateMatrix();
+        winFrameInstRef.current!.setMatrixAt(i, dummy.matrix);
+      });
+      winFrameInstRef.current.instanceMatrix.needsUpdate = true;
+    }
+    if (wallInstRef.current) {
+      dummy.position.set(0, 2.15, -1.95);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(6.6, 4.0, 0.22);
+      dummy.updateMatrix();
+      wallInstRef.current.setMatrixAt(0, dummy.matrix);
+      dummy.position.set(-3.22, 2.15, 0.15);
+      dummy.scale.set(0.22, 4.0, 4.4);
+      dummy.updateMatrix();
+      wallInstRef.current.setMatrixAt(1, dummy.matrix);
+      wallInstRef.current.instanceMatrix.needsUpdate = true;
+    }
+    if (trimInstRef.current) {
+      dummy.position.set(0, 4.18, -1.92);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(6.82, 0.18, 0.34);
+      dummy.updateMatrix();
+      trimInstRef.current.setMatrixAt(0, dummy.matrix);
+      dummy.position.set(0, 0.24, -1.82);
+      dummy.scale.set(6.56, 0.16, 0.08);
+      dummy.updateMatrix();
+      trimInstRef.current.setMatrixAt(1, dummy.matrix);
+      trimInstRef.current.instanceMatrix.needsUpdate = true;
+    }
+  }, []);
 
   useEffect(() => {
     return () => {
       baseGeo.sideGeo.dispose();
       baseGeo.topGeo.dispose();
       boxGeo.dispose();
-      boxEdges.dispose();
-      cylGeo.dispose();
-      sphereGeo.dispose();
       planeGeo.dispose();
       winTex.dispose();
       posterTex.dispose();
       screenTex.dispose();
-      mats.bookColors.forEach((m) => m.dispose());
-      Object.entries(mats).forEach(([k, m]) => {
-        if (k !== 'bookColors' && m instanceof THREE.Material) m.dispose();
-      });
+      Object.values(mats).forEach((m) => m.dispose());
     };
-  }, [baseGeo, boxEdges, boxGeo, cylGeo, mats, planeGeo, posterTex, screenTex, sphereGeo, winTex]);
+  }, [baseGeo, boxGeo, mats, planeGeo, posterTex, screenTex, winTex]);
 
   useFrame((state) => {
     const t = state.clock.elapsedTime;
-    // Avatar breathes gently
-    if (torsoRef.current) {
-      torsoRef.current.scale.y = 0.72 + Math.sin(t * 1.9) * 0.025;
-    }
-    // Subtle alternating typing hands
-    if (armLRef.current) armLRef.current.position.y = 0.96 + Math.sin(t * 9.5) * 0.022;
-    if (armRRef.current) armRRef.current.position.y = 0.96 + Math.cos(t * 9.5) * 0.022;
-    // Curtains drift in evening breeze
     if (curtainLRef.current) curtainLRef.current.rotation.z = Math.sin(t * 1.25) * 0.045;
     if (curtainRRef.current) curtainRRef.current.rotation.z = -Math.sin(t * 1.15 + 0.6) * 0.045;
-    // Steam rises from steel tumbler
-    steamRefs.current.forEach((puff, i) => {
-      if (!puff) return;
-      const cyc = (t * 0.55 + i / 3) % 1;
-      puff.position.set(Math.sin(t * 2 + i * 2) * 0.06, 0.25 + cyc * 0.72, 0);
-      const s = 0.1 + cyc * 0.16;
-      puff.scale.setScalar(s);
-      (puff.material as THREE.MeshBasicMaterial).opacity = (1 - cyc) * 0.48;
-    });
-    // Warm lamp breathing
-    if (lampGlowRef.current) {
-      const s = 1.15 + Math.sin(t * 2.2) * 0.08;
-      lampGlowRef.current.scale.setScalar(s);
-    }
   });
 
   return (
@@ -281,28 +295,12 @@ export const AboutDeskIsland = memo(function AboutDeskIsland({
       <group position={[0, 0.08, -0.15]} name="my-desk-room">
         {/* Floor */}
         <mesh position={[0, 0.08, 0.15]} scale={[6.6, 0.16, 4.4]} geometry={boxGeo} material={mats.floor} />
-        <lineSegments position={[0, 0.08, 0.15]} scale={[6.6, 0.16, 4.4]} geometry={boxEdges} material={edgeMat} />
-
-        {/* Back wall */}
-        <mesh position={[0, 2.15, -1.95]} scale={[6.6, 4.0, 0.22]} geometry={boxGeo} material={mats.wall} />
-        <lineSegments position={[0, 2.15, -1.95]} scale={[6.6, 4.0, 0.22]} geometry={boxEdges} material={edgeMat} />
-        <mesh position={[0, 4.18, -1.92]} scale={[6.82, 0.18, 0.34]} geometry={boxGeo} material={mats.wallTrim} />
-        <mesh position={[0, 0.24, -1.82]} scale={[6.56, 0.16, 0.08]} geometry={boxGeo} material={mats.wallTrim} />
-
-        {/* Left cutaway wall */}
-        <mesh position={[-3.22, 2.15, 0.15]} scale={[0.22, 4.0, 4.4]} geometry={boxGeo} material={mats.wall} />
-        <lineSegments position={[-3.22, 2.15, 0.15]} scale={[0.22, 4.0, 4.4]} geometry={boxEdges} material={edgeMat} />
+        <instancedMesh ref={wallInstRef} args={[boxGeo, mats.wall, 2]} />
+        <instancedMesh ref={trimInstRef} args={[boxGeo, mats.wallTrim, 2]} />
 
         {/* Window with seven hills & moon */}
         <group position={[0.05, 2.55, -1.81]}>
           <mesh scale={[2.8, 1.85, 1]} geometry={planeGeo} material={mats.winSky} />
-          {/* Wooden frame & mullions */}
-          <mesh position={[0, 0.96, 0.04]} scale={[2.98, 0.12, 0.12]} geometry={boxGeo} material={mats.woodDark} />
-          <mesh position={[0, -0.96, 0.04]} scale={[3.04, 0.14, 0.18]} geometry={boxGeo} material={mats.woodDark} />
-          <mesh position={[-1.44, 0, 0.04]} scale={[0.12, 1.98, 0.12]} geometry={boxGeo} material={mats.woodDark} />
-          <mesh position={[1.44, 0, 0.04]} scale={[0.12, 1.98, 0.12]} geometry={boxGeo} material={mats.woodDark} />
-          <mesh position={[0, 0, 0.04]} scale={[0.07, 1.86, 0.08]} geometry={boxGeo} material={mats.woodDark} />
-          {/* Moving curtains */}
           <mesh
             ref={curtainLRef}
             position={[-1.22, 0.02, 0.12]}
@@ -318,103 +316,26 @@ export const AboutDeskIsland = memo(function AboutDeskIsland({
             material={mats.curtain}
           />
         </group>
+        <instancedMesh ref={winFrameInstRef} args={[boxGeo, mats.woodDark, 5]} />
 
-        {/* Bookshelf on upper left back wall */}
-        <group position={[-2.18, 2.85, -1.62]}>
-          <mesh scale={[1.25, 0.09, 0.42]} geometry={boxGeo} material={mats.wood} />
-          {[-0.45, -0.25, -0.08, 0.1, 0.3, 0.46].map((bx, i) => (
-            <mesh
-              key={i}
-              position={[bx, 0.28 + (i % 2) * 0.04, 0]}
-              scale={[0.14, 0.46 + (i % 2) * 0.08, 0.28]}
-              geometry={boxGeo}
-              material={mats.bookColors[i % mats.bookColors.length]}
-            />
-          ))}
-        </group>
+        {/* Bookshelf on upper left back wall (instanced books — 1 draw call!) */}
+        <mesh position={[-2.18, 2.85, -1.62]} scale={[1.25, 0.09, 0.42]} geometry={boxGeo} material={mats.wood} />
+        <instancedMesh ref={shelfBooksInstRef} args={[boxGeo, mats.booksInst, 6]} />
 
         {/* Radar poster on right side of back wall (NARL nod) */}
         <mesh position={[2.22, 2.65, -1.81]} scale={[1.15, 1.44, 1]} geometry={planeGeo} material={mats.poster} />
 
-        {/* ============ WOODEN DESK ============ */}
-        <group position={[0.05, 0.16, -0.95]} name="study-desk">
-          {/* Desktop slab */}
-          <mesh position={[0, 1.05, 0]} scale={[3.4, 0.14, 1.35]} geometry={boxGeo} material={mats.wood} />
-          <lineSegments position={[0, 1.05, 0]} scale={[3.4, 0.14, 1.35]} geometry={boxEdges} material={edgeMat} />
-          {/* Four desk legs */}
-          {[-1.52, 1.52].map((lx) =>
-            [-0.52, 0.52].map((lz) => (
-              <mesh key={`${lx}-${lz}`} position={[lx, 0.52, lz]} scale={[0.14, 1.04, 0.14]} geometry={boxGeo} material={mats.woodDark} />
-            )),
-          )}
-          {/* Side drawer */}
-          <mesh position={[1.18, 0.72, 0]} scale={[0.78, 0.52, 1.15]} geometry={boxGeo} material={mats.woodDark} />
-
-          {/* LARGE LAPTOP */}
-          <group position={[-0.08, 1.13, 0.02]} name="desk-laptop">
-            <mesh position={[0, 0.04, 0.14]} scale={[1.15, 0.07, 0.78]} geometry={boxGeo} material={mats.laptopBody} />
-            <group position={[0, 0.08, -0.24]} rotation={[-0.18, 0, 0]}>
-              <mesh position={[0, 0.42, 0]} scale={[1.15, 0.84, 0.06]} geometry={boxGeo} material={mats.laptopBody} />
-              <mesh position={[0, 0.42, 0.036]} scale={[1.02, 0.68, 1]} geometry={planeGeo} material={mats.laptopScreen} />
-            </group>
-          </group>
-
-          {/* DESK LAMP (warm glow) */}
-          <group position={[-1.22, 1.12, -0.18]} name="desk-lamp">
-            <mesh position={[0, 0.04, 0]} scale={[0.38, 0.08, 0.38]} geometry={cylGeo} material={mats.laptopBody} />
-            <mesh position={[0, 0.42, 0]} rotation={[0, 0, -0.22]} scale={[0.06, 0.76, 0.06]} geometry={cylGeo} material={mats.laptopBody} />
-            <mesh position={[0.16, 0.76, 0.06]} rotation={[0, 0, -0.5]} scale={[0.42, 0.28, 0.42]} geometry={cylGeo} material={mats.lampShade} />
-            <mesh position={[0.24, 0.66, 0.08]} scale={[0.16, 0.16, 0.16]} geometry={sphereGeo} material={mats.lampBulb} />
-            <mesh ref={lampGlowRef} position={[0.24, 0.66, 0.14]} scale={[1.15, 1.15, 1]} geometry={planeGeo} material={mats.glow} />
-          </group>
-
-          {/* STEEL TUMBLER + RISING STEAM */}
-          <group position={[1.05, 1.12, 0.22]} name="steel-tumbler">
-            <mesh position={[0, 0.16, 0]} scale={[0.2, 0.32, 0.2]} geometry={cylGeo} material={mats.steel} />
-            {[0, 1, 2].map((si) => (
-              <mesh
-                key={si}
-                ref={(el) => {
-                  steamRefs.current[si] = el;
-                }}
-                position={[0, 0.38, 0]}
-                geometry={sphereGeo}
-              >
-                <meshBasicMaterial color="#EFE6D2" transparent opacity={0.42} depthWrite={false} />
-              </mesh>
-            ))}
-          </group>
-        </group>
-
-        {/* ============ CHAIR & SEATED AVATAR (BREATHING + TYPING) ============ */}
-        <group position={[-0.02, 0.16, 0.18]} name="seated-avatar">
-          {/* Chair base & legs */}
-          <mesh position={[0, 0.54, 0.18]} scale={[0.78, 0.1, 0.72]} geometry={boxGeo} material={mats.chair} />
-          <mesh position={[0, 1.02, 0.52]} scale={[0.76, 0.92, 0.1]} geometry={boxGeo} material={mats.chair} />
-          {[-0.32, 0.32].map((cx) =>
-            [-0.1, 0.44].map((cz) => (
-              <mesh key={`${cx}-${cz}`} position={[cx, 0.27, cz]} scale={[0.07, 0.54, 0.07]} geometry={cylGeo} material={mats.woodDark} />
-            )),
-          )}
-          {/* Seated legs */}
-          <mesh position={[-0.14, 0.62, -0.05]} scale={[0.2, 0.2, 0.56]} geometry={boxGeo} material={mats.pants} />
-          <mesh position={[0.14, 0.62, -0.05]} scale={[0.2, 0.2, 0.56]} geometry={boxGeo} material={mats.pants} />
-          {/* Breathing torso */}
-          <mesh ref={torsoRef} position={[0, 0.96, 0.18]} scale={[0.56, 0.72, 0.34]} geometry={boxGeo} material={mats.hoodie} />
-          {/* Typing arms reaching toward laptop */}
-          <mesh ref={armLRef} position={[-0.28, 0.96, -0.22]} rotation={[1.25, 0, -0.18]} scale={[0.12, 0.52, 0.12]} geometry={cylGeo} material={mats.hoodie} />
-          <mesh ref={armRRef} position={[0.28, 0.96, -0.22]} rotation={[1.25, 0, 0.18]} scale={[0.12, 0.52, 0.12]} geometry={cylGeo} material={mats.hoodie} />
-          {/* Head & bun */}
-          <mesh position={[0, 1.54, 0.18]} scale={[0.42, 0.42, 0.42]} geometry={sphereGeo} material={mats.skin} />
-          <mesh position={[0, 1.62, 0.22]} scale={[0.46, 0.36, 0.42]} geometry={sphereGeo} material={mats.hair} />
-          <mesh position={[0, 1.48, 0.44]} scale={[0.22, 0.22, 0.22]} geometry={sphereGeo} material={mats.hair} />
-        </group>
-
-        {/* Potted corner plant */}
-        <group position={[2.45, 0.16, -0.85]}>
-          <mesh position={[0, 0.26, 0]} scale={[0.52, 0.52, 0.52]} geometry={cylGeo} material={mats.pot} />
-          <mesh position={[0, 0.76, 0]} scale={[0.68, 0.62, 0.68]} geometry={sphereGeo} material={mats.plant} />
-        </group>
+        {/* CC0 Desk, Laptop, Lamp, Tumbler, Chair, Seated Avatar, Books & Plant */}
+        <AboutCc0Props
+          lampOn={lampOn}
+          steamBoostCount={steamBoostCount}
+          hoveredTarget={hoveredTarget}
+          hoverLabelRef={hoverLabelRef}
+          isActive={isActive}
+          screenMat={mats.laptopScreen}
+          onInteract={onInteract ?? (() => {})}
+          onHoverChange={onHoverChange ?? (() => {})}
+        />
       </group>
     </group>
   );

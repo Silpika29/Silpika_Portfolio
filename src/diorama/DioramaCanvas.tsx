@@ -5,6 +5,7 @@ import type { DioramaChapterId } from './chapters';
 import { ArchipelagoRoadAndRider } from './ArchipelagoRoadAndRider';
 import { GreyBlockIsland } from './GreyBlockIsland';
 import { AboutDeskIsland } from './islands/AboutDeskIsland';
+import type { AboutInteractTarget } from './islands/AboutCc0Props';
 import { ExperienceIsland } from './islands/ExperienceIsland';
 import type { NarlInteractTarget } from './islands/NarlCc0Pad';
 import type { BaInteractTarget } from './islands/BaCc0Pad';
@@ -159,6 +160,12 @@ interface SceneRigProps {
   homeHoverLabelRef?: React.RefObject<HTMLDivElement | null>;
   onHomeInteract?: (target: HomeInteractTarget) => void;
   onHomeHoverChange?: (target: HomeInteractTarget | null) => void;
+  aboutLampOn?: boolean;
+  aboutSteamBoost?: number;
+  aboutHoveredTarget?: AboutInteractTarget | null;
+  aboutHoverLabelRef?: React.RefObject<HTMLDivElement | null>;
+  onAboutInteract?: (target: AboutInteractTarget) => void;
+  onAboutHoverChange?: (target: AboutInteractTarget | null) => void;
   postcardLaunched: boolean;
   inOrbitEnding: boolean;
   onActiveChapterChange: (index: number, id: DioramaChapterId) => void;
@@ -225,6 +232,12 @@ function SceneRig({
   homeHoverLabelRef,
   onHomeInteract,
   onHomeHoverChange,
+  aboutLampOn = true,
+  aboutSteamBoost = 0,
+  aboutHoveredTarget = null,
+  aboutHoverLabelRef,
+  onAboutInteract,
+  onAboutHoverChange,
   postcardLaunched,
   inOrbitEnding,
   onActiveChapterChange,
@@ -594,7 +607,20 @@ function SceneRig({
           );
         }
         if (st.id === 'about') {
-          return <AboutDeskIsland key={st.id} position={st.center} isMobile={isMobile} />;
+          return (
+            <AboutDeskIsland
+              key={st.id}
+              position={st.center}
+              isMobile={isMobile}
+              isActive={st.index === activeIndex}
+              lampOn={aboutLampOn}
+              steamBoostCount={aboutSteamBoost}
+              hoveredTarget={aboutHoveredTarget}
+              hoverLabelRef={aboutHoverLabelRef}
+              onInteract={onAboutInteract}
+              onHoverChange={onAboutHoverChange}
+            />
+          );
         }
         if (st.id === 'journey') {
           return (
@@ -675,6 +701,12 @@ interface DioramaCanvasProps {
   homeHoverLabelRef?: React.RefObject<HTMLDivElement | null>;
   onHomeInteract?: (target: HomeInteractTarget) => void;
   onHomeHoverChange?: (target: HomeInteractTarget | null) => void;
+  aboutLampOn?: boolean;
+  aboutSteamBoost?: number;
+  aboutHoveredTarget?: AboutInteractTarget | null;
+  aboutHoverLabelRef?: React.RefObject<HTMLDivElement | null>;
+  onAboutInteract?: (target: AboutInteractTarget) => void;
+  onAboutHoverChange?: (target: AboutInteractTarget | null) => void;
   canvasInteractive?: boolean;
   postcardLaunched: boolean;
   inOrbitEnding: boolean;
@@ -715,6 +747,12 @@ export function DioramaCanvas({
   homeHoverLabelRef,
   onHomeInteract,
   onHomeHoverChange,
+  aboutLampOn,
+  aboutSteamBoost,
+  aboutHoveredTarget,
+  aboutHoverLabelRef,
+  onAboutInteract,
+  onAboutHoverChange,
   canvasInteractive = false,
   postcardLaunched,
   inOrbitEnding,
@@ -790,6 +828,12 @@ export function DioramaCanvas({
           homeHoverLabelRef={homeHoverLabelRef}
           onHomeInteract={onHomeInteract}
           onHomeHoverChange={onHomeHoverChange}
+          aboutLampOn={aboutLampOn}
+          aboutSteamBoost={aboutSteamBoost}
+          aboutHoveredTarget={aboutHoveredTarget}
+          aboutHoverLabelRef={aboutHoverLabelRef}
+          onAboutInteract={onAboutInteract}
+          onAboutHoverChange={onAboutHoverChange}
           postcardLaunched={postcardLaunched}
           inOrbitEnding={inOrbitEnding}
           onActiveChapterChange={onActiveChapterChange}
