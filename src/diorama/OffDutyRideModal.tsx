@@ -351,6 +351,7 @@ export function OffDutyRideModal({ open, onClose }: OffDutyRideModalProps) {
                   {entities.map((ent) => (
                     <div
                       key={ent.id}
+                      data-offduty-entity={ent.kind}
                       style={{
                         left: `${ent.xPct}%`,
                         top: `${LANE_Y_PCT[ent.lane]}%`,

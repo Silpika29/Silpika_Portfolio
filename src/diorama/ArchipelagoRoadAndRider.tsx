@@ -12,6 +12,7 @@ import {
   EXPERIENCE_CITY_END_IDX,
   EXPERIENCE_CITY_START_IDX,
   EXPERIENCE_GATE_WORLD,
+  ISLAND_STATIONS,
   PROJECT_CITY_END_IDX,
   PROJECT_CITY_START_IDX,
   PROJECTS_GATE_WORLD,
@@ -98,10 +99,17 @@ function buildRoadVisuals() {
       const right = new THREE.Vector3().crossVectors(tan, up).normalize();
       const yaw = Math.atan2(tan.x, tan.z);
 
-      // Keep the arch openings & immediate approach completely free of bridge railing posts
+      // Keep island aprons & arch openings completely free of bridge railing posts
       const distExpGate = Math.hypot(p.x - EXPERIENCE_GATE_WORLD[0], p.z - EXPERIENCE_GATE_WORLD[2]);
       const distProjGate = Math.hypot(p.x - PROJECTS_GATE_WORLD[0], p.z - PROJECTS_GATE_WORLD[2]);
       if (distExpGate < 8.5 || distProjGate < 8.5) continue;
+      const onIslandApron = ISLAND_STATIONS.some((st) => {
+        if (st.id === 'experience-gate' || st.id === 'projects-gate') return false;
+        const dx = p.x - st.center[0];
+        const dz = p.z - st.center[2];
+        return Math.hypot(dx, dz) < 5.6;
+      });
+      if (onIslandApron) continue;
 
       dummy.position.set(p.x, p.y - 0.12, p.z);
       dummy.rotation.set(0, yaw, 0);
