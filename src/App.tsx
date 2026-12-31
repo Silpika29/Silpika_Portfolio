@@ -110,6 +110,7 @@ export function App() {
   const bikeTagRef = useRef<HTMLDivElement | null>(null);
   const panelWrapRef = useRef<HTMLDivElement | null>(null);
   const travelPillRef = useRef<HTMLDivElement | null>(null);
+  const starLabelRefs = useRef<Array<HTMLDivElement | null>>([null, null, null]);
   const lenisRef = useRef<Lenis | null>(null);
   const skipIntroRef = useRef<(() => void) | null>(null);
   const audioRef = useRef<IntroAudioEngine | null>(null);
@@ -520,6 +521,7 @@ export function App() {
               activeJourneyStop={activeJourneyStop}
               selectedSkills={selectedSkills}
               lastSelectedSkill={lastSelectedSkill}
+              starLabelRefs={starLabelRefs}
               postcardLaunched={postcardLaunched}
               inOrbitEnding={inOrbitEnding}
               onActiveChapterChange={handleActiveChapterChange}
@@ -530,6 +532,25 @@ export function App() {
               onContextLost={handleContextLost}
             />
           </Suspense>
+
+          {/* Real-HTML constellation star labels floating above the observatory dome */}
+          {!inIntro && activeId === 'skills' && (
+            <div className="fixed inset-0 z-[26] pointer-events-none select-none" aria-hidden="true">
+              {[0, 1, 2].map((i) => (
+                <div
+                  key={i}
+                  ref={(el) => {
+                    starLabelRefs.current[i] = el;
+                  }}
+                  data-constellation-label={i}
+                  style={{ opacity: 0, transition: 'opacity 180ms ease' }}
+                  className="fixed top-0 left-0 px-2 py-0.5 bg-[#15110F]/92 border border-[#F7C843] text-[#FFD447] poster-body text-[12px] font-bold tracking-wide whitespace-nowrap shadow-md"
+                >
+                  {selectedSkills[i] ?? ''}
+                </div>
+              ))}
+            </div>
+          )}
 
           {/* Small real-HTML name tag following the green sports bike (strictly below headings/buttons/panels) */}
           {!inIntro && (

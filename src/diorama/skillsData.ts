@@ -26,7 +26,7 @@ export const TOOLBOXES: ToolboxDef[] = [
     shortLabel: 'Languages',
     color: '#D9822B',
     accent: '#F7C843',
-    tools: ['Python', 'Java', 'SQL'],
+    tools: ['Python', 'Java', 'SQL', 'TypeScript'],
   },
   {
     id: 'ml-ai',
@@ -35,18 +35,18 @@ export const TOOLBOXES: ToolboxDef[] = [
     color: '#3E8C84',
     accent: '#85E2D7',
     tools: [
+      'Random Forest',
+      'Scikit-learn',
+      'RAG',
+      'ChromaDB',
       'Supervised Learning',
       'Classification',
-      'Random Forest',
       'LSTM',
-      'Scikit-learn',
       'Anomaly Detection',
       'LLMs',
       'Prompt Engineering',
-      'RAG',
       'Embeddings',
       'Semantic Search',
-      'ChromaDB',
       'Gemini API',
       'OpenAI APIs',
     ],
@@ -57,7 +57,7 @@ export const TOOLBOXES: ToolboxDef[] = [
     shortLabel: 'Data',
     color: '#4A6FA5',
     accent: '#A4C8FF',
-    tools: ['Pandas', 'EDA', 'Data Cleaning', 'Data Preprocessing', 'Validation'],
+    tools: ['Pandas', 'EDA', 'Data Cleaning', 'Validation', 'Data Preprocessing'],
   },
   {
     id: 'web-backend',
@@ -66,19 +66,18 @@ export const TOOLBOXES: ToolboxDef[] = [
     color: '#C7493A',
     accent: '#F7C843',
     tools: [
+      'FastAPI',
       'React',
-      'TypeScript',
+      'Supabase',
+      'Flutter',
       'Vite',
       'HTML',
       'CSS',
-      'FastAPI',
       'REST APIs',
       'JWT Authentication',
       'WebSocket',
       'MySQL',
       'MongoDB',
-      'Supabase',
-      'Flutter',
       'Dart',
     ],
   },
@@ -90,11 +89,11 @@ export const TOOLBOXES: ToolboxDef[] = [
     accent: '#EFE6D2',
     tools: [
       'ESP32',
-      'Arduino',
       'OpenCV',
       'MediaPipe',
-      'SQLite',
       'pytest',
+      'Arduino',
+      'SQLite',
       'Vitest',
       'Git',
       'GitHub',
@@ -103,29 +102,51 @@ export const TOOLBOXES: ToolboxDef[] = [
   },
 ];
 
+/** Top 20 strongest verified skills (4 per group) shown initially in the observatory. */
+export const TOP_20_SKILLS: Set<string> = new Set([
+  // Languages (4)
+  'Python', 'Java', 'SQL', 'TypeScript',
+  // AI and ML (4)
+  'Random Forest', 'Scikit-learn', 'RAG', 'ChromaDB',
+  // Data (4)
+  'Pandas', 'EDA', 'Data Cleaning', 'Validation',
+  // Web and Backend (4)
+  'FastAPI', 'React', 'Supabase', 'Flutter',
+  // Hardware and Tools (4)
+  'ESP32', 'OpenCV', 'MediaPipe', 'pytest',
+]);
+
 /** Flat ordered list of all unique skills across the 5 observatory groups. */
 export const ALL_SKILLS: Array<{ skill: string; groupId: ToolboxId; accent: string }> =
   TOOLBOXES.flatMap((g) => g.tools.map((skill) => ({ skill, groupId: g.id, accent: g.accent })));
 
 /**
- * Deterministic 3D sky coordinate in SkillObservatoryIsland local space
- * for every skill so each tapped star sits cleanly above the dome inside view.
+ * Deterministic 3D sky coordinate cleanly ABOVE the observatory dome
+ * (spread nicely so 1–3 picked stars always form a legible constellation with labels).
  */
 export function getSkillStarPosition(skill: string): [number, number, number] {
   const idx = ALL_SKILLS.findIndex((s) => s.skill.toLowerCase() === skill.toLowerCase());
   const safeIdx = idx >= 0 ? idx : 0;
-  // Spread across a wide curved sky canopy directly behind/above the hilltop dome
-  const col = safeIdx % 9;
-  const row = Math.floor(safeIdx / 9);
-  const s1 = Math.sin(safeIdx * 12.9898 + 1.3) * 43758.5453;
-  const r1 = s1 - Math.floor(s1);
-  const s2 = Math.sin(safeIdx * 78.233 + 2.7) * 43758.5453;
-  const r2 = s2 - Math.floor(s2);
-
-  const x = -3.7 + col * 0.94 + (r1 - 0.5) * 0.34;
-  const y = 3.65 + (row % 3) * 0.72 + (r2 - 0.5) * 0.24 - Math.abs(x) * 0.08;
-  const z = -1.65 - (row % 2) * 0.55;
-  return [Number(x.toFixed(2)), Number(y.toFixed(2)), Number(z.toFixed(2))];
+  // Wide fan squarely above the observatory dome (y: 4.5..5.95)
+  const slots: Array<[number, number, number]> = [
+    [-2.1, 4.95, -0.55],
+    [0.05, 5.55, -0.75],
+    [2.15, 4.9, -0.55],
+    [-1.4, 5.75, -0.8],
+    [1.35, 5.65, -0.8],
+    [-2.65, 4.55, -0.45],
+    [2.65, 4.5, -0.45],
+    [-0.65, 4.85, -0.5],
+    [0.85, 4.75, -0.5],
+  ];
+  const base = slots[safeIdx % slots.length];
+  const jx = Math.sin(safeIdx * 7.3) * 0.16;
+  const jy = Math.cos(safeIdx * 5.1) * 0.1;
+  return [
+    Number((base[0] + jx).toFixed(2)),
+    Number((base[1] + jy).toFixed(2)),
+    base[2],
+  ];
 }
 
 /**

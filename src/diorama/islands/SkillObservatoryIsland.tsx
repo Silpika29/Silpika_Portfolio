@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import {
   PALETTE,
   buildRoundIslandGeometry,
@@ -14,13 +14,13 @@ import {
   getToonRamp,
   mulberry32,
 } from '../dioramaArt';
-import { ALL_SKILLS, getSkillStarPosition } from '../skillsData';
 
 interface SkillObservatoryIslandProps {
   position: [number, number, number];
   isMobile: boolean;
   selectedSkills: string[];
   lastSelectedSkill: string | null;
+  starLabelRefs?: React.MutableRefObject<Array<HTMLDivElement | null>>;
 }
 
 /**
@@ -37,7 +37,10 @@ export const SkillObservatoryIsland = memo(function SkillObservatoryIsland({
   isMobile,
   selectedSkills,
   lastSelectedSkill,
+  starLabelRefs,
 }: SkillObservatoryIslandProps) {
+  const { camera, size } = useThree();
+  const projTmp = useMemo(() => new THREE.Vector3(), []);
   const domeYawRef = useRef<THREE.Group>(null);
   const scopePitchRef = useRef<THREE.Group>(null);
   const avatarHeadRef = useRef<THREE.Mesh>(null);
@@ -118,7 +121,7 @@ export const SkillObservatoryIsland = memo(function SkillObservatoryIsland({
 
   const bgStars = useMemo(() => {
     const rng = mulberry32(99123);
-    const count = isMobile ? 48 : 88;
+    const count = isMobile ? 16 : 28;
     const list: Array<{ pos: [number, number, number]; s: number }> = [];
     for (let i = 0; i < count; i++) {
       const a = Math.PI * 0.16 + rng() * Math.PI * 0.68;
@@ -126,7 +129,7 @@ export const SkillObservatoryIsland = memo(function SkillObservatoryIsland({
       const r = 6.2 + rng() * 1.4;
       list.push({
         pos: [Math.cos(a) * r, y, -Math.sin(a) * r + 1.2],
-        s: 0.35 + rng() * 0.9,
+        s: 0.35 + rng() * 0.65,
       });
     }
     return list;
@@ -148,36 +151,39 @@ export const SkillObservatoryIsland = memo(function SkillObservatoryIsland({
     { x: -1.8, y: 0.72, z: -1.6, s: 0.9 },
   ], []);
 
-  // Deterministic constellation stars in the sky dome for all skills (shows lit stars clearly!)
-  const skillStarCoords = useMemo(() => {
-    return ALL_SKILLS.map((entry) => ({
-      skill: entry.skill,
-      pos: getSkillStarPosition(entry.skill),
-    }));
-  }, []);
+  // Use balanced non-overlapping constellation coordinates across the dome sky
 
-  // Compute selected star positions for constellation lines
-  const selectedStarPositions = useMemo(() => {
-    return selectedSkills.map((sk) => getSkillStarPosition(sk));
-  }, [selectedSkills]);
+  // Update Three.js BufferGeometry when selected stars change (spread cleanly for zero label overlap!)
+  const constellationCoords = useMemo(() => {
+    const n = selectedSkills.length;
+    if (n === 1) return [[0.0, 5.65, -0.65] as [number, number, number]];
+    if (n === 2) return [[-2.35, 5.15, -0.55] as [number, number, number], [2.35, 5.15, -0.55] as [number, number, number]];
+    if (n >= 3) {
+      return [
+        [-2.55, 5.05, -0.55] as [number, number, number],
+        [0.0, 5.92, -0.75] as [number, number, number],
+        [2.55, 5.05, -0.55] as [number, number, number],
+      ];
+    }
+    return [] as Array<[number, number, number]>;
+  }, [selectedSkills.length]);
 
-  // Update Three.js BufferGeometry when selected stars change
   useEffect(() => {
     const posAttr = lineGeo.getAttribute('position') as THREE.BufferAttribute;
     const arr = posAttr.array as Float32Array;
-    if (selectedStarPositions.length >= 2) {
+    if (constellationCoords.length >= 2) {
       for (let i = 0; i < 3; i++) {
-        const p = selectedStarPositions[Math.min(i, selectedStarPositions.length - 1)];
+        const p = constellationCoords[Math.min(i, constellationCoords.length - 1)];
         arr[i * 3] = p[0];
         arr[i * 3 + 1] = p[1];
         arr[i * 3 + 2] = p[2];
       }
-      lineGeo.setDrawRange(0, selectedStarPositions.length);
+      lineGeo.setDrawRange(0, constellationCoords.length);
       posAttr.needsUpdate = true;
     } else {
       lineGeo.setDrawRange(0, 0);
     }
-  }, [lineGeo, selectedStarPositions]);
+  }, [constellationCoords, lineGeo]);
 
   // Populate instanced stars, trees, rocks & deck railing posts
   useEffect(() => {
@@ -263,8 +269,9 @@ export const SkillObservatoryIsland = memo(function SkillObservatoryIsland({
 
     let targetYaw = -0.35 + Math.sin(t * 0.16) * 0.18;
     let targetPitch = 0.62;
-    if (lastSelectedSkill) {
-      const sp = getSkillStarPosition(lastSelectedSkill);
+    if (lastSelectedSkill && constellationCoords.length > 0) {
+      const idx = Math.max(0, selectedSkills.indexOf(lastSelectedSkill));
+      const sp = constellationCoords[idx] ?? constellationCoords[constellationCoords.length - 1];
       const dx = sp[0] - 0.15;
       const dy = sp[1] - 3.0;
       const dz = sp[2] - (-0.45);
@@ -283,15 +290,36 @@ export const SkillObservatoryIsland = memo(function SkillObservatoryIsland({
     if (avatarHeadRef.current) {
       avatarHeadRef.current.rotation.x = -0.45 + Math.sin(t * 0.9) * 0.06;
     }
-    // Gentle shimmer on lit star halos
+    // Gentle shimmer on lit star halos + project real-HTML constellation skill labels above dome
     starHaloRefs.current.forEach((halo, i) => {
       if (!halo) return;
       const s = 0.9 + Math.sin(t * 3.1 + i * 1.4) * 0.16;
       halo.scale.set(s, s, 1);
     });
+    if (starLabelRefs) {
+      for (let i = 0; i < 3; i++) {
+        const el = starLabelRefs.current[i];
+        if (!el) continue;
+        const sk = selectedSkills[i];
+        const sp = constellationCoords[i];
+        if (!sk || !sp) {
+          el.style.opacity = '0';
+          continue;
+        }
+        projTmp.set(position[0] + sp[0], position[1] + sp[1] + 0.34, position[2] + sp[2]);
+        projTmp.project(camera);
+        const onScreen = projTmp.z >= -1 && projTmp.z <= 1;
+        if (onScreen) {
+          const sx = (projTmp.x * 0.5 + 0.5) * size.width;
+          const sy = (-projTmp.y * 0.5 + 0.5) * size.height;
+          el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%)`;
+          el.style.opacity = '1';
+        } else {
+          el.style.opacity = '0';
+        }
+      }
+    }
   });
-
-  const selectedSet = useMemo(() => new Set(selectedSkills.map((s) => s.toLowerCase())), [selectedSkills]);
 
   return (
     <group position={position} name="island-skill-observatory">
@@ -308,13 +336,13 @@ export const SkillObservatoryIsland = memo(function SkillObservatoryIsland({
       <mesh position={[0, 1.3, 1.3]} geometry={skyArcGeo} material={mats.skyBackdrop} />
       <instancedMesh ref={skyStarsRef} args={[starGeo, mats.dimStar, bgStars.length]} />
 
-      {/* Interactive skill constellation star points (selected glow bright gold!) */}
+      {/* Interactive skill constellation star points (balanced wide arc above dome!) */}
       <group name="observatory-constellation-stars">
-        {skillStarCoords.map((item, idx) => {
-          const isLit = selectedSet.has(item.skill.toLowerCase());
-          if (!isLit) return null;
+        {selectedSkills.map((sk, idx) => {
+          const sp = constellationCoords[idx];
+          if (!sp) return null;
           return (
-            <group key={item.skill} position={item.pos}>
+            <group key={sk} position={sp}>
               <mesh geometry={starGeo} scale={1.9} material={mats.litStar} />
               <mesh
                 ref={(el) => {

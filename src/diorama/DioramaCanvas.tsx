@@ -137,6 +137,7 @@ interface SceneRigProps {
   activeJourneyStop: number;
   selectedSkills: string[];
   lastSelectedSkill: string | null;
+  starLabelRefs?: React.MutableRefObject<Array<HTMLDivElement | null>>;
   postcardLaunched: boolean;
   inOrbitEnding: boolean;
   onActiveChapterChange: (index: number, id: DioramaChapterId) => void;
@@ -183,6 +184,7 @@ function SceneRig({
   activeJourneyStop,
   selectedSkills,
   lastSelectedSkill,
+  starLabelRefs,
   postcardLaunched,
   inOrbitEnding,
   onActiveChapterChange,
@@ -543,6 +545,7 @@ function SceneRig({
               isMobile={isMobile}
               selectedSkills={selectedSkills}
               lastSelectedSkill={lastSelectedSkill}
+              starLabelRefs={starLabelRefs}
             />
           );
         }
@@ -582,6 +585,7 @@ interface DioramaCanvasProps {
   activeJourneyStop: number;
   selectedSkills: string[];
   lastSelectedSkill: string | null;
+  starLabelRefs?: React.MutableRefObject<Array<HTMLDivElement | null>>;
   postcardLaunched: boolean;
   inOrbitEnding: boolean;
   onActiveChapterChange: (index: number, id: DioramaChapterId) => void;
@@ -601,6 +605,7 @@ export function DioramaCanvas({
   activeJourneyStop,
   selectedSkills,
   lastSelectedSkill,
+  starLabelRefs,
   postcardLaunched,
   inOrbitEnding,
   onActiveChapterChange,
@@ -655,6 +660,7 @@ export function DioramaCanvas({
           activeJourneyStop={activeJourneyStop}
           selectedSkills={selectedSkills}
           lastSelectedSkill={lastSelectedSkill}
+          starLabelRefs={starLabelRefs}
           postcardLaunched={postcardLaunched}
           inOrbitEnding={inOrbitEnding}
           onActiveChapterChange={onActiveChapterChange}
