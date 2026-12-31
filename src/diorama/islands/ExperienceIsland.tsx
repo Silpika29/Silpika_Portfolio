@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { buildGiantCityBase, makeParkingTexture, makeSignTexture } from '../cityShared';
 import { EntranceGate } from '../EntranceGate';
+import { NarlCc0Pad, type NarlInteractTarget } from './NarlCc0Pad';
 import {
   PALETTE,
   buildRoundedHillGeometry,
@@ -188,12 +189,24 @@ interface ExperienceIslandProps {
   position: [number, number, number];
   isMobile: boolean;
   gateRevealRef?: React.MutableRefObject<{ expGate: number; projGate: number }>;
+  onNarlInteract?: (target: NarlInteractTarget) => void;
+  narlDishPulse?: number;
+  narlAvatarWave?: number;
+  narlHoverLabelRef?: React.RefObject<HTMLDivElement | null>;
+  narlHoveredTarget?: NarlInteractTarget | null;
+  onNarlHoverChange?: (target: NarlInteractTarget | null) => void;
 }
 
 export const ExperienceIsland = memo(function ExperienceIsland({
   position,
   isMobile,
   gateRevealRef,
+  onNarlInteract,
+  narlDishPulse = 0,
+  narlAvatarWave = 0,
+  narlHoverLabelRef,
+  narlHoveredTarget = null,
+  onNarlHoverChange,
 }: ExperienceIslandProps) {
   const treeTrunksRef = useRef<THREE.InstancedMesh>(null);
   const treeCanopiesRef = useRef<THREE.InstancedMesh>(null);
@@ -586,73 +599,20 @@ export const ExperienceIsland = memo(function ExperienceIsland({
       <instancedMesh ref={parkInstRef} args={[planeGeo, mats.park, EXPERIENCE_CITY_AREAS.length]} />
 
       {/* ================================================================ */}
-      {/* PAD 1: NARL, ISRO                                                */}
+      {/* PAD 1: NARL, ISRO (CC0 Kenney GLB quality test + interactions!)  */}
       {/* ================================================================ */}
       <group position={EXPERIENCE_CITY_AREAS[0].localPos} name="exp-pad-narl">
-        <mesh
-          position={[EXPERIENCE_CITY_AREAS[0].signOffset[0], EXPERIENCE_CITY_AREAS[0].signOffset[1] + 0.36, EXPERIENCE_CITY_AREAS[0].signOffset[2] + 0.058]}
-          scale={[2.28, 0.5, 1]}
-          geometry={planeGeo}
-        >
-          <meshBasicMaterial map={areaSignTextures[0]} color="#FFFFFF" />
-        </mesh>
-
-        {/* Small hills & rocks */}
-        <mesh position={[-3.3, 0.06, -1.9]} geometry={smallHillGeo} material={mats.hill} />
-        <mesh position={[2.6, 0.06, -2.1]} scale={[0.85, 0.72, 0.85]} geometry={smallHillGeo} material={mats.hill} />
-        <instancedMesh ref={rockInstRef} args={[rockGeo, mats.rock, 4]} />
-        <instancedMesh ref={fencePostRef} args={[boxGeo, mats.wood, 5]} />
-
-        {/* Blinking antenna field */}
-        <instancedMesh ref={antPoleInstRef} args={[cylGeo, mats.metal, 9]} />
-        <instancedMesh ref={antTipInstRef} args={[sphereGeo, mats.blinkRed, 9]} />
-
-        {/* Rotating parabolic dish tilted skyward */}
-        <group position={[-0.4, 0.12, -0.55]}>
-          <mesh position={[0, 0.24, 0]} scale={[1.25, 0.48, 1.25]} geometry={cylGeo} material={mats.metal} />
-          <mesh position={[0, 0.92, 0]} scale={[0.34, 1.12, 0.34]} geometry={cylGeo} material={mats.darkMetal} />
-          <group ref={dishYawRef} position={[0, 1.54, 0]}>
-            <group rotation={[0.16, 0, -0.18]}>
-              <mesh geometry={dishGeo} material={mats.dish} />
-              <mesh geometry={dishGeo} material={inkMat} scale={[1.03, 1.03, 1.03]} />
-              <mesh position={[0, 0.62, 0]} scale={[0.07, 0.88, 0.07]} geometry={cylGeo} material={mats.gold} />
-              <mesh position={[0, 1.06, 0]} scale={[0.16, 0.16, 0.16]} geometry={sphereGeo} material={mats.gold} />
-            </group>
-          </group>
-        </group>
-
-        {/* Control room with 3 moving telemetry screens & seated person */}
-        <group position={[1.85, 0.12, -0.15]} scale={0.86}>
-          <mesh position={[0, 0.07, 0]} scale={[2.9, 0.14, 2.15]} geometry={boxGeo} material={mats.warmWall} />
-          <mesh position={[0, 1.05, -0.98]} scale={[2.9, 1.9, 0.16]} geometry={boxGeo} material={mats.cream} />
-          <mesh position={[-1.36, 1.05, 0]} scale={[0.16, 1.9, 2.15]} geometry={boxGeo} material={mats.cream} />
-          <mesh position={[1.36, 1.05, 0]} scale={[0.16, 1.9, 2.15]} geometry={boxGeo} material={mats.cream} />
-          <mesh position={[0, 2.02, 0]} scale={[3.1, 0.18, 2.35]} geometry={boxGeo} material={mats.teal} />
-          <lineSegments position={[0, 2.02, 0]} scale={[3.1, 0.18, 2.35]} geometry={boxEdges} material={edgeMat} />
-          <mesh position={[-0.78, 1.24, -0.88]} scale={[0.7, 0.46, 1]} geometry={planeGeo} material={mats.scrWave} />
-          <mesh position={[0, 1.24, -0.88]} scale={[0.7, 0.46, 1]} geometry={planeGeo} material={mats.scrBars} />
-          <mesh position={[0.78, 1.24, -0.88]} scale={[0.7, 0.46, 1]} geometry={planeGeo} material={mats.scrLine} />
-          <mesh position={[0, 0.62, -0.45]} scale={[2.2, 0.08, 0.65]} geometry={boxGeo} material={mats.wood} />
-          <mesh position={[0, 0.4, 0.25]} scale={[0.44, 0.08, 0.44]} geometry={boxGeo} material={mats.navy} />
-          <mesh position={[0, 0.72, 0.18]} scale={[0.42, 0.56, 0.28]} geometry={boxGeo} material={mats.saffron} />
-          <mesh position={[0, 1.14, 0.18]} scale={[0.32, 0.32, 0.32]} geometry={sphereGeo} material={mats.cream} />
-        </group>
-
-        {/* Satellite & upward signal rings */}
-        {[0, 1, 2].map((i) => (
-          <mesh key={i} ref={(el) => { ringRefs.current[i] = el; }} rotation={[Math.PI / 2, 0, 0]} geometry={ringGeo}>
-            <meshBasicMaterial color={i % 2 === 0 ? '#F7C843' : '#6CE5D8'} transparent opacity={0.5} />
-          </mesh>
-        ))}
-        <group ref={satRef} position={[-0.35, 4.55, -0.5]}>
-          <mesh scale={[0.56, 0.44, 0.44]} geometry={boxGeo} material={mats.gold} />
-          <mesh position={[-0.96, 0, 0]} scale={[1.22, 0.05, 0.58]} geometry={boxGeo} material={mats.solar} />
-          <mesh position={[0.96, 0, 0]} scale={[1.22, 0.05, 0.58]} geometry={boxGeo} material={mats.solar} />
-          <mesh position={[0, 0.3, 0]}>
-            <sphereGeometry args={[0.085, 8, 8]} />
-            <meshBasicMaterial ref={satBlinkMatRef} color="#E0452F" />
-          </mesh>
-        </group>
+        <NarlCc0Pad
+          onInteract={onNarlInteract ?? (() => {})}
+          dishPulseCount={narlDishPulse}
+          avatarWaveCount={narlAvatarWave}
+          hoverLabelRef={narlHoverLabelRef}
+          hoveredTarget={narlHoveredTarget}
+          onHoverChange={onNarlHoverChange ?? (() => {})}
+          screenMats={{ wave: mats.scrWave, bars: mats.scrBars, line: mats.scrLine }}
+          signTexture={areaSignTextures[0]}
+          signOffset={EXPERIENCE_CITY_AREAS[0].signOffset}
+        />
       </group>
 
       {/* ================================================================ */}

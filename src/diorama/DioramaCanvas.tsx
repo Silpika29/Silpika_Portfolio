@@ -6,6 +6,7 @@ import { ArchipelagoRoadAndRider } from './ArchipelagoRoadAndRider';
 import { GreyBlockIsland } from './GreyBlockIsland';
 import { AboutDeskIsland } from './islands/AboutDeskIsland';
 import { ExperienceIsland } from './islands/ExperienceIsland';
+import type { NarlInteractTarget } from './islands/NarlCc0Pad';
 import { GroundStationIsland } from './islands/GroundStationIsland';
 import { HomeIsland } from './islands/HomeIsland';
 import { JourneyHillIsland } from './islands/JourneyHillIsland';
@@ -138,6 +139,12 @@ interface SceneRigProps {
   selectedSkills: string[];
   lastSelectedSkill: string | null;
   starLabelRefs?: React.MutableRefObject<Array<HTMLDivElement | null>>;
+  onNarlInteract?: (target: NarlInteractTarget) => void;
+  narlDishPulse?: number;
+  narlAvatarWave?: number;
+  narlHoverLabelRef?: React.RefObject<HTMLDivElement | null>;
+  narlHoveredTarget?: NarlInteractTarget | null;
+  onNarlHoverChange?: (target: NarlInteractTarget | null) => void;
   postcardLaunched: boolean;
   inOrbitEnding: boolean;
   onActiveChapterChange: (index: number, id: DioramaChapterId) => void;
@@ -185,6 +192,12 @@ function SceneRig({
   selectedSkills,
   lastSelectedSkill,
   starLabelRefs,
+  onNarlInteract,
+  narlDishPulse,
+  narlAvatarWave,
+  narlHoverLabelRef,
+  narlHoveredTarget,
+  onNarlHoverChange,
   postcardLaunched,
   inOrbitEnding,
   onActiveChapterChange,
@@ -520,6 +533,12 @@ function SceneRig({
               position={st.center}
               isMobile={isMobile}
               gateRevealRef={gateRevealRef}
+              onNarlInteract={onNarlInteract}
+              narlDishPulse={narlDishPulse}
+              narlAvatarWave={narlAvatarWave}
+              narlHoverLabelRef={narlHoverLabelRef}
+              narlHoveredTarget={narlHoveredTarget}
+              onNarlHoverChange={onNarlHoverChange}
             />
           );
         }
@@ -586,6 +605,12 @@ interface DioramaCanvasProps {
   selectedSkills: string[];
   lastSelectedSkill: string | null;
   starLabelRefs?: React.MutableRefObject<Array<HTMLDivElement | null>>;
+  onNarlInteract?: (target: NarlInteractTarget) => void;
+  narlDishPulse?: number;
+  narlAvatarWave?: number;
+  narlHoverLabelRef?: React.RefObject<HTMLDivElement | null>;
+  narlHoveredTarget?: NarlInteractTarget | null;
+  onNarlHoverChange?: (target: NarlInteractTarget | null) => void;
   postcardLaunched: boolean;
   inOrbitEnding: boolean;
   onActiveChapterChange: (index: number, id: DioramaChapterId) => void;
@@ -606,6 +631,12 @@ export function DioramaCanvas({
   selectedSkills,
   lastSelectedSkill,
   starLabelRefs,
+  onNarlInteract,
+  narlDishPulse,
+  narlAvatarWave,
+  narlHoverLabelRef,
+  narlHoveredTarget,
+  onNarlHoverChange,
   postcardLaunched,
   inOrbitEnding,
   onActiveChapterChange,
@@ -661,6 +692,12 @@ export function DioramaCanvas({
           selectedSkills={selectedSkills}
           lastSelectedSkill={lastSelectedSkill}
           starLabelRefs={starLabelRefs}
+          onNarlInteract={onNarlInteract}
+          narlDishPulse={narlDishPulse}
+          narlAvatarWave={narlAvatarWave}
+          narlHoverLabelRef={narlHoverLabelRef}
+          narlHoveredTarget={narlHoveredTarget}
+          onNarlHoverChange={onNarlHoverChange}
           postcardLaunched={postcardLaunched}
           inOrbitEnding={inOrbitEnding}
           onActiveChapterChange={onActiveChapterChange}

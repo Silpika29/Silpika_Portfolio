@@ -7,6 +7,7 @@ import {
   getTotalCityStars,
 } from './cityScore';
 import { SkillObservatoryOverlay } from './SkillObservatoryOverlay';
+import type { NarlInteractTarget } from './islands/NarlCc0Pad';
 import {
   APPROVED_NARL_BULLETS,
   BA_BULLETS,
@@ -28,6 +29,10 @@ interface ChapterHudProps {
   onOpenNarlActivity: () => void;
   onOpenBaActivity: () => void;
   onOpenExpCaseStudy: (id: 'narl' | 'ba') => void;
+  narlFactCard: { title: string; body: string } | null;
+  onDismissNarlFact: () => void;
+  onNarlInteract: (target: NarlInteractTarget) => void;
+  onNarlHoverChange: (target: NarlInteractTarget | null) => void;
   onOpenMineGame: () => void;
   onOpenMineCaseStudy: () => void;
   onOpenRythuGame: () => void;
@@ -101,6 +106,10 @@ export function ChapterHud({
   onOpenNarlActivity,
   onOpenBaActivity,
   onOpenExpCaseStudy,
+  narlFactCard,
+  onDismissNarlFact,
+  onNarlInteract,
+  onNarlHoverChange,
   onOpenMineGame,
   onOpenMineCaseStudy,
   onOpenRythuGame,
@@ -230,7 +239,7 @@ export function ChapterHud({
                   ? 'AI/ML Research Intern · Jun 2025 – Jul 2025'
                   : 'Virtual experience program (Forage) · Dec 2024'}
               </p>
-              <ul className="mt-1 sm:mt-2 m-0 pl-4 list-disc marker:text-[#E8862E] flex flex-col gap-0.5 sm:gap-1 poster-body text-[11.5px] sm:text-[14px] leading-[1.24] sm:leading-[1.32] text-[#EFE6D2]/88">
+              <ul className="mt-1 sm:mt-2 m-0 pl-4 list-disc marker:text-[#E8862E] flex flex-col gap-0.5 sm:gap-1 poster-body text-[11px] sm:text-[14px] leading-[1.18] sm:leading-[1.32] text-[#EFE6D2]/88">
                 {(isNarl ? APPROVED_NARL_BULLETS : BA_BULLETS.slice(0, 2)).map((item) => (
                   <li key={item}>{item}</li>
                 ))}
@@ -272,6 +281,57 @@ export function ChapterHud({
                 Read more
               </button>
             </div>
+
+            {isNarl && (
+              <div className="flex flex-col gap-1.5 pt-0.5 pointer-events-auto">
+                <div className="flex flex-wrap items-center gap-1.5" aria-label="Interactive NARL objects">
+                  {(
+                    [
+                      { id: 'dish', label: 'Dish' },
+                      { id: 'screens', label: 'Screens' },
+                      { id: 'satellite', label: 'Satellite' },
+                      { id: 'avatar', label: 'Avatar' },
+                    ] as Array<{ id: NarlInteractTarget; label: string }>
+                  ).map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      data-narl-obj-btn={item.id}
+                      onFocus={() => onNarlHoverChange(item.id)}
+                      onBlur={() => onNarlHoverChange(null)}
+                      onMouseEnter={() => onNarlHoverChange(item.id)}
+                      onMouseLeave={() => onNarlHoverChange(null)}
+                      onClick={() => onNarlInteract(item.id)}
+                      className="border border-[#F7C843]/45 bg-[#1B1613]/92 hover:bg-[#F7C843] hover:text-[#15110F] text-[#EFE6D2] px-2.5 py-1 poster-body text-[12px] font-semibold cursor-pointer transition-colors"
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+                {narlFactCard && (
+                  <div
+                    data-narl-fact-card
+                    role="status"
+                    className="border border-[#F7C843]/70 bg-[#1B1613]/96 px-3 py-2 flex items-start justify-between gap-2 shadow-xl"
+                  >
+                    <div>
+                      <p className="poster-eyebrow text-[10px] text-[#F7C843] m-0">{narlFactCard.title}</p>
+                      <p className="poster-body text-[12.5px] sm:text-[13px] leading-snug text-[#EFE6D2] m-0 mt-0.5">
+                        {narlFactCard.body}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      aria-label="Dismiss note"
+                      onClick={onDismissNarlFact}
+                      className="text-[#EFE6D2]/70 hover:text-[#F7C843] bg-transparent border-0 text-[16px] leading-none cursor-pointer px-1"
+                    >
+                      ×
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </>
         ) : isJourney ? (
           <div className="flex flex-col gap-3 pointer-events-auto">

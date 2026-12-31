@@ -24,6 +24,13 @@ import {
   type ExperienceCaseId,
   ExperienceCaseStudyModal,
 } from './diorama/ExperienceCaseStudyModal';
+import type { NarlInteractTarget } from './diorama/islands/NarlCc0Pad';
+import {
+  APPROVED_NARL_BULLETS,
+  DIORAMA_CHAPTERS,
+  type DioramaChapter,
+  type DioramaChapterId,
+} from './diorama/chapters';
 import { MineMindsCaseStudyModal } from './diorama/MineMindsCaseStudyModal';
 import { MineMindsGameModal } from './diorama/MineMindsGameModal';
 import { NarlAnomalyModal } from './diorama/NarlAnomalyModal';
@@ -35,11 +42,6 @@ import { RythuVaniGameModal } from './diorama/RythuVaniGameModal';
 import { SareeTryOnCaseStudyModal } from './diorama/SareeTryOnCaseStudyModal';
 import { SareeTryOnGameModal } from './diorama/SareeTryOnGameModal';
 import { MAX_SELECTED_SKILLS } from './diorama/skillsData';
-import {
-  DIORAMA_CHAPTERS,
-  type DioramaChapter,
-  type DioramaChapterId,
-} from './diorama/chapters';
 import { ChapterRail, NavBar } from './diorama/NavBar';
 import { QuickView } from './diorama/QuickView';
 import {
@@ -74,6 +76,11 @@ export function App() {
   const [inIntro, setInIntro] = useState(true);
   const [readMoreChapter, setReadMoreChapter] = useState<DioramaChapter | null>(null);
   const [narlModalOpen, setNarlModalOpen] = useState(false);
+  const [narlDishPulse, setNarlDishPulse] = useState(0);
+  const [narlAvatarWave, setNarlAvatarWave] = useState(0);
+  const [narlHoveredTarget, setNarlHoveredTarget] = useState<NarlInteractTarget | null>(null);
+  const [narlFactCard, setNarlFactCard] = useState<{ title: string; body: string } | null>(null);
+  const narlHoverLabelRef = useRef<HTMLDivElement | null>(null);
   const [baModalOpen, setBaModalOpen] = useState(false);
   const [expCaseId, setExpCaseId] = useState<ExperienceCaseId>(null);
   const [mineGameOpen, setMineGameOpen] = useState(false);
@@ -186,6 +193,28 @@ export function App() {
     setAboutModalOpen(true);
   }, []);
   const handleCloseAboutLaptop = useCallback(() => setAboutModalOpen(false), []);
+  const handleNarlInteract = useCallback((target: NarlInteractTarget) => {
+    if (target === 'dish') {
+      setNarlDishPulse((c) => c + 1);
+      setNarlFactCard({
+        title: 'Signal sent',
+        body: 'Radar dish pulsed a signal upward toward the orbiting satellite.',
+      });
+    } else if (target === 'screens') {
+      setNarlModalOpen(true);
+    } else if (target === 'satellite') {
+      setNarlFactCard({
+        title: 'NARL, ISRO · Verified fact',
+        body: APPROVED_NARL_BULLETS[0],
+      });
+    } else if (target === 'avatar') {
+      setNarlAvatarWave((c) => c + 1);
+      setNarlFactCard({
+        title: 'Silpika Jattimyni · Role',
+        body: 'AI/ML Research Intern at NARL, ISRO (Jun 2025 – Jul 2025).',
+      });
+    }
+  }, []);
   const handleToggleSkill = useCallback((skill: string) => {
     setSelectedSkills((prev) => {
       if (prev.includes(skill)) {
@@ -522,6 +551,12 @@ export function App() {
               selectedSkills={selectedSkills}
               lastSelectedSkill={lastSelectedSkill}
               starLabelRefs={starLabelRefs}
+              onNarlInteract={handleNarlInteract}
+              narlDishPulse={narlDishPulse}
+              narlAvatarWave={narlAvatarWave}
+              narlHoverLabelRef={narlHoverLabelRef}
+              narlHoveredTarget={narlHoveredTarget}
+              onNarlHoverChange={setNarlHoveredTarget}
               postcardLaunched={postcardLaunched}
               inOrbitEnding={inOrbitEnding}
               onActiveChapterChange={handleActiveChapterChange}
@@ -550,6 +585,17 @@ export function App() {
                 </div>
               ))}
             </div>
+          )}
+
+          {/* Floating hover label for interactive CC0 NARL objects */}
+          {!inIntro && activeId === 'narl' && (
+            <div
+              ref={narlHoverLabelRef}
+              data-narl-hover-label
+              aria-hidden="true"
+              style={{ opacity: 0, transition: 'opacity 140ms ease' }}
+              className="fixed top-0 left-0 z-[27] pointer-events-none select-none px-2.5 py-1 bg-[#15110F]/94 border border-[#F7C843] text-[#FFD447] poster-body text-[12px] font-bold tracking-wide whitespace-nowrap shadow-lg"
+            />
           )}
 
           {/* Small real-HTML name tag following the green sports bike (strictly below headings/buttons/panels) */}
@@ -616,6 +662,10 @@ export function App() {
             onOpenNarlActivity={() => setNarlModalOpen(true)}
             onOpenBaActivity={() => setBaModalOpen(true)}
             onOpenExpCaseStudy={setExpCaseId}
+            narlFactCard={narlFactCard}
+            onDismissNarlFact={() => setNarlFactCard(null)}
+            onNarlInteract={handleNarlInteract}
+            onNarlHoverChange={setNarlHoveredTarget}
             onOpenMineGame={() => setMineGameOpen(true)}
             onOpenMineCaseStudy={() => setMineCaseStudyOpen(true)}
             onOpenRythuGame={() => setRythuGameOpen(true)}
