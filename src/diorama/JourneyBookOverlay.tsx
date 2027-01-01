@@ -1,18 +1,22 @@
 import { useRef } from 'react';
-import { BOOK_SPREADS, type BookSpreadId } from './journeyBookData';
+import { BOOK_ORDER, BOOK_SPREADS, type BookSpreadId } from './journeyBookData';
+import type { DioramaChapterId } from './chapters';
 
 interface JourneyBookOverlayProps {
   visible: boolean;
   spread: BookSpreadId;
   showAll: boolean;
   bellRang: boolean;
+  s2WindowLit: boolean;
+  s3CapTossed: boolean;
   onOpenBook: () => void;
   onPrevSpread: () => void;
   onNextSpread: () => void;
-  onSelectDot: (id: BookSpreadId) => void;
-  onPullTabS1: () => void;
+  onSelectSpread: (id: BookSpreadId) => void;
+  onPullTab: (id: 's1' | 's2' | 's3') => void;
   onShowAll: () => void;
   onCloseShowAll: () => void;
+  onJumpToChapter: (id: DioramaChapterId) => void;
 }
 
 export function JourneyBookOverlay({
@@ -20,17 +24,20 @@ export function JourneyBookOverlay({
   spread,
   showAll,
   bellRang,
+  s2WindowLit,
+  s3CapTossed,
   onOpenBook,
   onPrevSpread,
   onNextSpread,
-  onSelectDot,
-  onPullTabS1,
+  onSelectSpread,
+  onPullTab,
   onShowAll,
   onCloseShowAll,
+  onJumpToChapter,
 }: JourneyBookOverlayProps) {
   const ptr = visible ? 'pointer-events-auto' : 'pointer-events-none';
   const touchXRef = useRef<number | null>(null);
-  const s1 = BOOK_SPREADS[0];
+  const activeSpread = BOOK_SPREADS.find((s) => s.id === spread) ?? null;
 
   const onTouchStart = (e: React.TouchEvent) => {
     touchXRef.current = e.touches[0]?.clientX ?? null;
@@ -40,11 +47,11 @@ export function JourneyBookOverlay({
     const dx = (e.changedTouches[0]?.clientX ?? touchXRef.current) - touchXRef.current;
     touchXRef.current = null;
     if (Math.abs(dx) < 42) return;
-    if (dx < 0 && spread === 'cover') onOpenBook();
-    if (dx > 0 && spread === 's1') onPrevSpread();
+    const idx = BOOK_ORDER.indexOf(spread);
+    if (dx < 0 && idx < BOOK_ORDER.length - 1) onNextSpread();
+    if (dx > 0 && idx > 0) onPrevSpread();
   };
 
-  // SHOW ALL (verified facts from content.ts)
   if (showAll) {
     return (
       <div className={`flex flex-col gap-2 ${ptr}`} data-journey-show-all-panel aria-live="polite">
@@ -100,6 +107,9 @@ export function JourneyBookOverlay({
     );
   }
 
+  const tabDone =
+    spread === 's1' ? bellRang : spread === 's2' ? s2WindowLit : spread === 's3' ? s3CapTossed : false;
+
   return (
     <div
       className={`flex flex-col gap-2 sm:gap-2.5 ${ptr}`}
@@ -153,32 +163,29 @@ export function JourneyBookOverlay({
         </>
       )}
 
-      {/* SPREAD 1: CLASS X */}
-      {spread === 's1' && (
+      {/* SPREADS 1, 2, 3 */}
+      {activeSpread && (
         <>
           <div className="flex items-center justify-between gap-2">
             <p className="poster-eyebrow text-[11px] sm:text-[13px] text-[#F7C843] m-0" data-journey-page-label>
-              {s1.pageLabel}
+              {activeSpread.pageLabel}
             </p>
-            {/* 3 progress dots */}
             <div className="flex items-center gap-2" role="group" aria-label="Book pages">
               {BOOK_SPREADS.map((sp) => {
                 const active = sp.id === spread;
-                const enabled = sp.availableInPhaseA;
                 return (
                   <button
                     key={sp.id}
                     type="button"
                     data-journey-dot={sp.pageNumber}
-                    aria-label={enabled ? `Page ${sp.pageNumber}: ${sp.year}` : `Page ${sp.pageNumber} (Phase B)`}
+                    aria-label={`Page ${sp.pageNumber}: ${sp.year}`}
                     aria-current={active ? 'page' : undefined}
-                    disabled={!enabled}
-                    onClick={() => enabled && onSelectDot(sp.id)}
+                    onClick={() => onSelectSpread(sp.id)}
                     style={{
                       backgroundColor: active ? '#F7C843' : 'rgba(239,230,210,0.22)',
                       borderColor: active ? '#F7C843' : 'rgba(239,230,210,0.45)',
                     }}
-                    className={`${ptr} w-3.5 h-3.5 rounded-full border cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7C843]`}
+                    className={`${ptr} w-3.5 h-3.5 rounded-full border cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7C843]`}
                   />
                 );
               })}
@@ -186,39 +193,41 @@ export function JourneyBookOverlay({
           </div>
 
           <article
-            data-journey-spread-card="1"
-            style={{ borderColor: s1.accent }}
+            data-journey-spread-card={activeSpread.pageNumber}
+            style={{ borderColor: activeSpread.accent }}
             className="border-2 bg-[#171311]/95 px-3.5 py-2.5 sm:px-5 sm:py-3.5 flex flex-col gap-1 shadow-xl"
           >
             <p data-journey-year className="poster-display text-[36px] sm:text-[64px] leading-[0.9] text-[#F7C843] m-0">
-              {s1.year}
+              {activeSpread.year}
             </p>
             <h2
               id="heading-journey"
               className="poster-body text-[18px] sm:text-[28px] leading-[1.15] font-extrabold text-[#EFE6D2] m-0 mt-0.5"
             >
-              {s1.name}
+              {activeSpread.name}
             </h2>
             <p className="poster-body text-[16px] sm:text-[22px] font-bold text-[#8AE0D8] m-0 mt-0.5">
-              {s1.marks}
+              {activeSpread.marks}
             </p>
             <p className="poster-body text-[13px] sm:text-[15px] text-[#EFE6D2]/88 m-0 leading-snug">
-              {s1.line}
+              {activeSpread.line}
             </p>
           </article>
 
-          {/* Accessible Pull Tab Button */}
           <button
             type="button"
             data-journey-pull-tab
-            onClick={onPullTabS1}
-            style={{ borderColor: '#F7C843', backgroundColor: bellRang ? '#F7C843' : 'rgba(30,22,18,0.94)', color: bellRang ? '#15110F' : '#F7C843' }}
+            onClick={() => onPullTab(activeSpread.id)}
+            style={{
+              borderColor: '#F7C843',
+              backgroundColor: tabDone ? '#F7C843' : 'rgba(30,22,18,0.94)',
+              color: tabDone ? '#15110F' : '#F7C843',
+            }}
             className={`${ptr} border-2 px-4 py-2 min-h-[48px] poster-body text-[13px] sm:text-[15px] font-extrabold uppercase tracking-wider cursor-pointer self-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EFE6D2]`}
           >
-            {bellRang ? `🔔 ${s1.tabDoneLabel}` : `▸ Pull tab: ${s1.tabLabel}`}
+            {tabDone ? `✓ ${activeSpread.tabDoneLabel}` : `▸ Pull tab: ${activeSpread.tabLabel}`}
           </button>
 
-          {/* Previous / Next / Show all */}
           <div className="flex flex-wrap items-center gap-2 pt-0.5">
             <button
               type="button"
@@ -232,10 +241,8 @@ export function JourneyBookOverlay({
             <button
               type="button"
               data-journey-next
-              disabled
-              title="Spread 2 & 3 coming in Phase B"
               onClick={onNextSpread}
-              className={`${ptr} poster-btn-primary min-h-[52px] sm:min-h-[60px] px-4 text-[13px] sm:text-[14px] opacity-45 cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7C843]`}
+              className={`${ptr} poster-btn-primary min-h-[52px] sm:min-h-[60px] px-4 text-[13px] sm:text-[14px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7C843]`}
             >
               Next
             </button>
@@ -246,6 +253,68 @@ export function JourneyBookOverlay({
               className={`${ptr} border border-[#EFE6D2]/40 bg-[#15110F]/90 hover:border-[#F7C843] text-[#EFE6D2] min-h-[52px] sm:min-h-[60px] px-4 poster-body text-[13px] sm:text-[14px] font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7C843]`}
             >
               Show all
+            </button>
+          </div>
+        </>
+      )}
+
+      {/* END SPREAD: "What's next?" */}
+      {spread === 'end' && (
+        <>
+          <p className="poster-eyebrow text-[11px] sm:text-[13px] text-[#6CE5D8] m-0">
+            06 · Journey · Epilogue
+          </p>
+          <h2
+            id="heading-journey"
+            className="poster-display text-[38px] sm:text-[clamp(52px,7vw,92px)] leading-[0.9] text-[#EFE6D2] m-0 drop-shadow-[0_4px_18px_rgba(21,17,15,0.94)]"
+          >
+            What&apos;s next?
+          </h2>
+          <p className="poster-body text-[13.5px] sm:text-[16px] text-[#EFE6D2]/88 m-0 leading-snug">
+            Class X (84%) → Class XII (91.6%) → B.Tech AI &amp; ML (CGPA 8.86/10, expected 2027).
+          </p>
+
+          <div className="flex items-center gap-2 py-0.5" role="group" aria-label="Jump to education page">
+            {BOOK_SPREADS.map((sp) => (
+              <button
+                key={sp.id}
+                type="button"
+                data-journey-dot={sp.pageNumber}
+                aria-label={`Page ${sp.pageNumber}: ${sp.year}`}
+                onClick={() => onSelectSpread(sp.id)}
+                style={{ borderColor: sp.accent }}
+                className={`${ptr} border bg-[#171311]/92 text-[#EFE6D2] hover:bg-[#F7C843] hover:text-[#15110F] px-2.5 py-1 poster-body text-[11px] sm:text-[12px] font-bold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7C843]`}
+              >
+                {sp.pageNumber}. {sp.year}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 pt-0.5">
+            <button
+              type="button"
+              data-journey-see-projects
+              onClick={() => onJumpToChapter('projects')}
+              className={`${ptr} poster-btn-primary min-h-[52px] sm:min-h-[60px] px-4 text-[13px] sm:text-[14px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7C843]`}
+            >
+              See my projects
+            </button>
+            <button
+              type="button"
+              data-journey-contact-btn
+              onClick={() => onJumpToChapter('contact')}
+              className={`${ptr} poster-btn-secondary min-h-[52px] sm:min-h-[60px] px-4 text-[13px] sm:text-[14px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7C843]`}
+              style={{ backgroundColor: 'rgba(21,17,15,0.92)' }}
+            >
+              Contact
+            </button>
+            <button
+              type="button"
+              data-journey-read-again
+              onClick={() => onSelectSpread('cover')}
+              className={`${ptr} border border-[#EFE6D2]/40 bg-[#15110F]/90 hover:border-[#F7C843] text-[#EFE6D2] min-h-[52px] sm:min-h-[60px] px-4 poster-body text-[13px] sm:text-[14px] font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7C843]`}
+            >
+              Read again
             </button>
           </div>
         </>

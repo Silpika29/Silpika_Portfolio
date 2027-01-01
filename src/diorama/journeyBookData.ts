@@ -2,8 +2,7 @@
  * Verified facts for Journey: "Living pop-up book" (sourced verbatim from src/content.ts
  * and the user-supplied trophy photo engraving photo5.jpg).
  *
- * Phase A builds: Cover, Page turn, and Spread 1 (Class X).
- * Phase B (after "next") will add Spread 2 (Class XII), Spread 3 (B.Tech), and End.
+ * Full Phase A + B: Cover, S1 (Class X), S2 (Class XII), S3 (B.Tech AI & ML), End ("What's next?").
  */
 
 export type BookSpreadId = 'cover' | 's1' | 's2' | 's3' | 'end';
@@ -19,8 +18,8 @@ export interface BookSpreadInfo {
   accent: string;
   tabLabel: string;
   tabDoneLabel: string;
+  tabShort: string;
   lampColor: string;
-  availableInPhaseA: boolean;
 }
 
 export const BOOK_SPREADS: BookSpreadInfo[] = [
@@ -35,8 +34,8 @@ export const BOOK_SPREADS: BookSpreadInfo[] = [
     accent: '#E8862E',
     tabLabel: 'Ring the bell',
     tabDoneLabel: 'Bell rang!',
+    tabShort: 'RING BELL ▸',
     lampColor: '#FFE7A8',
-    availableInPhaseA: true,
   },
   {
     id: 's2',
@@ -49,8 +48,8 @@ export const BOOK_SPREADS: BookSpreadInfo[] = [
     accent: '#F7C843',
     tabLabel: 'Switch on window',
     tabDoneLabel: 'Window lit!',
-    lampColor: '#FFCB7D',
-    availableInPhaseA: false,
+    tabShort: 'LIGHT ON ▸',
+    lampColor: '#FFBA66',
   },
   {
     id: 's3',
@@ -63,9 +62,9 @@ export const BOOK_SPREADS: BookSpreadInfo[] = [
     accent: '#3E8C84',
     tabLabel: 'Toss the cap',
     tabDoneLabel: 'Cap tossed!',
-    lampColor: '#8EDBD4',
-    availableInPhaseA: false,
+    tabShort: 'TOSS CAP ▸',
+    lampColor: '#7FD8D0',
   },
 ];
 
-export const BOOK_ORDER_PHASE_A: BookSpreadId[] = ['cover', 's1'];
+export const BOOK_ORDER: BookSpreadId[] = ['cover', 's1', 's2', 's3', 'end'];

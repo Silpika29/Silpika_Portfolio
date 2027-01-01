@@ -58,11 +58,13 @@ interface ChapterHudProps {
   journeySpread: BookSpreadId;
   journeyShowAll: boolean;
   journeyBellRang: boolean;
+  journeyS2WindowLit: boolean;
+  journeyS3CapTossed: boolean;
   onJourneyOpenBook: () => void;
   onJourneyPrevSpread: () => void;
   onJourneyNextSpread: () => void;
-  onJourneySelectDot: (id: BookSpreadId) => void;
-  onJourneyPullTabS1: () => void;
+  onJourneySelectSpread: (id: BookSpreadId) => void;
+  onJourneyPullTab: (id: 's1' | 's2' | 's3') => void;
   onJourneyShowAll: () => void;
   onJourneyCloseShowAll: () => void;
   onOpenMineGame: () => void;
@@ -137,11 +139,13 @@ export function ChapterHud({
   journeySpread,
   journeyShowAll,
   journeyBellRang,
+  journeyS2WindowLit,
+  journeyS3CapTossed,
   onJourneyOpenBook,
   onJourneyPrevSpread,
   onJourneyNextSpread,
-  onJourneySelectDot,
-  onJourneyPullTabS1,
+  onJourneySelectSpread,
+  onJourneyPullTab,
   onJourneyShowAll,
   onJourneyCloseShowAll,
   onOpenMineGame,
@@ -431,13 +435,16 @@ export function ChapterHud({
             spread={journeySpread}
             showAll={journeyShowAll}
             bellRang={journeyBellRang}
+            s2WindowLit={journeyS2WindowLit}
+            s3CapTossed={journeyS3CapTossed}
             onOpenBook={onJourneyOpenBook}
             onPrevSpread={onJourneyPrevSpread}
             onNextSpread={onJourneyNextSpread}
-            onSelectDot={onJourneySelectDot}
-            onPullTabS1={onJourneyPullTabS1}
+            onSelectSpread={onJourneySelectSpread}
+            onPullTab={onJourneyPullTab}
             onShowAll={onJourneyShowAll}
             onCloseShowAll={onJourneyCloseShowAll}
+            onJumpToChapter={onJumpToChapter}
           />
         ) : isProjectArea && projectFact ? (
           <>

@@ -168,9 +168,11 @@ interface SceneRigProps {
   journeySpread?: BookSpreadId;
   journeyReducedMotion?: boolean;
   journeyS1BellCount?: number;
+  journeyS2WindowLit?: boolean;
+  journeyS3CapCount?: number;
   onJourneyToggleOpen?: () => void;
   onJourneySetSpread?: (target: BookSpreadId) => void;
-  onJourneyPullTabS1?: () => void;
+  onJourneyPullTab?: (id: 's1' | 's2' | 's3') => void;
   postcardLaunched: boolean;
   inOrbitEnding: boolean;
   onActiveChapterChange: (index: number, id: DioramaChapterId) => void;
@@ -244,9 +246,11 @@ function SceneRig({
   journeySpread = 'cover',
   journeyReducedMotion = false,
   journeyS1BellCount = 0,
+  journeyS2WindowLit = false,
+  journeyS3CapCount = 0,
   onJourneyToggleOpen,
   onJourneySetSpread,
-  onJourneyPullTabS1,
+  onJourneyPullTab,
   postcardLaunched,
   inOrbitEnding,
   onActiveChapterChange,
@@ -640,9 +644,11 @@ function SceneRig({
               spread={journeySpread}
               reducedMotion={journeyReducedMotion}
               s1BellCount={journeyS1BellCount}
+              s2WindowLit={journeyS2WindowLit}
+              s3CapCount={journeyS3CapCount}
               onToggleOpen={onJourneyToggleOpen ?? (() => {})}
               onSetSpread={onJourneySetSpread ?? (() => {})}
-              onPullTabS1={onJourneyPullTabS1 ?? (() => {})}
+              onPullTab={onJourneyPullTab ?? (() => {})}
             />
           );
         }
@@ -721,9 +727,11 @@ interface DioramaCanvasProps {
   journeySpread?: BookSpreadId;
   journeyReducedMotion?: boolean;
   journeyS1BellCount?: number;
+  journeyS2WindowLit?: boolean;
+  journeyS3CapCount?: number;
   onJourneyToggleOpen?: () => void;
   onJourneySetSpread?: (target: BookSpreadId) => void;
-  onJourneyPullTabS1?: () => void;
+  onJourneyPullTab?: (id: 's1' | 's2' | 's3') => void;
   canvasInteractive?: boolean;
   postcardLaunched: boolean;
   inOrbitEnding: boolean;
@@ -771,9 +779,11 @@ export function DioramaCanvas({
   journeySpread,
   journeyReducedMotion,
   journeyS1BellCount,
+  journeyS2WindowLit,
+  journeyS3CapCount,
   onJourneyToggleOpen,
   onJourneySetSpread,
-  onJourneyPullTabS1,
+  onJourneyPullTab,
   canvasInteractive = false,
   postcardLaunched,
   inOrbitEnding,
@@ -856,9 +866,11 @@ export function DioramaCanvas({
           journeySpread={journeySpread}
           journeyReducedMotion={journeyReducedMotion}
           journeyS1BellCount={journeyS1BellCount}
+          journeyS2WindowLit={journeyS2WindowLit}
+          journeyS3CapCount={journeyS3CapCount}
           onJourneyToggleOpen={onJourneyToggleOpen}
           onJourneySetSpread={onJourneySetSpread}
-          onJourneyPullTabS1={onJourneyPullTabS1}
+          onJourneyPullTab={onJourneyPullTab}
           postcardLaunched={postcardLaunched}
           inOrbitEnding={inOrbitEnding}
           onActiveChapterChange={onActiveChapterChange}
