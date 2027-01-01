@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   MAX_REACTOR_SLOTS,
   REACTOR_ELEMENTS,
@@ -10,6 +10,7 @@ import {
 } from './skillReactorData';
 import type { DioramaChapterId } from './chapters';
 import { TOOLBOXES } from './skillsData';
+import { SkillReactorResultPanel } from './SkillReactorResultPanel';
 
 interface SkillReactorOverlayProps {
   visible: boolean;
@@ -30,11 +31,24 @@ export function SkillReactorOverlay({
 }: SkillReactorOverlayProps) {
   const [hoveredSkill, setHoveredSkill] = useState<string | null>(null);
   const [showAllModal, setShowAllModal] = useState(false);
+  const [resultPanelOpen, setResultPanelOpen] = useState(false);
   const [dragOverReactor, setDragOverReactor] = useState(false);
   const [flyingTile, setFlyingTile] = useState<{ symbol: string; color: string; x: number; y: number; key: number } | null>(null);
+  const prevLenRef = useRef(selectedSkills.length);
 
   const ptr = visible ? 'pointer-events-auto' : 'pointer-events-none';
   const result = computeReaction(selectedSkills);
+  const totalCount = result.exact.length > 0 ? result.exact.length : result.closest.length;
+
+  // Open the large right-side result panel IMMEDIATELY (< 100ms!) when the 3rd skill is picked (or 3-skill preset)!
+  useEffect(() => {
+    if (selectedSkills.length === MAX_REACTOR_SLOTS && prevLenRef.current < MAX_REACTOR_SLOTS) {
+      setResultPanelOpen(true);
+    } else if (selectedSkills.length === 0) {
+      setResultPanelOpen(false);
+    }
+    prevLenRef.current = selectedSkills.length;
+  }, [selectedSkills.length]);
 
   const triggerFly = (el: ReactorElement, e?: React.MouseEvent<HTMLElement>) => {
     if (!e || typeof window === 'undefined' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
@@ -224,71 +238,35 @@ export function SkillReactorOverlay({
           })}
         </div>
 
-        {/* Result Card: exact matches (2-col on desktop so all fit!) or honest closest partial matches */}
+        {/* With 1 or 2 picks: compact "See projects (n)" button opens the large right-side result panel! */}
         {selectedSkills.length > 0 && (
-          <div
-            data-reactor-result
-            className="border border-[#EFE6D2]/30 bg-[#171311]/96 px-2.5 sm:px-3 py-1.5 sm:py-2 flex flex-col gap-1 shadow-xl"
-          >
-            {result.exact.length > 0 ? (
-              <>
-                <p className="poster-eyebrow text-[10px] sm:text-[11px] text-[#6CE5D8] m-0">
-                  {result.exact.length} match{result.exact.length === 1 ? '' : 'es'} using all {selectedSkills.length} selected
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                  {result.exact.map((proj) => (
-                    <div key={proj.id} className="flex items-center justify-between gap-1.5 border-l-2 pl-2" style={{ borderColor: proj.crystalColor }}>
-                      <div className="min-w-0">
-                        <p className="poster-body text-[12px] sm:text-[12.5px] font-bold text-[#EFE6D2] m-0 leading-tight truncate">{proj.title}</p>
-                        <p className="poster-body text-[10.5px] sm:text-[11px] text-[#EFE6D2]/82 m-0 leading-tight truncate">{proj.oneLiner}</p>
-                      </div>
-                      <button
-                        type="button"
-                        data-reactor-jump={proj.id}
-                        onClick={() => onJumpToChapter(proj.id)}
-                        className={`${ptr} shrink-0 border border-[#F7C843] bg-[#F7C843] text-[#15110F] px-2 py-1 poster-body text-[10.5px] font-extrabold cursor-pointer`}
-                      >
-                        Go
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </>
-            ) : (
-              <>
-                <p data-reactor-no-match className="poster-eyebrow text-[10px] sm:text-[11px] text-[#F7C843] m-0">
-                  No project uses all of these. Closest:
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                  {result.closest.length > 0 ? (
-                    result.closest.map((proj) => (
-                      <div key={proj.id} className="flex items-center justify-between gap-1.5 border-l-2 pl-2 border-[#EFE6D2]/45">
-                        <div className="min-w-0">
-                          <p className="poster-body text-[11.5px] sm:text-[12px] font-bold text-[#EFE6D2] m-0 leading-tight truncate">
-                            {proj.title} <span className="text-[#F7C843]">({proj.matchedSkills.join(', ')})</span>
-                          </p>
-                          <p className="poster-body text-[10px] sm:text-[10.5px] text-[#EFE6D2]/75 m-0 leading-tight truncate">{proj.oneLiner}</p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => onJumpToChapter(proj.id)}
-                          className={`${ptr} shrink-0 border border-[#EFE6D2]/40 text-[#EFE6D2] hover:border-[#F7C843] hover:text-[#F7C843] bg-transparent px-1.5 py-0.5 poster-body text-[10.5px] font-semibold cursor-pointer`}
-                        >
-                          Open
-                        </button>
-                      </div>
-                    ))
-                  ) : (
-                    <p className="poster-body text-[12px] text-[#EFE6D2]/80 m-0">
-                      Core resume skill — not linked to a listed diorama project yet.
-                    </p>
-                  )}
-                </div>
-              </>
+          <div className="flex flex-wrap items-center gap-2 pt-0.5">
+            <button
+              type="button"
+              data-reactor-see-projects
+              onClick={() => setResultPanelOpen(true)}
+              className={`${ptr} poster-btn-primary min-h-[46px] sm:min-h-[52px] px-4 sm:px-5 text-[13px] sm:text-[15px] font-extrabold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7C843]`}
+            >
+              See projects ({totalCount})
+            </button>
+            {result.exact.length === 0 && (
+              <span data-reactor-no-match className="poster-body text-[12px] sm:text-[13px] text-[#F7C843] font-semibold">
+                No project uses all {selectedSkills.length} — tap to see closest.
+              </span>
             )}
           </div>
         )}
       </div>
+
+      {/* LARGE RIGHT-SIDE RESULT PANEL (60% desktop, full screen phone!) */}
+      {resultPanelOpen && selectedSkills.length > 0 && (
+        <SkillReactorResultPanel
+          selectedSkills={selectedSkills}
+          result={result}
+          onClose={() => setResultPanelOpen(false)}
+          onJumpToChapter={onJumpToChapter}
+        />
+      )}
 
       {/* RIGHT 45% (DESKTOP): invisible drag-and-drop reactor target — NEVER covers the glass reactor! */}
       <div
