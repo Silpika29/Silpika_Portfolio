@@ -77,6 +77,11 @@ const OffDutyRideModal = lazy(() =>
     default: m.OffDutyRideModal,
   })),
 );
+const OffDutyGarageModal = lazy(() =>
+  import('./diorama/OffDutyGarageModal').then((m) => ({
+    default: m.OffDutyGarageModal,
+  })),
+);
 
 gsap.registerPlugin(ScrollTrigger);
 // Prevent phone address-bar show/hide from stuttering or recalculating scroll trigger positions
@@ -140,6 +145,7 @@ export function App() {
   const [reactorPulse, setReactorPulse] = useState(0);
   const reactorAudioRef = useRef<SkillReactorAudio | null>(null);
   const [offDutyOpen, setOffDutyOpen] = useState(false);
+  const [offDutyGarageOpen, setOffDutyGarageOpen] = useState(false);
   const [offDutyStyle, setOffDutyStyle] = useState<OffDutyStyle>(() => loadOffDutyStyle());
   const [offDutyEngineOn, setOffDutyEngineOn] = useState(false);
   const offDutyAudioRef = useRef<OffDutyAudio | null>(null);
@@ -201,6 +207,7 @@ export function App() {
     aboutModalOpen ||
     aboutActivePhotoId !== null ||
     offDutyOpen ||
+    offDutyGarageOpen ||
     contactOpen ||
     Boolean(readMoreChapter);
 
@@ -775,6 +782,7 @@ export function App() {
       else if (aboutActivePhotoId !== null) setAboutActivePhotoId(null);
       else if (aboutModalOpen) setAboutModalOpen(false);
       else if (offDutyOpen) setOffDutyOpen(false);
+      else if (offDutyGarageOpen) setOffDutyGarageOpen(false);
       else if (contactOpen) setContactOpen(false);
       else if (readMoreChapter) setReadMoreChapter(null);
     };
@@ -794,6 +802,7 @@ export function App() {
     nomadCaseStudyOpen,
     nomadGameOpen,
     offDutyOpen,
+    offDutyGarageOpen,
     readMoreChapter,
     rythuCaseStudyOpen,
     rythuGameOpen,
@@ -1151,18 +1160,16 @@ export function App() {
             onToggleSkill={handleToggleSkill}
             onApplySkillPreset={handleApplySkillPreset}
             onClearSkills={handleClearSkills}
-            offDutyStyle={offDutyStyle}
-            offDutyEngineOn={offDutyEngineOn}
             offDutyReducedMotion={prefersReducedMotion}
             onOpenOffDutyRide={() => {
               offDutyAudioRef.current?.stopEngine();
               setOffDutyEngineOn(false);
+              setOffDutyGarageOpen(false);
               setOffDutyOpen(true);
             }}
-            onOffDutyToggleEngine={handleOffDutyToggleEngine}
-            onOffDutyHorn={handleOffDutyHorn}
-            onOffDutyChangeBikeColor={handleOffDutyChangeBikeColor}
-            onOffDutyChangeHelmetColor={handleOffDutyChangeHelmetColor}
+            onOpenOffDutyGarage={() => {
+              setOffDutyGarageOpen(true);
+            }}
             onOpenContactModal={() => setContactOpen(true)}
             inOrbitEnding={inOrbitEnding}
             onToggleOrbitEnding={() => setInOrbitEnding((p) => !p)}
@@ -1323,16 +1330,42 @@ export function App() {
             onClose={handleCloseAboutLaptop}
           />
 
-          {/* Off duty "Night ride" lazy-loaded first-person ride (Phase A: Z1 Tirupati) */}
+          {/* Off duty lazy-loaded 3D Showroom Garage (drag to rotate bike.glb + helmet on seat) */}
+          {offDutyGarageOpen && (
+            <Suspense fallback={null}>
+              <OffDutyGarageModal
+                open={offDutyGarageOpen}
+                style={offDutyStyle}
+                engineOn={offDutyEngineOn}
+                onClose={() => {
+                  offDutyAudioRef.current?.stopEngine();
+                  setOffDutyEngineOn(false);
+                  setOffDutyGarageOpen(false);
+                }}
+                onToggleEngine={handleOffDutyToggleEngine}
+                onHorn={handleOffDutyHorn}
+                onChangeBikeColor={handleOffDutyChangeBikeColor}
+                onChangeHelmetColor={handleOffDutyChangeHelmetColor}
+                onStartRide={() => {
+                  offDutyAudioRef.current?.stopEngine();
+                  setOffDutyEngineOn(false);
+                  setOffDutyGarageOpen(false);
+                  setOffDutyOpen(true);
+                }}
+              />
+            </Suspense>
+          )}
+
+          {/* Off duty lazy-loaded endless 3D chase & handlebar ride */}
           {offDutyOpen && (
             <Suspense fallback={null}>
               <OffDutyRideModal
                 open={offDutyOpen}
                 bikeColorHex={getBikeHex(offDutyStyle.bikeColorId)}
+                helmetColorHex={getHelmetHex(offDutyStyle.helmetColorId)}
                 audioRef={offDutyAudioRef}
                 reducedMotion={prefersReducedMotion}
                 onClose={() => setOffDutyOpen(false)}
-                onJumpToChapter={handleJumpToChapter}
               />
             </Suspense>
           )}

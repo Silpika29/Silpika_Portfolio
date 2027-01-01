@@ -1,4 +1,5 @@
 import { SITE_CONTENT } from '../content';
+import { BIKE_MODEL_CREDIT } from './offDutyData';
 import {
   APPROVED_NARL_BULLETS,
   BA_BULLETS,
@@ -244,6 +245,10 @@ export function QuickView({
             </div>
           </div>
         </section>
+
+        <footer className="pt-4 border-t border-[#EFE6D2]/12 poster-body text-[12px] text-[#EFE6D2]/60">
+          3D asset credits: {BIKE_MODEL_CREDIT}
+        </footer>
       </div>
     </main>
   );

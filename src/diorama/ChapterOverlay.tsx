@@ -8,7 +8,6 @@ import {
 } from './cityScore';
 import { SkillReactorOverlay } from './SkillReactorOverlay';
 import { OffDutyOverlay } from './OffDutyOverlay';
-import type { OffDutyStyle } from './offDutyData';
 import type { NarlInteractTarget } from './islands/NarlCc0Pad';
 import type { BaInteractTarget } from './islands/BaCc0Pad';
 import type { HomeInteractTarget } from './islands/HomeIsland';
@@ -84,14 +83,9 @@ interface ChapterHudProps {
   onToggleSkill: (skill: string) => void;
   onApplySkillPreset: (skills: string[]) => void;
   onClearSkills: () => void;
-  offDutyStyle: OffDutyStyle;
-  offDutyEngineOn: boolean;
   offDutyReducedMotion: boolean;
   onOpenOffDutyRide: () => void;
-  onOffDutyToggleEngine: () => void;
-  onOffDutyHorn: () => void;
-  onOffDutyChangeBikeColor: (id: string) => void;
-  onOffDutyChangeHelmetColor: (id: string) => void;
+  onOpenOffDutyGarage: () => void;
   onOpenContactModal: () => void;
   inOrbitEnding: boolean;
   onToggleOrbitEnding: () => void;
@@ -173,14 +167,9 @@ export function ChapterHud({
   onToggleSkill,
   onApplySkillPreset,
   onClearSkills,
-  offDutyStyle,
-  offDutyEngineOn,
   offDutyReducedMotion,
   onOpenOffDutyRide,
-  onOffDutyToggleEngine,
-  onOffDutyHorn,
-  onOffDutyChangeBikeColor,
-  onOffDutyChangeHelmetColor,
+  onOpenOffDutyGarage,
   onOpenContactModal,
   inOrbitEnding,
   onToggleOrbitEnding,
@@ -281,14 +270,9 @@ export function ChapterHud({
         ) : isOffDuty ? (
           <OffDutyOverlay
             visible={visible}
-            style={offDutyStyle}
-            engineOn={offDutyEngineOn}
             reducedMotion={offDutyReducedMotion}
             onStartRide={onOpenOffDutyRide}
-            onToggleEngine={onOffDutyToggleEngine}
-            onHorn={onOffDutyHorn}
-            onChangeBikeColor={onOffDutyChangeBikeColor}
-            onChangeHelmetColor={onOffDutyChangeHelmetColor}
+            onOpenGarage={onOpenOffDutyGarage}
           />
         ) : isExperienceArea ? (
           <>

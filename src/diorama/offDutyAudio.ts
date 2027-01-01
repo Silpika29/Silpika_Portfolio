@@ -1,6 +1,7 @@
 /**
- * Soft procedural Web Audio engine for the Off duty garage & first-person ride.
- * Zero external files, silent before user click, stops cleanly on close or hidden tab.
+ * Procedural Web Audio engine for the Off duty garage & endless 3D ride.
+ * Zero external files, silent before user click, controlled strictly by site sound toggle,
+ * stops cleanly on pause, exit, or hidden tab.
  */
 
 const MASTER_GAIN = 0.22;
@@ -14,6 +15,9 @@ export class OffDutyAudio {
   private windSrc: AudioBufferSourceNode | null = null;
   private windFilter: BiquadFilterNode | null = null;
   private windGain: GainNode | null = null;
+  private brakeSrc: AudioBufferSourceNode | null = null;
+  private brakeFilter: BiquadFilterNode | null = null;
+  private brakeGain: GainNode | null = null;
   private noiseBuf: AudioBuffer | null = null;
   private enabled = false;
   private unlocked = false;
@@ -71,7 +75,7 @@ export class OffDutyAudio {
 
     const lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
-    lp.frequency.value = 210;
+    lp.frequency.value = 220;
 
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.001, ctx.currentTime);
@@ -93,8 +97,8 @@ export class OffDutyAudio {
       ws.loop = true;
       const wf = ctx.createBiquadFilter();
       wf.type = 'bandpass';
-      wf.frequency.value = 380;
-      wf.Q.value = 0.8;
+      wf.frequency.value = 360;
+      wf.Q.value = 0.85;
       const wg = ctx.createGain();
       wg.gain.value = 0.001;
       ws.connect(wf).connect(wg).connect(this.master);
@@ -102,20 +106,40 @@ export class OffDutyAudio {
       this.windSrc = ws;
       this.windFilter = wf;
       this.windGain = wg;
+
+      // Filtered brake hiss loop (gain stays 0 unless braking at speed)
+      const bs = ctx.createBufferSource();
+      bs.buffer = this.noiseBuf;
+      bs.loop = true;
+      const bf = ctx.createBiquadFilter();
+      bf.type = 'bandpass';
+      bf.frequency.value = 1850;
+      bf.Q.value = 1.6;
+      const bg = ctx.createGain();
+      bg.gain.value = 0.0001;
+      bs.connect(bf).connect(bg).connect(this.master);
+      bs.start();
+      this.brakeSrc = bs;
+      this.brakeFilter = bf;
+      this.brakeGain = bg;
     }
 
     this.engineRunning = true;
   }
 
-  public updateEngine(speedNorm: number, gear: number): void {
+  public updateEngine(speedNorm: number, gear: number, braking = false): void {
     if (!this.engineRunning || !this.ctx) return;
     const now = this.ctx.currentTime;
-    const base = 52 + gear * 12 + speedNorm * 68;
-    this.engOsc?.frequency.setTargetAtTime(base, now, 0.06);
-    this.engSub?.frequency.setTargetAtTime(base * 0.5, now, 0.06);
-    this.engGain?.gain.setTargetAtTime(0.18 + speedNorm * 0.16, now, 0.06);
-    this.windFilter?.frequency.setTargetAtTime(340 + speedNorm * 1100, now, 0.08);
-    this.windGain?.gain.setTargetAtTime(0.01 + speedNorm * 0.24, now, 0.08);
+    const clamped = Math.max(0, Math.min(1, speedNorm));
+    const base = 52 + gear * 13 + clamped * 82;
+    this.engOsc?.frequency.setTargetAtTime(base, now, 0.05);
+    this.engSub?.frequency.setTargetAtTime(base * 0.5, now, 0.05);
+    this.engGain?.gain.setTargetAtTime(0.16 + clamped * 0.18, now, 0.05);
+    this.windFilter?.frequency.setTargetAtTime(320 + clamped * 1280, now, 0.07);
+    this.windGain?.gain.setTargetAtTime(0.008 + clamped * 0.28, now, 0.07);
+    const brakeVol = braking && clamped > 0.08 ? 0.08 + clamped * 0.12 : 0.0001;
+    this.brakeFilter?.frequency.setTargetAtTime(1400 + clamped * 900, now, 0.05);
+    this.brakeGain?.gain.setTargetAtTime(brakeVol, now, 0.04);
   }
 
   public stopEngine(): void {
@@ -128,6 +152,8 @@ export class OffDutyAudio {
       this.engSub?.stop(now + 0.14);
       this.windGain?.gain.setTargetAtTime(0.0001, now, 0.05);
       this.windSrc?.stop(now + 0.14);
+      this.brakeGain?.gain.setTargetAtTime(0.0001, now, 0.04);
+      this.brakeSrc?.stop(now + 0.14);
     } catch {
       // safe
     }
@@ -137,10 +163,12 @@ export class OffDutyAudio {
     this.windSrc = null;
     this.windFilter = null;
     this.windGain = null;
+    this.brakeSrc = null;
+    this.brakeFilter = null;
+    this.brakeGain = null;
     this.engineRunning = false;
   }
 
-  /** Crisp original dual-tone bike horn beep. */
   public playHorn(): void {
     if (!this.enabled || !this.unlocked || !this.ctx || !this.master) return;
     const nowMs = performance.now();
@@ -166,26 +194,47 @@ export class OffDutyAudio {
     });
   }
 
-  /** Soft harmonic badge chime. */
-  public playBadgeChime(): void {
+  public playStarChime(): void {
     if (!this.enabled || !this.unlocked || !this.ctx || !this.master) return;
     const nowMs = performance.now();
-    if (nowMs - this.lastChimeMs < 400) return;
+    if (nowMs - this.lastChimeMs < 180) return;
     this.lastChimeMs = nowMs;
     const ctx = this.ctx;
     const t = ctx.currentTime;
-    [523.25, 659.25, 783.99].forEach((f, i) => {
+    [659.25, 880, 1046.5].forEach((f, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = f;
+      const st = t + i * 0.055;
+      g.gain.setValueAtTime(0.001, st);
+      g.gain.linearRampToValueAtTime(0.16, st + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.001, st + 0.36);
+      osc.connect(g).connect(this.master!);
+      osc.start(st);
+      osc.stop(st + 0.4);
+    });
+  }
+
+  public playBadgeChime(): void {
+    if (!this.enabled || !this.unlocked || !this.ctx || !this.master) return;
+    const nowMs = performance.now();
+    if (nowMs - this.lastChimeMs < 350) return;
+    this.lastChimeMs = nowMs;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
       const osc = ctx.createOscillator();
       const g = ctx.createGain();
       osc.type = 'sine';
       osc.frequency.value = f;
       const st = t + i * 0.07;
       g.gain.setValueAtTime(0.001, st);
-      g.gain.linearRampToValueAtTime(0.2, st + 0.015);
+      g.gain.linearRampToValueAtTime(0.18, st + 0.015);
       g.gain.exponentialRampToValueAtTime(0.001, st + 0.52);
       osc.connect(g).connect(this.master!);
       osc.start(st);
-      osc.stop(st + 0.55);
+      osc.stop(st + 0.56);
     });
   }
 
