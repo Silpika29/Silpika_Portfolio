@@ -349,11 +349,11 @@ const RAW_LAYOUT: Array<{
   {
     id: 'journey',
     center: [176, 5.0, -20],
-    roadOffset: [2.2, 0.14, 4.15],
-    camOffset: [-2.55, 4.15, 15.2],
-    lookOffset: [-2.55, 2.35, -0.3],
-    mobileCamOffset: [0.1, 4.2, 16.0],
-    mobileLookOffset: [0.1, 2.35, -0.3],
+    roadOffset: [2.8, 0.14, 4.35],
+    camOffset: [-2.35, 7.25, 11.4],
+    lookOffset: [-2.1, 1.15, 0.0],
+    mobileCamOffset: [0, 8.2, 14.2],
+    mobileLookOffset: [0, 0.25, 0.0],
   },
   {
     id: 'skills',

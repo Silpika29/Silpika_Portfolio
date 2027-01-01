@@ -29,6 +29,7 @@ import type { BaInteractTarget } from './diorama/islands/BaCc0Pad';
 import { HOME_SKY_PRESETS, type HomeInteractTarget } from './diorama/islands/HomeIsland';
 import { ABOUT_TRAIN_CARDS, type AboutCardId } from './diorama/aboutTrainData';
 import { AboutPhotoLightbox } from './diorama/AboutPhotoLightbox';
+import type { BookSpreadId } from './diorama/journeyBookData';
 import {
   APPROVED_NARL_BULLETS,
   DIORAMA_CHAPTERS,
@@ -76,7 +77,6 @@ export function App() {
   const [quickViewManual, setQuickViewManual] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [activeId, setActiveId] = useState<DioramaChapterId>('home');
-  const [activeJourneyStop, setActiveJourneyStop] = useState(0);
   const [inIntro, setInIntro] = useState(true);
   const [readMoreChapter, setReadMoreChapter] = useState<DioramaChapter | null>(null);
   const [narlModalOpen, setNarlModalOpen] = useState(false);
@@ -101,6 +101,10 @@ export function App() {
   const [aboutPulseCount, setAboutPulseCount] = useState(0);
   const [aboutActivePhotoId, setAboutActivePhotoId] = useState<number | null>(null);
   const aboutHoverLabelRef = useRef<HTMLDivElement | null>(null);
+  const [journeySpread, setJourneySpread] = useState<BookSpreadId>('cover');
+  const [journeyShowAll, setJourneyShowAll] = useState<boolean>(false);
+  const [journeyS1BellCount, setJourneyS1BellCount] = useState(0);
+  const [journeyBellRang, setJourneyBellRang] = useState(false);
   const [expCaseId, setExpCaseId] = useState<ExperienceCaseId>(null);
   const [mineGameOpen, setMineGameOpen] = useState(false);
   const [mineCaseStudyOpen, setMineCaseStudyOpen] = useState(false);
@@ -304,6 +308,67 @@ export function App() {
   const handleAboutReset = useCallback(() => {
     setAboutFedCards([]);
   }, []);
+
+  const handleJourneyOpenBook = useCallback(() => {
+    setJourneyShowAll(false);
+    setJourneySpread('s1');
+  }, []);
+
+  const handleJourneyToggleOpen = useCallback(() => {
+    setJourneyShowAll(false);
+    setJourneySpread((prev) => (prev === 'cover' ? 's1' : 'cover'));
+  }, []);
+
+  const handleJourneyPrevSpread = useCallback(() => {
+    setJourneyShowAll(false);
+    setJourneySpread('cover');
+  }, []);
+
+  const handleJourneyNextSpread = useCallback(() => {
+    // Phase A stops at S1 (S2/S3/End land in Phase B)
+  }, []);
+
+  const handleJourneySetSpread = useCallback((target: BookSpreadId) => {
+    setJourneyShowAll(false);
+    setJourneySpread(target === 's1' ? 's1' : 'cover');
+  }, []);
+
+  const handleJourneyPullTabS1 = useCallback(() => {
+    setJourneyS1BellCount((c) => c + 1);
+    setJourneyBellRang(true);
+  }, []);
+
+  const handleJourneyShowAll = useCallback(() => {
+    setJourneyShowAll(true);
+  }, []);
+
+  const handleJourneyCloseShowAll = useCallback(() => {
+    setJourneyShowAll(false);
+  }, []);
+
+  // Keyboard ArrowRight / ArrowLeft turn pages when parked on Journey with no modal/input focused
+  useEffect(() => {
+    if (inIntro || activeId !== 'journey' || anyModalOpen || journeyShowAll) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLButtonElement ||
+        e.target instanceof HTMLAnchorElement
+      ) {
+        return;
+      }
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        handleJourneyOpenBook();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        handleJourneyPrevSpread();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [activeId, anyModalOpen, handleJourneyOpenBook, handleJourneyPrevSpread, inIntro, journeyShowAll]);
 
   // Keyboard shortcuts 1-5 feed data cards when parked on About with no modal open
   useEffect(() => {
@@ -563,24 +628,6 @@ export function App() {
     setInIntro(false);
   }, []);
 
-  const handleJumpJourneyStop = useCallback((stopIdx: number) => {
-    const jStation = ISLAND_STATIONS.find((s) => s.id === 'journey');
-    const track = trackRef.current;
-    if (!jStation || !track) return;
-    setActiveJourneyStop(stopIdx);
-    const frac = (stopIdx + 0.5) / 3;
-    const targetP = jStation.parkStart + (jStation.parkEnd - jStation.parkStart) * frac;
-    const trackTop = track.getBoundingClientRect().top + window.scrollY;
-    const scrollable = Math.max(0, track.offsetHeight - window.innerHeight);
-    const targetY = trackTop + targetP * scrollable;
-    if (lenisRef.current) {
-      lenisRef.current.scrollTo(targetY, { duration: 0.7 });
-    } else {
-      window.scrollTo({ top: targetY, behavior: 'smooth' });
-    }
-    setInIntro(false);
-  }, []);
-
   const handleNextFromMine = useCallback(() => {
     setMineGameOpen(false);
     window.setTimeout(() => handleJumpToChapter('rythuvani'), 60);
@@ -651,7 +698,6 @@ export function App() {
               panelWrapRef={panelWrapRef}
               travelPillRef={travelPillRef}
               activeIndex={activeIndex}
-              activeJourneyStop={activeJourneyStop}
               selectedSkills={selectedSkills}
               lastSelectedSkill={lastSelectedSkill}
               starLabelRefs={starLabelRefs}
@@ -679,11 +725,17 @@ export function App() {
               aboutHoverLabelRef={aboutHoverLabelRef}
               onAboutFeedNext={handleAboutFeedNext}
               onAboutOpenPhoto={setAboutActivePhotoId}
-              canvasInteractive={!inIntro && !anyModalOpen && (activeId === 'home' || activeId === 'narl' || activeId === 'ba' || activeId === 'about')}
+              journeySpread={journeySpread}
+              journeyReducedMotion={prefersReducedMotion}
+              journeyS1BellCount={journeyS1BellCount}
+              onJourneyToggleOpen={handleJourneyToggleOpen}
+              onJourneySetSpread={handleJourneySetSpread}
+              onJourneyPullTabS1={handleJourneyPullTabS1}
+              canvasInteractive={!inIntro && !anyModalOpen && (activeId === 'home' || activeId === 'narl' || activeId === 'ba' || activeId === 'about' || activeId === 'journey')}
               postcardLaunched={postcardLaunched}
               inOrbitEnding={inOrbitEnding}
               onActiveChapterChange={handleActiveChapterChange}
-              onJourneyStopChange={setActiveJourneyStop}
+              onJourneyStopChange={() => {}}
               isHidden={isHidden || anyModalOpen}
               isModalOpen={anyModalOpen}
               isMobile={isMobile}
@@ -838,6 +890,16 @@ export function App() {
             onAboutReadAll={handleAboutReadAll}
             onAboutReset={handleAboutReset}
             onAboutOpenPhoto={setAboutActivePhotoId}
+            journeySpread={journeySpread}
+            journeyShowAll={journeyShowAll}
+            journeyBellRang={journeyBellRang}
+            onJourneyOpenBook={handleJourneyOpenBook}
+            onJourneyPrevSpread={handleJourneyPrevSpread}
+            onJourneyNextSpread={handleJourneyNextSpread}
+            onJourneySelectDot={handleJourneySetSpread}
+            onJourneyPullTabS1={handleJourneyPullTabS1}
+            onJourneyShowAll={handleJourneyShowAll}
+            onJourneyCloseShowAll={handleJourneyCloseShowAll}
             onOpenMineGame={() => setMineGameOpen(true)}
             onOpenMineCaseStudy={() => setMineCaseStudyOpen(true)}
             onOpenRythuGame={() => setRythuGameOpen(true)}
@@ -856,8 +918,6 @@ export function App() {
             onOpenContactModal={() => setContactOpen(true)}
             inOrbitEnding={inOrbitEnding}
             onToggleOrbitEnding={() => setInOrbitEnding((p) => !p)}
-            activeJourneyStop={activeJourneyStop}
-            onJumpJourneyStop={handleJumpJourneyStop}
           />
 
           {/* Chapters 1–9 scroll track driving the damped CatmullRom camera spline */}

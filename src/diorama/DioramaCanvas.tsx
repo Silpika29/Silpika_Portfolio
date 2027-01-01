@@ -11,7 +11,8 @@ import type { NarlInteractTarget } from './islands/NarlCc0Pad';
 import type { BaInteractTarget } from './islands/BaCc0Pad';
 import { GroundStationIsland } from './islands/GroundStationIsland';
 import { HOME_SKY_PRESETS, HomeIsland, type HomeInteractTarget } from './islands/HomeIsland';
-import { JourneyHillIsland } from './islands/JourneyHillIsland';
+import { JourneyBookIsland } from './islands/JourneyBookIsland';
+import type { BookSpreadId } from './journeyBookData';
 import { OffDutyNightRideIsland } from './islands/OffDutyNightRideIsland';
 import { PROJECT_CITY_CENTER, ProjectCityIsland } from './islands/ProjectCityIsland';
 import { SkillObservatoryIsland } from './islands/SkillObservatoryIsland';
@@ -137,7 +138,6 @@ interface SceneRigProps {
   panelWrapRef: React.RefObject<HTMLDivElement | null>;
   travelPillRef: React.RefObject<HTMLDivElement | null>;
   activeIndex: number;
-  activeJourneyStop: number;
   selectedSkills: string[];
   lastSelectedSkill: string | null;
   starLabelRefs?: React.MutableRefObject<Array<HTMLDivElement | null>>;
@@ -165,6 +165,12 @@ interface SceneRigProps {
   aboutHoverLabelRef?: React.RefObject<HTMLDivElement | null>;
   onAboutFeedNext?: () => void;
   onAboutOpenPhoto?: (id: number) => void;
+  journeySpread?: BookSpreadId;
+  journeyReducedMotion?: boolean;
+  journeyS1BellCount?: number;
+  onJourneyToggleOpen?: () => void;
+  onJourneySetSpread?: (target: BookSpreadId) => void;
+  onJourneyPullTabS1?: () => void;
   postcardLaunched: boolean;
   inOrbitEnding: boolean;
   onActiveChapterChange: (index: number, id: DioramaChapterId) => void;
@@ -208,7 +214,6 @@ function SceneRig({
   panelWrapRef,
   travelPillRef,
   activeIndex,
-  activeJourneyStop,
   selectedSkills,
   lastSelectedSkill,
   starLabelRefs,
@@ -236,6 +241,12 @@ function SceneRig({
   aboutHoverLabelRef,
   onAboutFeedNext,
   onAboutOpenPhoto,
+  journeySpread = 'cover',
+  journeyReducedMotion = false,
+  journeyS1BellCount = 0,
+  onJourneyToggleOpen,
+  onJourneySetSpread,
+  onJourneyPullTabS1,
   postcardLaunched,
   inOrbitEnding,
   onActiveChapterChange,
@@ -352,7 +363,7 @@ function SceneRig({
           { id: 'projects-gate', fov: 66, viewOffsetFrac: 0 },
           { id: 'experience', fov: 72, viewOffsetFrac: 0.14 },
           { id: 'about', fov: 74, viewOffsetFrac: 0.22 },
-          { id: 'journey', fov: 76, viewOffsetFrac: 0.22 },
+          { id: 'journey', fov: 66, viewOffsetFrac: 0.22 },
           { id: 'skills', fov: 72, viewOffsetFrac: 0.24 },
           { id: 'off-duty', fov: 76, viewOffsetFrac: 0.22 },
           { id: 'contact', fov: 76, viewOffsetFrac: 0.22 },
@@ -621,12 +632,17 @@ function SceneRig({
         }
         if (st.id === 'journey') {
           return (
-            <JourneyHillIsland
+            <JourneyBookIsland
               key={st.id}
               position={st.center}
               isMobile={isMobile}
-              activeStop={activeJourneyStop}
-              journeyProgressRef={journeyProgressRef}
+              isActive={st.index === activeIndex}
+              spread={journeySpread}
+              reducedMotion={journeyReducedMotion}
+              s1BellCount={journeyS1BellCount}
+              onToggleOpen={onJourneyToggleOpen ?? (() => {})}
+              onSetSpread={onJourneySetSpread ?? (() => {})}
+              onPullTabS1={onJourneyPullTabS1 ?? (() => {})}
             />
           );
         }
@@ -675,7 +691,6 @@ interface DioramaCanvasProps {
   panelWrapRef: React.RefObject<HTMLDivElement | null>;
   travelPillRef: React.RefObject<HTMLDivElement | null>;
   activeIndex: number;
-  activeJourneyStop: number;
   selectedSkills: string[];
   lastSelectedSkill: string | null;
   starLabelRefs?: React.MutableRefObject<Array<HTMLDivElement | null>>;
@@ -703,6 +718,12 @@ interface DioramaCanvasProps {
   aboutHoverLabelRef?: React.RefObject<HTMLDivElement | null>;
   onAboutFeedNext?: () => void;
   onAboutOpenPhoto?: (id: number) => void;
+  journeySpread?: BookSpreadId;
+  journeyReducedMotion?: boolean;
+  journeyS1BellCount?: number;
+  onJourneyToggleOpen?: () => void;
+  onJourneySetSpread?: (target: BookSpreadId) => void;
+  onJourneyPullTabS1?: () => void;
   canvasInteractive?: boolean;
   postcardLaunched: boolean;
   inOrbitEnding: boolean;
@@ -720,7 +741,6 @@ export function DioramaCanvas({
   panelWrapRef,
   travelPillRef,
   activeIndex,
-  activeJourneyStop,
   selectedSkills,
   lastSelectedSkill,
   starLabelRefs,
@@ -748,6 +768,12 @@ export function DioramaCanvas({
   aboutHoverLabelRef,
   onAboutFeedNext,
   onAboutOpenPhoto,
+  journeySpread,
+  journeyReducedMotion,
+  journeyS1BellCount,
+  onJourneyToggleOpen,
+  onJourneySetSpread,
+  onJourneyPullTabS1,
   canvasInteractive = false,
   postcardLaunched,
   inOrbitEnding,
@@ -800,7 +826,6 @@ export function DioramaCanvas({
           panelWrapRef={panelWrapRef}
           travelPillRef={travelPillRef}
           activeIndex={activeIndex}
-          activeJourneyStop={activeJourneyStop}
           selectedSkills={selectedSkills}
           lastSelectedSkill={lastSelectedSkill}
           starLabelRefs={starLabelRefs}
@@ -828,6 +853,12 @@ export function DioramaCanvas({
           aboutHoverLabelRef={aboutHoverLabelRef}
           onAboutFeedNext={onAboutFeedNext}
           onAboutOpenPhoto={onAboutOpenPhoto}
+          journeySpread={journeySpread}
+          journeyReducedMotion={journeyReducedMotion}
+          journeyS1BellCount={journeyS1BellCount}
+          onJourneyToggleOpen={onJourneyToggleOpen}
+          onJourneySetSpread={onJourneySetSpread}
+          onJourneyPullTabS1={onJourneyPullTabS1}
           postcardLaunched={postcardLaunched}
           inOrbitEnding={inOrbitEnding}
           onActiveChapterChange={onActiveChapterChange}
