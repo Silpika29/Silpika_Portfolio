@@ -1,7 +1,14 @@
-import { memo, useEffect, useMemo, useRef } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import {
+  getCachedBikeGltf,
+  instantiateCompactIslandBike,
+  loadBikeGltf,
+  type LoadedBikeRig,
+} from '../bikeModelLoader';
+import { buildProceduralHelmet } from '../buildProceduralHelmet';
 import {
   buildRoundIslandGeometry,
   getContactShadowTexture,
@@ -193,70 +200,20 @@ function buildStaticGarageGeo(topGeo: THREE.BufferGeometry): THREE.BufferGeometr
   addBox(-2.25, 0.86, -2.55, 0.24, 0.16, 0.12, '#22201E'); // fuel can handle
   addBox(2.95, 2.35, -2.6, 1.65, 0.14, 0.75, '#7A4F2B'); // helmet shelf
 
-  // Small wooden stool + warm chai glass (right front inside garage)
-  addCyl(2.85, 0.42, 0.55, 0.34, 0.36, 0.08, '#8C5B32', 0, 0, 0, 12);
-  addCyl(2.85, 0.22, 0.55, 0.08, 0.12, 0.4, '#5B3A24', 0, 0, 0, 8);
-  addCyl(2.85, 0.58, 0.55, 0.1, 0.08, 0.26, '#EFE6D2', 0, 0, 0, 10); // chai glass
-  addCyl(2.85, 0.56, 0.55, 0.085, 0.072, 0.2, '#C87834', 0, 0, 0, 10); // warm amber chai
+  // Small wooden stool + warm chai glass moved to FAR LEFT front so NOTHING covers the display bike!
+  addCyl(-3.15, 0.42, 0.72, 0.34, 0.36, 0.08, '#8C5B32', 0, 0, 0, 12);
+  addCyl(-3.15, 0.22, 0.72, 0.08, 0.12, 0.4, '#5B3A24', 0, 0, 0, 8);
+  addCyl(-3.15, 0.58, 0.72, 0.1, 0.08, 0.26, '#EFE6D2', 0, 0, 0, 10); // chai glass
+  addCyl(-3.15, 0.56, 0.72, 0.085, 0.072, 0.2, '#C87834', 0, 0, 0, 10); // warm amber chai
 
-  // Rear paddock stand underneath the sports bike
-  addBox(-0.62, 0.24, -0.35, 0.62, 0.08, 0.78, '#E0452F');
+  // Display bike rear paddock stand pad seated right underneath the rear wheel
+  addBox(-1.12, 0.14, 0.22, 0.9, 0.08, 0.9, '#E0452F');
 
   // Street lamp on front-left curb
   addCyl(-4.95, 2.05, 1.75, 0.08, 0.11, 4.1, '#2D3134', 0, 0, 0, 10);
   addBox(-4.45, 4.02, 1.75, 1.15, 0.12, 0.16, '#2D3134');
   addBox(-3.95, 3.88, 1.75, 0.42, 0.18, 0.32, '#FFE08A');
 
-  const merged = mergeGeometries(parts, false)!;
-  parts.forEach((p) => p.dispose());
-  return merged;
-}
-
-/** Original low-poly sports bike fairing & tank (paintable live colour! zero logos). */
-function buildBikePaintGeo(): THREE.BufferGeometry {
-  const parts: THREE.BufferGeometry[] = [];
-  const add = (g: THREE.BufferGeometry) => parts.push(g);
-  const body = new THREE.BoxGeometry(1.55, 0.52, 0.52);
-  body.translate(0.0, 0.92, 0);
-  add(body);
-  const tank = new THREE.BoxGeometry(0.76, 0.36, 0.58);
-  tank.rotateZ(-0.18);
-  tank.translate(0.18, 1.18, 0);
-  add(tank);
-  const nose = new THREE.BoxGeometry(0.56, 0.48, 0.48);
-  nose.rotateZ(-0.46);
-  nose.translate(0.84, 1.06, 0);
-  add(nose);
-  const tail = new THREE.BoxGeometry(0.72, 0.28, 0.38);
-  tail.rotateZ(0.28);
-  tail.translate(-0.92, 1.16, 0);
-  add(tail);
-  const merged = mergeGeometries(parts, false)!;
-  parts.forEach((p) => p.dispose());
-  return merged;
-}
-
-/** Dark wheels, exhaust, seat, handlebars & mirrors of garage bike. */
-function buildBikeDarkGeo(): THREE.BufferGeometry {
-  const parts: THREE.BufferGeometry[] = [];
-  const rear = new THREE.CylinderGeometry(0.52, 0.52, 0.32, 16);
-  rear.rotateX(Math.PI / 2);
-  rear.translate(-0.96, 0.52, 0);
-  parts.push(rear);
-  const front = new THREE.CylinderGeometry(0.5, 0.5, 0.26, 16);
-  front.rotateX(Math.PI / 2);
-  front.translate(0.98, 0.5, 0);
-  parts.push(front);
-  const seat = new THREE.BoxGeometry(0.68, 0.14, 0.42);
-  seat.translate(-0.36, 1.18, 0);
-  parts.push(seat);
-  const bars = new THREE.BoxGeometry(0.14, 0.1, 0.96);
-  bars.translate(0.64, 1.38, 0);
-  parts.push(bars);
-  const exhaust = new THREE.CylinderGeometry(0.08, 0.11, 0.85, 8);
-  exhaust.rotateZ(Math.PI / 2 - 0.22);
-  exhaust.translate(-0.85, 0.62, 0.34);
-  parts.push(exhaust);
   const merged = mergeGeometries(parts, false)!;
   parts.forEach((p) => p.dispose());
   return merged;
@@ -291,12 +248,10 @@ export const OffDutyGarageIsland = memo(function OffDutyGarageIsland({
 
   const baseGeo = useMemo(() => buildRoundIslandGeometry(7.2, 2.0, 62.4, isMobile ? 24 : 34), [isMobile]);
   const staticGarageGeo = useMemo(() => buildStaticGarageGeo(baseGeo.topGeo), [baseGeo.topGeo]);
-  const bikePaintGeo = useMemo(() => buildBikePaintGeo(), []);
-  const bikeDarkGeo = useMemo(() => buildBikeDarkGeo(), []);
   const planeGeo = useMemo(() => new THREE.PlaneGeometry(1, 1), []);
   const sphereGeo = useMemo(() => new THREE.IcosahedronGeometry(0.45, 1), []);
   const jacketGeo = useMemo(() => new THREE.BoxGeometry(0.68, 1.05, 0.22), []);
-  const beamGeo = useMemo(() => new THREE.ConeGeometry(0.9, 2.5, 16, 1, true), []);
+  const beamGeo = useMemo(() => new THREE.ConeGeometry(0.95, 2.8, 16, 1, true), []);
   const mothGeo = useMemo(() => new THREE.OctahedronGeometry(0.04, 0), []);
   const beamTex = useMemo(() => {
     const c = document.createElement('canvas');
@@ -304,7 +259,6 @@ export const OffDutyGarageIsland = memo(function OffDutyGarageIsland({
     c.height = 128;
     const ctx = c.getContext('2d')!;
     const g = ctx.createLinearGradient(0, 0, 0, 128);
-    // Top of ConeGeometry (y=0) is the pointed apex at the headlight lens; bottom (y=128) is the wide open far end
     g.addColorStop(0, 'rgba(255,246,205,0.85)');
     g.addColorStop(0.45, 'rgba(255,240,170,0.32)');
     g.addColorStop(1, 'rgba(255,244,185,0.0)');
@@ -315,6 +269,41 @@ export const OffDutyGarageIsland = memo(function OffDutyGarageIsland({
     return t;
   }, []);
 
+  // Real bike.glb preloaded eagerly on mount (before visitor reaches Off duty — ZERO pop-in, single shared download!)
+  const [bikeRig, setBikeRig] = useState<LoadedBikeRig | null>(() => {
+    const cached = getCachedBikeGltf();
+    if (!cached) return null;
+    const rig = instantiateCompactIslandBike(cached, bikeColorHex);
+    const box = new THREE.Box3().setFromObject(rig.root);
+    const center = box.getCenter(new THREE.Vector3());
+    rig.root.position.set(-center.x, -box.min.y, -center.z);
+    return rig;
+  });
+
+  useEffect(() => {
+    if (bikeRig) return;
+    let alive = true;
+    loadBikeGltf()
+      .then((gltf) => {
+        if (!alive) return;
+        const rig = instantiateCompactIslandBike(gltf, bikeColorHex);
+        const box = new THREE.Box3().setFromObject(rig.root);
+        const center = box.getCenter(new THREE.Vector3());
+        rig.root.position.set(-center.x, -box.min.y, -center.z);
+        setBikeRig(rig);
+      })
+      .catch(() => {
+        // leave empty on offline error
+      });
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Real glossy procedural full-face helmet + glass visor on the shelf!
+  const shelfHelmet = useMemo(() => buildProceduralHelmet(helmetColorHex), []);
+
   const mats = useMemo(
     () => ({
       side: new THREE.MeshToonMaterial({ map: strataTex, color: '#9D8A7B', gradientMap: ramp }),
@@ -322,36 +311,35 @@ export const OffDutyGarageIsland = memo(function OffDutyGarageIsland({
       neon: new THREE.MeshBasicMaterial({ map: neonTex }),
       toolWall: new THREE.MeshBasicMaterial({ map: toolTex }),
       poster: new THREE.MeshBasicMaterial({ map: posterTex }),
-      bikePaint: new THREE.MeshToonMaterial({ color: bikeColorHex, gradientMap: ramp }),
-      bikeDark: new THREE.MeshToonMaterial({ color: '#1B1817', gradientMap: ramp }),
-      helmetPaint: new THREE.MeshToonMaterial({ color: helmetColorHex, gradientMap: ramp }),
       jacket: new THREE.MeshToonMaterial({ color: '#2B3034', gradientMap: ramp }),
       moon: new THREE.MeshBasicMaterial({ color: '#FFF4C8' }),
       glow: new THREE.MeshBasicMaterial({ map: glowTex, color: '#FFE08A', transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false }),
       beam: new THREE.MeshBasicMaterial({ map: beamTex, color: '#FFE599', transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false }),
       moth: new THREE.MeshBasicMaterial({ color: '#FFF8D6' }),
-      rim: new THREE.MeshToonMaterial({ color: '#CFCAC0', gradientMap: ramp }),
-      tailLight: new THREE.MeshBasicMaterial({ color: '#E0452F' }),
     }),
-    [beamTex, bikeColorHex, glowTex, helmetColorHex, neonTex, posterTex, ramp, strataTex, toolTex],
+    [beamTex, glowTex, neonTex, posterTex, ramp, strataTex, toolTex],
   );
 
-  // Live colour updates without remounting!
+  // Live paint-only colour updates without remounting (never touches tyres, chrome or glass!)
   useEffect(() => {
-    mats.bikePaint.color.set(bikeColorHex);
-  }, [bikeColorHex, mats.bikePaint]);
+    bikeRig?.paintMaterials.forEach((m) => m.color.set(bikeColorHex));
+  }, [bikeColorHex, bikeRig]);
 
   useEffect(() => {
-    mats.helmetPaint.color.set(helmetColorHex);
-  }, [helmetColorHex, mats.helmetPaint]);
+    shelfHelmet.setColor(helmetColorHex);
+  }, [helmetColorHex, shelfHelmet]);
+
+  useEffect(() => {
+    return () => {
+      bikeRig?.dispose();
+    };
+  }, [bikeRig]);
 
   useEffect(() => {
     return () => {
       baseGeo.sideGeo.dispose();
       baseGeo.topGeo.dispose();
       staticGarageGeo.dispose();
-      bikePaintGeo.dispose();
-      bikeDarkGeo.dispose();
       planeGeo.dispose();
       sphereGeo.dispose();
       jacketGeo.dispose();
@@ -361,9 +349,10 @@ export const OffDutyGarageIsland = memo(function OffDutyGarageIsland({
       toolTex.dispose();
       posterTex.dispose();
       beamTex.dispose();
+      shelfHelmet.dispose();
       Object.values(mats).forEach((m) => m.dispose());
     };
-  }, [baseGeo, beamGeo, beamTex, bikeDarkGeo, bikePaintGeo, jacketGeo, mats, mothGeo, neonTex, planeGeo, posterTex, sphereGeo, staticGarageGeo, toolTex]);
+  }, [baseGeo, beamGeo, beamTex, jacketGeo, mats, mothGeo, neonTex, planeGeo, posterTex, shelfHelmet, sphereGeo, staticGarageGeo, toolTex]);
 
   const bikeRef = useRef<THREE.Group>(null);
   const jacketRef = useRef<THREE.Mesh>(null);
@@ -377,14 +366,14 @@ export const OffDutyGarageIsland = memo(function OffDutyGarageIsland({
     // Gentle engine-idle shake & headlight glow when started!
     if (bikeRef.current) {
       if (engineOn) {
-        bikeRef.current.position.y = 0.24 + Math.sin(t * 58) * 0.018;
-        bikeRef.current.rotation.z = Math.sin(t * 42) * 0.01;
+        bikeRef.current.position.y = 0.18 + Math.sin(t * 58) * 0.015;
+        bikeRef.current.rotation.z = Math.sin(t * 42) * 0.008;
       } else {
-        bikeRef.current.position.y = 0.24;
+        bikeRef.current.position.y = 0.18;
         bikeRef.current.rotation.z = 0;
       }
     }
-    mats.beam.opacity = engineOn ? 0.38 + Math.sin(t * 14) * 0.05 : 0.0;
+    mats.beam.opacity = engineOn ? 0.36 + Math.sin(t * 14) * 0.04 : 0.0;
 
     // Riding jacket gently sways on hook
     if (jacketRef.current) {
@@ -432,17 +421,23 @@ export const OffDutyGarageIsland = memo(function OffDutyGarageIsland({
       <mesh position={[-0.45, 2.55, -2.92]} scale={[3.7, 1.85, 1]} geometry={planeGeo} material={mats.toolWall} />
       <mesh position={[2.95, 3.68, -2.92]} scale={[1.22, 1.48, 1]} geometry={planeGeo} material={mats.poster} />
 
-      {/* Helmet on shelf (4 live colours!) */}
-      <mesh position={[2.95, 2.68, -2.55]} scale={[0.84, 0.78, 0.84]} geometry={sphereGeo} material={mats.helmetPaint} />
+      {/* Procedural glossy full-face helmet + glass visor on the shelf (4 live colours!) */}
+      <primitive
+        object={shelfHelmet.group}
+        position={[2.95, 2.42, -2.55]}
+        rotation={[0, -0.55, 0]}
+        scale={2.4}
+      />
 
       {/* Swaying riding jacket on hook */}
       <mesh ref={jacketRef} position={[-3.25, 2.55, -2.85]} geometry={jacketGeo} material={mats.jacket} />
 
-      {/* INTERACTIVE ORIGINAL SPORTS BIKE ON REAR STAND (tappable!) */}
+      {/* LARGE THREE-QUARTER DISPLAY BIKE.GLB ON STAND (~35% screen height, tappable!) */}
       <group
         ref={bikeRef}
-        position={[0.1, 0.24, -0.35]}
-        scale={1.08}
+        position={[-0.22, 0.18, -0.22]}
+        rotation={[0, Math.PI * 0.34, 0]}
+        scale={2.05}
         name="garage-sports-bike"
         onPointerOver={(e) => {
           e.stopPropagation();
@@ -456,15 +451,9 @@ export const OffDutyGarageIsland = memo(function OffDutyGarageIsland({
           onTapBike();
         }}
       >
-        <mesh geometry={bikePaintGeo} material={mats.bikePaint} />
-        <mesh geometry={bikeDarkGeo} material={mats.bikeDark} />
-        {/* Wheel hubs, tail light & subtle fork accents */}
-        <mesh position={[-0.96, 0.52, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[0.24, 0.36, 0.24]} geometry={sphereGeo} material={mats.rim} />
-        <mesh position={[0.98, 0.5, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[0.22, 0.32, 0.22]} geometry={sphereGeo} material={mats.rim} />
-        <mesh position={[-1.24, 1.16, 0]} scale={[0.14, 0.14, 0.22]} geometry={sphereGeo} material={mats.tailLight} />
-        <mesh position={[0.78, 0.92, 0]} rotation={[0, 0, 0.28]} scale={[0.14, 0.95, 0.18]} geometry={jacketGeo} material={mats.rim} />
-        {/* Soft additive headlight cone */}
-        <mesh position={[2.22, 0.98, 0]} rotation={[0, 0, Math.PI / 2]} geometry={beamGeo} material={mats.beam} />
+        {bikeRig && <primitive object={bikeRig.root} />}
+        {/* Soft additive headlight cone pointing forward along +Z */}
+        <mesh position={[0, 0.88, 2.1]} rotation={[-Math.PI / 2, 0, 0]} geometry={beamGeo} material={mats.beam} />
       </group>
 
       {/* Instanced moths orbiting street lamp */}

@@ -367,7 +367,7 @@ const RAW_LAYOUT: Array<{
   {
     id: 'off-duty',
     center: [224, 6.2, -20],
-    roadOffset: [3.2, 0.14, 3.0],
+    roadOffset: [3.85, 0.14, 3.25],
     camOffset: [-2.25, 3.45, 14.2],
     lookOffset: [-2.25, 2.02, -0.45],
     mobileCamOffset: [0, 3.8, 19.6],

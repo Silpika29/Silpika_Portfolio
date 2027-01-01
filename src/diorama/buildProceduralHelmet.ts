@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 /**
  * Procedural glossy full-face motorcycle helmet with recessed dark glass visor,
@@ -11,6 +12,16 @@ export interface ProceduralHelmetRig {
   shellMat: THREE.MeshPhysicalMaterial;
   setColor: (hex: string) => void;
   dispose: () => void;
+}
+
+function normForMerge(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  const non = g.index ? g.toNonIndexed() : g.clone();
+  if (!non.attributes.normal) non.computeVertexNormals();
+  for (const attr of Object.keys(non.attributes)) {
+    if (attr !== 'position' && attr !== 'normal') non.deleteAttribute(attr);
+  }
+  g.dispose();
+  return non;
 }
 
 export function buildProceduralHelmet(initialHex: string): ProceduralHelmetRig {
@@ -39,86 +50,59 @@ export function buildProceduralHelmet(initialHex: string): ProceduralHelmetRig {
     envMapIntensity: 1.8,
   });
   const rubberMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#191819'),
-    roughness: 0.88,
-    metalness: 0.05,
+    color: new THREE.Color('#1c1b1d'),
+    roughness: 0.85,
+    metalness: 0.15,
   });
-  const metalPinMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#c8cdd2'),
-    roughness: 0.18,
-    metalness: 0.92,
-  });
-  mats.push(shellMat, visorMat, rubberMat, metalPinMat);
+  mats.push(shellMat, visorMat, rubberMat);
 
-  // Sculpted main dome slightly elongated front-to-back (+Z = front)
-  const domeGeo = new THREE.SphereGeometry(0.155, 28, 22);
+  // Merge painted shell (dome + chin bar) into 1 draw call
+  const domeGeo = new THREE.SphereGeometry(0.155, 24, 18);
   domeGeo.scale(0.92, 0.96, 1.12);
-  geos.push(domeGeo);
-  const dome = new THREE.Mesh(domeGeo, shellMat);
-  dome.position.set(0, 0.14, 0);
-  group.add(dome);
-
-  // Lower chin bar extending forward (+Z)
-  const chinGeo = new THREE.CylinderGeometry(0.118, 0.105, 0.11, 20, 1, false, -Math.PI * 0.45, Math.PI * 0.9);
+  domeGeo.translate(0, 0.14, 0);
+  const chinGeo = new THREE.CylinderGeometry(0.118, 0.105, 0.11, 18, 1, false, -Math.PI * 0.45, Math.PI * 0.9);
   chinGeo.scale(0.96, 1, 1.25);
-  geos.push(chinGeo);
-  const chin = new THREE.Mesh(chinGeo, shellMat);
-  chin.position.set(0, 0.068, 0.068);
-  chin.rotation.x = 0.22;
-  group.add(chin);
+  chinGeo.rotateX(0.22);
+  chinGeo.translate(0, 0.068, 0.068);
+  const shellMerged = mergeGeometries([normForMerge(domeGeo), normForMerge(chinGeo)], false)!;
+  geos.push(shellMerged);
+  group.add(new THREE.Mesh(shellMerged, shellMat));
 
-  // Recessed dark glass visor curved symmetrically across the front face (+Z)
-  const visorGeo = new THREE.SphereGeometry(0.158, 28, 16, Math.PI * 0.16, Math.PI * 0.68, Math.PI * 0.3, Math.PI * 0.3);
+  // Recessed dark glass visor curved symmetrically across the front face (+Z) (1 draw call)
+  const visorGeo = new THREE.SphereGeometry(0.158, 24, 14, Math.PI * 0.16, Math.PI * 0.68, Math.PI * 0.3, Math.PI * 0.3);
   visorGeo.scale(0.94, 0.98, 1.13);
+  visorGeo.translate(0, 0.142, 0.008);
   geos.push(visorGeo);
-  const visor = new THREE.Mesh(visorGeo, visorMat);
-  visor.position.set(0, 0.142, 0.008);
-  visor.rotation.y = 0; // SphereGeometry phi=PI/2 faces +Z directly!
-  group.add(visor);
+  group.add(new THREE.Mesh(visorGeo, visorMat));
 
-  // Visor upper/lower gasket trim & side pivot pins
-  const trimGeo = new THREE.TorusGeometry(0.118, 0.016, 10, 26);
+  // Merge collar trim, spoiler, vents & visor pivot pins into 1 draw call (total helmet = 3 draw calls!)
+  const trimGeo = new THREE.TorusGeometry(0.118, 0.016, 8, 22);
   trimGeo.scale(0.95, 1.15, 1);
-  geos.push(trimGeo);
-  const neckTrim = new THREE.Mesh(trimGeo, rubberMat);
-  neckTrim.rotation.x = Math.PI / 2;
-  neckTrim.position.set(0, 0.018, 0.008);
-  group.add(neckTrim);
-
-  // Rear aerodynamic spoiler lip
+  trimGeo.rotateX(Math.PI / 2);
+  trimGeo.translate(0, 0.018, 0.008);
   const spoilerGeo = new THREE.BoxGeometry(0.155, 0.022, 0.08);
-  geos.push(spoilerGeo);
-  const spoiler = new THREE.Mesh(spoilerGeo, rubberMat);
-  spoiler.position.set(0, 0.165, -0.158);
-  spoiler.rotation.x = 0.38;
-  group.add(spoiler);
-
-  // Two sleek top intake air vents
-  const ventGeo = new THREE.BoxGeometry(0.032, 0.018, 0.075);
-  geos.push(ventGeo);
-  [-0.048, 0.048].forEach((vx) => {
-    const v = new THREE.Mesh(ventGeo, rubberMat);
-    v.position.set(vx, 0.275, 0.012);
-    v.rotation.x = 0.24;
-    group.add(v);
-  });
-
-  // Chin vent slot
-  const chinVentGeo = new THREE.BoxGeometry(0.068, 0.018, 0.022);
-  geos.push(chinVentGeo);
-  const chinVent = new THREE.Mesh(chinVentGeo, rubberMat);
-  chinVent.position.set(0, 0.056, 0.188);
-  group.add(chinVent);
-
-  // Metallic visor pivot pins
-  const pinGeo = new THREE.CylinderGeometry(0.016, 0.016, 0.016, 12);
-  pinGeo.rotateZ(Math.PI / 2);
-  geos.push(pinGeo);
-  [-0.144, 0.144].forEach((px) => {
-    const p = new THREE.Mesh(pinGeo, metalPinMat);
-    p.position.set(px, 0.142, 0.036);
-    group.add(p);
-  });
+  spoilerGeo.rotateX(0.38);
+  spoilerGeo.translate(0, 0.165, -0.158);
+  const ventL = new THREE.BoxGeometry(0.032, 0.018, 0.075);
+  ventL.rotateX(0.24);
+  ventL.translate(-0.048, 0.275, 0.012);
+  const ventR = new THREE.BoxGeometry(0.032, 0.018, 0.075);
+  ventR.rotateX(0.24);
+  ventR.translate(0.048, 0.275, 0.012);
+  const chinVent = new THREE.BoxGeometry(0.068, 0.018, 0.022);
+  chinVent.translate(0, 0.056, 0.188);
+  const pinL = new THREE.CylinderGeometry(0.016, 0.016, 0.016, 10);
+  pinL.rotateZ(Math.PI / 2);
+  pinL.translate(-0.144, 0.142, 0.036);
+  const pinR = new THREE.CylinderGeometry(0.016, 0.016, 0.016, 10);
+  pinR.rotateZ(Math.PI / 2);
+  pinR.translate(0.144, 0.142, 0.036);
+  const trimMerged = mergeGeometries(
+    [trimGeo, spoilerGeo, ventL, ventR, chinVent, pinL, pinR].map(normForMerge),
+    false,
+  )!;
+  geos.push(trimMerged);
+  group.add(new THREE.Mesh(trimMerged, rubberMat));
 
   return {
     group,

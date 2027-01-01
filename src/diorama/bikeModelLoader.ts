@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BIKE_MODEL_URL } from './offDutyData';
 
 /**
@@ -222,6 +223,203 @@ function classifyMaterial(
   // Everything else: clone safely so we can dispose independently
   const cloned = mat.clone();
   return { mat: cloned, isPaint: false, isHeadlight: false, isTailLight: false };
+}
+
+function toVertexColorNonIndexed(
+  mesh: THREE.Mesh,
+  rootInverse: THREE.Matrix4,
+  fallbackColor: THREE.Color,
+): THREE.BufferGeometry | null {
+  const srcGeo = mesh.geometry;
+  if (!srcGeo || !srcGeo.attributes.position) return null;
+  const g = srcGeo.index ? srcGeo.toNonIndexed() : srcGeo.clone();
+  // Keep only position + normal so mergeGeometries succeeds cleanly across every sub-mesh
+  if (!g.attributes.normal) g.computeVertexNormals();
+  for (const attr of Object.keys(g.attributes)) {
+    if (attr !== 'position' && attr !== 'normal') {
+      g.deleteAttribute(attr);
+    }
+  }
+  const rel = new THREE.Matrix4().multiplyMatrices(rootInverse, mesh.matrixWorld);
+  g.applyMatrix4(rel);
+  const count = g.attributes.position.count;
+  const arr = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    arr[i * 3] = fallbackColor.r;
+    arr[i * 3 + 1] = fallbackColor.g;
+    arr[i * 3 + 2] = fallbackColor.b;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+  return g;
+}
+
+/**
+ * Instantiates a compact 5-draw-call clone of the exact bike.glb (ALL 85,525 triangles!)
+ * for use directly inside the diorama island without exceeding the 150 draw-call budget.
+ * Only `paintMaterials` (Paint_White fairing) changes colour — tyres, chrome, and glass stay untouched!
+ */
+export function instantiateCompactIslandBike(gltf: GLTF, paintHex: string): LoadedBikeRig {
+  const srcRoot = gltf.scene;
+  srcRoot.updateMatrixWorld(true);
+  const rootInv = new THREE.Matrix4().copy(srcRoot.matrixWorld).invert();
+
+  const paintGeos: THREE.BufferGeometry[] = [];
+  const chromeGeos: THREE.BufferGeometry[] = [];
+  const matteGeos: THREE.BufferGeometry[] = [];
+  const glassGeos: THREE.BufferGeometry[] = [];
+  const lightGeos: THREE.BufferGeometry[] = [];
+
+  srcRoot.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh) || Array.isArray(obj.material)) return;
+    const mat = obj.material as THREE.MeshStandardMaterial;
+    const nm = (mat.name || '').toLowerCase();
+    const baseCol = mat.color?.clone() ?? new THREE.Color('#808080');
+
+    // Keep Paint_Crimson as crisp dark/gold accent inside matte/chrome bucket; ONLY Paint_White is recolourable paint!
+    if (nm === 'paint_white' || nm.includes('paint_primary')) {
+      const g = toVertexColorNonIndexed(obj, rootInv, new THREE.Color('#ffffff'));
+      if (g) paintGeos.push(g);
+    } else if (nm === 'screen') {
+      const g = toVertexColorNonIndexed(obj, rootInv, new THREE.Color('#1c2a34'));
+      if (g) glassGeos.push(g);
+    } else if (nm === 'lamp_led' || nm === 'projector') {
+      const g = toVertexColorNonIndexed(obj, rootInv, new THREE.Color('#fff1c2'));
+      if (g) lightGeos.push(g);
+    } else if (nm === 'lamp_red') {
+      const g = toVertexColorNonIndexed(obj, rootInv, new THREE.Color('#ff2b2b'));
+      if (g) lightGeos.push(g);
+    } else if (nm === 'lamp_amber') {
+      const g = toVertexColorNonIndexed(obj, rootInv, new THREE.Color('#ff8c1a'));
+      if (g) lightGeos.push(g);
+    } else if (
+      nm === 'fork_slide' ||
+      nm === 'mirror' ||
+      nm === 'alu' ||
+      nm === 'steel' ||
+      nm === 'exhaust' ||
+      nm === 'titanium' ||
+      nm === 'chain' ||
+      nm === 'fork_gold' ||
+      nm === 'anod_gold' ||
+      nm === 'disc'
+    ) {
+      const g = toVertexColorNonIndexed(obj, rootInv, baseCol);
+      if (g) chromeGeos.push(g);
+    } else if (nm === 'paint_crimson') {
+      const g = toVertexColorNonIndexed(obj, rootInv, new THREE.Color('#F7C843'));
+      if (g) chromeGeos.push(g);
+    } else {
+      // Matte tyres, rubber, seat, frame, alloy, plastic, calipers, engine, radiator, plate
+      // Textured materials (Tread, Side, Rubber, Seat_Black, Cast_Black, etc.) have white baseColorFactor
+      // because their real dark colour lives in the JPEG map, so supply accurate dark vertex colours!
+      let matteCol = baseCol;
+      if (nm.includes('tread') || nm.includes('tyre') || nm.includes('tire') || nm.includes('rubber') || nm.includes('sidewall')) {
+        matteCol = new THREE.Color('#191a1c');
+      } else if (nm === 'seat_black' || nm === 'cast_black' || nm === 'engine_black' || nm === 'carbon' || nm === 'plastic') {
+        matteCol = new THREE.Color('#202226');
+      } else if (nm === 'radiator') {
+        matteCol = new THREE.Color('#3b4046');
+      } else if (nm === 'plate') {
+        matteCol = new THREE.Color('#dcdcdc');
+      } else if (nm === 'dials') {
+        matteCol = new THREE.Color('#1f2429');
+      }
+      const g = toVertexColorNonIndexed(obj, rootInv, matteCol);
+      if (g) matteGeos.push(g);
+    }
+  });
+
+  const root = new THREE.Group();
+  root.name = 'compact-island-bike-glb';
+  const createdGeos: THREE.BufferGeometry[] = [];
+  const createdMats: THREE.Material[] = [];
+  const paintMaterials: THREE.MeshPhysicalMaterial[] = [];
+
+  const paintMat = new THREE.MeshPhysicalMaterial({
+    name: 'Island_Paint_Primary',
+    color: new THREE.Color(paintHex),
+    metalness: 0.42,
+    roughness: 0.16,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.05,
+    envMapIntensity: 1.35,
+  });
+  paintMaterials.push(paintMat);
+  createdMats.push(paintMat);
+
+  if (paintGeos.length) {
+    const m = mergeGeometries(paintGeos, false)!;
+    paintGeos.forEach((g) => g.dispose());
+    createdGeos.push(m);
+    root.add(new THREE.Mesh(m, paintMat));
+  }
+  if (chromeGeos.length) {
+    const m = mergeGeometries(chromeGeos, false)!;
+    chromeGeos.forEach((g) => g.dispose());
+    createdGeos.push(m);
+    const mat = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      metalness: 0.9,
+      roughness: 0.18,
+      envMapIntensity: 1.35,
+    });
+    createdMats.push(mat);
+    root.add(new THREE.Mesh(m, mat));
+  }
+  if (matteGeos.length) {
+    const m = mergeGeometries(matteGeos, false)!;
+    matteGeos.forEach((g) => g.dispose());
+    createdGeos.push(m);
+    const mat = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      metalness: 0.1,
+      roughness: 0.88,
+    });
+    createdMats.push(mat);
+    root.add(new THREE.Mesh(m, mat));
+  }
+  if (glassGeos.length) {
+    const m = mergeGeometries(glassGeos, false)!;
+    glassGeos.forEach((g) => g.dispose());
+    createdGeos.push(m);
+    const mat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color('#1c2a34'),
+      transparent: true,
+      opacity: 0.56,
+      roughness: 0.05,
+      metalness: 0.1,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.04,
+    });
+    createdMats.push(mat);
+    root.add(new THREE.Mesh(m, mat));
+  }
+  const headlightMeshes: THREE.Mesh[] = [];
+  if (lightGeos.length) {
+    const m = mergeGeometries(lightGeos, false)!;
+    lightGeos.forEach((g) => g.dispose());
+    createdGeos.push(m);
+    const mat = new THREE.MeshBasicMaterial({ vertexColors: true });
+    createdMats.push(mat);
+    const mesh = new THREE.Mesh(m, mat);
+    headlightMeshes.push(mesh);
+    root.add(mesh);
+  }
+
+  return {
+    root,
+    paintMaterials,
+    frontWheel: null,
+    rearWheel: null,
+    fork: null,
+    sideStand: null,
+    headlightMeshes,
+    tailLightMeshes: [],
+    dispose: () => {
+      createdGeos.forEach((g) => g.dispose());
+      createdMats.forEach((m) => m.dispose());
+    },
+  };
 }
 
 /**
