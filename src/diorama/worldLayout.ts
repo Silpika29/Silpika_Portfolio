@@ -340,11 +340,11 @@ const RAW_LAYOUT: Array<{
   {
     id: 'about',
     center: [152, 2.6, -12],
-    roadOffset: [2.25, 0.14, 2.85],
-    camOffset: [-2.15, 3.38, 11.4],
-    lookOffset: [-2.15, 2.08, -0.15],
-    mobileCamOffset: [0, 3.35, 11.4],
-    mobileLookOffset: [0, 2.08, -0.15],
+    roadOffset: [4.8, 0.14, 4.9],
+    camOffset: [-3.95, 3.42, 18.2],
+    lookOffset: [-3.85, 2.75, -0.75],
+    mobileCamOffset: [0, 3.55, 23.6],
+    mobileLookOffset: [0, 0.85, -0.75],
   },
   {
     id: 'journey',

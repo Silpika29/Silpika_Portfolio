@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ABOUT_TRAIN_CARDS, type AboutCardId } from './aboutTrainData';
+import { ABOUT_GALLERY_PHOTOS } from './aboutPhotosData';
 import type { DioramaChapterId } from './chapters';
 
 interface AboutTrainOverlayProps {
@@ -8,6 +9,7 @@ interface AboutTrainOverlayProps {
   onFeedCard: (id: AboutCardId) => void;
   onReadAll: () => void;
   onReset: () => void;
+  onOpenPhoto: (id: number) => void;
   onJumpToChapter: (id: DioramaChapterId) => void;
 }
 
@@ -17,6 +19,7 @@ export function AboutTrainOverlay({
   onFeedCard,
   onReadAll,
   onReset,
+  onOpenPhoto,
   onJumpToChapter,
 }: AboutTrainOverlayProps) {
   const [dragOver, setDragOver] = useState(false);
@@ -132,7 +135,7 @@ export function AboutTrainOverlay({
         <div
           data-about-profile-card
           role="status"
-          className="bg-[#1B1613]/94 border border-[#F7C843]/45 px-2.5 sm:px-3 py-1.5 sm:py-2 flex flex-col gap-1 max-h-[82px] sm:max-h-[225px] overflow-y-auto"
+          className="bg-[#1B1613]/94 border border-[#F7C843]/45 px-2.5 sm:px-3 py-1.5 sm:py-2 flex flex-col gap-1 max-h-[82px] sm:max-h-[265px] overflow-y-auto"
         >
           {fedCards.map((id) => {
             const card = ABOUT_TRAIN_CARDS.find((c) => c.id === id);
@@ -165,7 +168,7 @@ export function AboutTrainOverlay({
               type="button"
               data-about-see-projects
               onClick={() => onJumpToChapter('projects')}
-              className={`${btnPtr} poster-btn-primary min-h-[42px] sm:min-h-[48px] px-4 text-[12.5px] sm:text-[14px]`}
+              className={`${btnPtr} poster-btn-primary min-h-[38px] sm:min-h-[44px] px-3.5 text-[12px] sm:text-[13px]`}
             >
               See my projects
             </button>
@@ -173,7 +176,7 @@ export function AboutTrainOverlay({
               type="button"
               data-about-contact-btn
               onClick={() => onJumpToChapter('contact')}
-              className={`${btnPtr} poster-btn-secondary min-h-[42px] sm:min-h-[48px] px-4 text-[12.5px] sm:text-[14px]`}
+              className={`${btnPtr} poster-btn-secondary min-h-[38px] sm:min-h-[44px] px-3.5 text-[12px] sm:text-[13px]`}
               style={{ backgroundColor: 'rgba(21,17,15,0.92)' }}
             >
               Contact
@@ -182,7 +185,7 @@ export function AboutTrainOverlay({
               type="button"
               data-about-reset-btn
               onClick={onReset}
-              className={`${btnPtr} border border-[#EFE6D2]/35 bg-[#15110F]/88 hover:border-[#F7C843] text-[#EFE6D2] px-3 min-h-[42px] sm:min-h-[48px] poster-body text-[12px] sm:text-[13px] font-semibold cursor-pointer`}
+              className={`${btnPtr} border border-[#EFE6D2]/35 bg-[#15110F]/88 hover:border-[#F7C843] text-[#EFE6D2] px-2.5 min-h-[38px] sm:min-h-[44px] poster-body text-[11.5px] sm:text-[12.5px] font-semibold cursor-pointer`}
             >
               Train again
             </button>
@@ -193,7 +196,7 @@ export function AboutTrainOverlay({
               type="button"
               data-about-read-all
               onClick={onReadAll}
-              className={`${btnPtr} poster-btn-primary min-h-[40px] sm:min-h-[46px] px-4 text-[12px] sm:text-[13.5px]`}
+              className={`${btnPtr} poster-btn-primary min-h-[38px] sm:min-h-[44px] px-3.5 text-[12px] sm:text-[13px]`}
             >
               Read it all
             </button>
@@ -202,13 +205,39 @@ export function AboutTrainOverlay({
                 type="button"
                 data-about-reset-btn
                 onClick={onReset}
-                className={`${btnPtr} border border-[#EFE6D2]/35 bg-[#15110F]/88 hover:border-[#F7C843] text-[#EFE6D2] px-3 min-h-[40px] sm:min-h-[46px] poster-body text-[12px] sm:text-[13px] font-semibold cursor-pointer`}
+                className={`${btnPtr} border border-[#EFE6D2]/35 bg-[#15110F]/88 hover:border-[#F7C843] text-[#EFE6D2] px-2.5 min-h-[38px] sm:min-h-[44px] poster-body text-[11.5px] sm:text-[12.5px] font-semibold cursor-pointer`}
               >
                 Train again
               </button>
             )}
           </>
         )}
+      </div>
+
+      {/* Swipeable photo strip (375px) & keyboard-accessible gallery row (desktop) */}
+      <div className="pt-0.5" aria-label="Gallery photos">
+        <div
+          data-about-photo-strip
+          className="flex gap-1.5 overflow-x-auto snap-x snap-mandatory pb-1 scrollbar-thin"
+        >
+          {ABOUT_GALLERY_PHOTOS.map((photo) => (
+            <button
+              key={photo.id}
+              type="button"
+              data-about-strip-btn={photo.id}
+              onClick={() => onOpenPhoto(photo.id)}
+              aria-label={`Open photo: ${photo.caption}`}
+              className={`${btnPtr} shrink-0 snap-start border border-[#EFE6D2]/30 hover:border-[#F7C843] bg-[#1B1613] p-0.5 cursor-pointer flex flex-col items-center focus:outline-none focus:ring-2 focus:ring-[#F7C843]`}
+            >
+              <img
+                src={photo.src}
+                alt={photo.alt}
+                loading="lazy"
+                className="w-11 h-11 sm:w-8 sm:h-8 object-cover block"
+              />
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );

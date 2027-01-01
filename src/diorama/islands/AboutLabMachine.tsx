@@ -211,6 +211,19 @@ function AboutLabInner({
     return m;
   }, []);
 
+  const avatarTorsoAndArmGeo = useMemo(() => {
+    const t = new THREE.BoxGeometry(0.5, 0.68, 0.3).toNonIndexed();
+    t.translate(0, 1.15, 0);
+    const a = new THREE.CylinderGeometry(0.5, 0.5, 1, 10).toNonIndexed();
+    a.scale(0.13, 0.56, 0.13);
+    a.rotateZ(-0.18);
+    a.translate(0.34, 1.1, 0);
+    const m = mergeGeometries([t, a], false)!;
+    t.dispose();
+    a.dispose();
+    return m;
+  }, []);
+
   const avatarHairGeo = useMemo(() => {
     const a = new THREE.IcosahedronGeometry(0.5, 1);
     a.scale(0.46, 0.34, 0.42);
@@ -300,8 +313,7 @@ function AboutLabInner({
       [1.18, 1.48, 0, 0.14, 2.52, 0.22], // right pillar
       [0, 2.74, 0, 2.52, 0.14, 0.26], // top beam
       [0, 0.32, 0.25, 1.35, 0.1, 0.34], // card feed slot lip
-      [-1.53, 3.4, -1.08, 1.24, 0.08, 0.44], // dedicated upper shelf above books for green bike
-      [-1.53, 2.69, -1.1, 1.25, 0.09, 0.42], // lower books shelf plank merged here (-1 draw call!)
+      [-3.46, 3.49, -3.47, 1.85, 0.09, 0.56], // green bike display shelf flush against wall under window
     ];
     parts.forEach(([x, y, z, sx, sy, sz], i) => {
       dummy.position.set(x, y, z);
@@ -334,10 +346,11 @@ function AboutLabInner({
       bikeWheelsGeo.dispose();
       bikeBodyGeo.dispose();
       avatarLegsGeo.dispose();
+      avatarTorsoAndArmGeo.dispose();
       avatarHairGeo.dispose();
       Object.values(mats).forEach((m) => m.dispose());
     };
-  }, [avatarHairGeo, avatarLegsGeo, bikeBodyGeo, bikeWheelsGeo, boxGeo, cylGeo, hillsMergedGeo, mats, planeGeo, roverWheelsGeo, sphereGeo, torusGeo, wiresGeo]);
+  }, [avatarHairGeo, avatarLegsGeo, avatarTorsoAndArmGeo, bikeBodyGeo, bikeWheelsGeo, boxGeo, cylGeo, hillsMergedGeo, mats, planeGeo, roverWheelsGeo, sphereGeo, torusGeo, wiresGeo]);
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
@@ -449,10 +462,8 @@ function AboutLabInner({
     // 7. Floating hover label when pointing at the neural machine
     const lblEl = hoverLabelRef?.current;
     if (lblEl) {
-      if (!hoveredRef.current || !isActive) {
-        lblEl.style.opacity = '0';
-      } else {
-        projTmp.set(ABOUT_ROOM_WORLD[0] - 0.65, ABOUT_ROOM_WORLD[1] + 3.1, ABOUT_ROOM_WORLD[2] - 0.4).project(camera);
+      if (hoveredRef.current && isActive) {
+        projTmp.set(ABOUT_ROOM_WORLD[0] - 1.25, ABOUT_ROOM_WORLD[1] + 2.45, ABOUT_ROOM_WORLD[2] + 0.1).project(camera);
         const sx = (projTmp.x * 0.5 + 0.5) * size.width;
         const sy = (-projTmp.y * 0.5 + 0.5) * size.height;
         lblEl.textContent = complete ? 'Model trained · 5/5' : 'Neural machine · Feed next card';
@@ -464,9 +475,10 @@ function AboutLabInner({
 
   return (
     <group position={[0, 0.16, 0]} name="about-train-lab">
-      {/* ============ 1. HERO NEURAL-NETWORK MACHINE ============ */}
+      {/* ============ 1. HERO NEURAL-NETWORK MACHINE (compact so all wall photos stay clear!) ============ */}
       <group
-        position={[-0.65, 0, -0.52]}
+        position={[-1.25, 0, -0.05]}
+        scale={0.78}
         name="neural-network-machine"
         onPointerOver={(e) => {
           e.stopPropagation();
@@ -483,19 +495,17 @@ function AboutLabInner({
         }}
       >
         <mesh ref={nnGlowRef} position={[0, 1.5, -0.25]} scale={[4.2, 3.2, 1]} geometry={planeGeo} material={mats.nnGlow} />
-        <instancedMesh ref={frameInstRef} args={[boxGeo, mats.frame, 7]} />
+        <instancedMesh ref={frameInstRef} args={[boxGeo, mats.frame, 6]} />
         <lineSegments geometry={wiresGeo} material={mats.wire} />
         <instancedMesh ref={nodesInstRef} args={[sphereGeo, mats.node, NN_NODES.length]} />
         <instancedMesh ref={pulsesInstRef} args={[sphereGeo, mats.pulse, 12]} />
       </group>
 
       {/* ============ 2. AVATAR BESIDE MACHINE (STANDS & WAVES AT 5/5!) ============ */}
-      <group position={[-2.22, 0, 0.15]} rotation={[0, 0.52, 0]} name="lab-avatar">
+      <group position={[-3.15, 0, 0.45]} rotation={[0, 0.42, 0]} scale={0.95} name="lab-avatar">
         <group ref={avatarGroupRef}>
           <mesh geometry={avatarLegsGeo} material={mats.pants} />
-          <mesh position={[0, 1.15, 0]} scale={[0.5, 0.68, 0.3]} geometry={boxGeo} material={mats.hoodie} />
-          <mesh position={[0.34, 1.1, 0]} rotation={[0, 0, -0.18]} scale={[0.13, 0.56, 0.13]} geometry={cylGeo} material={mats.hoodie} />
-          {/* Articulated left arm facing open wall so wave is unmistakably visible! */}
+          <mesh geometry={avatarTorsoAndArmGeo} material={mats.hoodie} />
           <group ref={waveArmRef} position={[-0.32, 1.38, 0]}>
             <mesh position={[0, -0.28, 0]} scale={[0.13, 0.58, 0.13]} geometry={cylGeo} material={mats.hoodie} />
             <mesh position={[0, -0.58, 0]} scale={[0.13, 0.13, 0.13]} geometry={sphereGeo} material={mats.skin} />
@@ -506,7 +516,7 @@ function AboutLabInner({
       </group>
 
       {/* ============ 3. CC0 KENNEY DESK, PLANT & STEAMING TUMBLER ============ */}
-      <group position={[1.52, 0, -0.82]} name="lab-desk">
+      <group position={[1.4, 0, 0.55]} scale={0.86} name="lab-desk">
         <primitive object={deskAsset.wrapper} scale={deskScale} rotation={[0, Math.PI, 0]} />
 
         {/* Always-present steel tumbler with rising steam */}
@@ -515,18 +525,18 @@ function AboutLabInner({
           <instancedMesh ref={steamInstRef} args={[sphereGeo, mats.steam, 4]} />
         </group>
 
-        {/* CARD 1 (Roots): Mini seven-hills diorama plaque (merged — 2 draws!) */}
+        {/* CARD 1 (Roots): Mini seven-hills diorama plaque */}
         <group ref={hillsRef} position={[-0.78, deskTopY, -0.06]} visible={false} name="spawn-roots-hills">
           <mesh position={[0, 0.04, 0]} scale={[0.76, 0.08, 0.5]} geometry={boxGeo} material={mats.cream} />
           <mesh geometry={hillsMergedGeo} material={mats.hill} />
         </group>
 
-        {/* CARD 2 (Study): Stacked college books (instanced — 1 draw!) */}
+        {/* CARD 2 (Study): Stacked college books */}
         <group ref={booksRef} position={[-0.08, deskTopY, 0.1]} visible={false} name="spawn-study-books">
           <instancedMesh ref={booksInstRef} args={[boxGeo, mats.node, 3]} />
         </group>
 
-        {/* CARD 3 (Build): Mini Mine Minds rover (merged wheels — 3 draws!) */}
+        {/* CARD 3 (Build): Mini Mine Minds rover */}
         <group ref={roverRef} position={[0.46, deskTopY, -0.08]} rotation={[0, -0.35, 0]} visible={false} name="spawn-build-rover">
           <mesh position={[0, 0.18, 0]} scale={[0.5, 0.18, 0.34]} geometry={boxGeo} material={mats.saffron} />
           <mesh position={[0.1, 0.32, 0]} scale={[0.22, 0.12, 0.2]} geometry={boxGeo} material={mats.teal} />
@@ -534,20 +544,20 @@ function AboutLabInner({
         </group>
       </group>
 
-      {/* CARD 4 (Teamwork): Glowing GLITCH club badge mounted on back wall */}
-      <group ref={badgeRef} position={[2.22, 1.48, -1.75]} visible={false} name="spawn-teamwork-badge">
+      {/* CARD 4 (Teamwork): Glowing GLITCH club badge mounted cleanly on open back wall space */}
+      <group ref={badgeRef} position={[1.72, 1.78, -2.92]} scale={0.92} visible={false} name="spawn-teamwork-badge">
         <mesh geometry={torusGeo} material={mats.sun} />
         <mesh rotation={[Math.PI / 2, 0, 0]} scale={[0.72, 0.08, 0.72]} geometry={cylGeo} material={mats.teal} />
       </group>
 
-      {/* CARD 5 (Off duty): Sleek mini green sports bike clearly visible on dedicated upper shelf! */}
-      <group ref={bikeRef} position={[-2.18, 3.44, -1.56]} rotation={[0, 0.18, 0]} scale={1.16} visible={false} name="spawn-offduty-bike">
+      {/* CARD 5 (Off duty): Mini green sports bike on shelf flush beneath the seven-hills window */}
+      <group ref={bikeRef} position={[-3.95, 2.78, -2.72]} rotation={[0, 0.08, 0]} scale={1.15} visible={false} name="spawn-offduty-bike">
         <mesh geometry={bikeBodyGeo} material={mats.bikeGreen} />
         <mesh geometry={bikeWheelsGeo} material={mats.dark} />
       </group>
 
       {/* CC0 Potted plant right-front corner */}
-      <primitive object={plantAsset.wrapper} position={[2.68, 0, 0.65]} scale={2.25} rotation={[0, -0.35, 0]} />
+      <primitive object={plantAsset.wrapper} position={[3.95, 0, 1.1]} scale={2.15} rotation={[0, -0.35, 0]} />
     </group>
   );
 }

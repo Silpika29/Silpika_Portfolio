@@ -164,6 +164,7 @@ interface SceneRigProps {
   aboutPulseCount?: number;
   aboutHoverLabelRef?: React.RefObject<HTMLDivElement | null>;
   onAboutFeedNext?: () => void;
+  onAboutOpenPhoto?: (id: number) => void;
   postcardLaunched: boolean;
   inOrbitEnding: boolean;
   onActiveChapterChange: (index: number, id: DioramaChapterId) => void;
@@ -234,6 +235,7 @@ function SceneRig({
   aboutPulseCount = 0,
   aboutHoverLabelRef,
   onAboutFeedNext,
+  onAboutOpenPhoto,
   postcardLaunched,
   inOrbitEnding,
   onActiveChapterChange,
@@ -613,6 +615,7 @@ function SceneRig({
               pulseCount={aboutPulseCount}
               hoverLabelRef={aboutHoverLabelRef}
               onFeedNext={onAboutFeedNext}
+              onOpenPhoto={onAboutOpenPhoto}
             />
           );
         }
@@ -699,6 +702,7 @@ interface DioramaCanvasProps {
   aboutPulseCount?: number;
   aboutHoverLabelRef?: React.RefObject<HTMLDivElement | null>;
   onAboutFeedNext?: () => void;
+  onAboutOpenPhoto?: (id: number) => void;
   canvasInteractive?: boolean;
   postcardLaunched: boolean;
   inOrbitEnding: boolean;
@@ -743,6 +747,7 @@ export function DioramaCanvas({
   aboutPulseCount,
   aboutHoverLabelRef,
   onAboutFeedNext,
+  onAboutOpenPhoto,
   canvasInteractive = false,
   postcardLaunched,
   inOrbitEnding,
@@ -822,6 +827,7 @@ export function DioramaCanvas({
           aboutPulseCount={aboutPulseCount}
           aboutHoverLabelRef={aboutHoverLabelRef}
           onAboutFeedNext={onAboutFeedNext}
+          onAboutOpenPhoto={onAboutOpenPhoto}
           postcardLaunched={postcardLaunched}
           inOrbitEnding={inOrbitEnding}
           onActiveChapterChange={onActiveChapterChange}

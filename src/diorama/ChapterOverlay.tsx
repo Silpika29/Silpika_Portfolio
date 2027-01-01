@@ -52,6 +52,7 @@ interface ChapterHudProps {
   onAboutFeedCard: (id: AboutCardId) => void;
   onAboutReadAll: () => void;
   onAboutReset: () => void;
+  onAboutOpenPhoto: (id: number) => void;
   onOpenMineGame: () => void;
   onOpenMineCaseStudy: () => void;
   onOpenRythuGame: () => void;
@@ -144,6 +145,7 @@ export function ChapterHud({
   onAboutFeedCard,
   onAboutReadAll,
   onAboutReset,
+  onAboutOpenPhoto,
   onOpenMineGame,
   onOpenMineCaseStudy,
   onOpenRythuGame,
@@ -225,7 +227,9 @@ export function ChapterHud({
             ? 'items-center'
             : isSkills
               ? 'w-full h-full'
-              : 'w-full md:max-w-[35%] lg:max-w-[440px]'
+              : isAbout
+                ? 'w-full md:max-w-[29%] lg:max-w-[345px]'
+                : 'w-full md:max-w-[35%] lg:max-w-[440px]'
         }`}
       >
         {/* Calm protective backdrop fades WITH the panel (only active while PARKED — bright clear travel!) */}
@@ -423,6 +427,7 @@ export function ChapterHud({
             onFeedCard={onAboutFeedCard}
             onReadAll={onAboutReadAll}
             onReset={onAboutReset}
+            onOpenPhoto={onAboutOpenPhoto}
             onJumpToChapter={onJumpToChapter}
           />
         ) : isJourney ? (

@@ -28,6 +28,7 @@ import type { NarlInteractTarget } from './diorama/islands/NarlCc0Pad';
 import type { BaInteractTarget } from './diorama/islands/BaCc0Pad';
 import { HOME_SKY_PRESETS, type HomeInteractTarget } from './diorama/islands/HomeIsland';
 import { ABOUT_TRAIN_CARDS, type AboutCardId } from './diorama/aboutTrainData';
+import { AboutPhotoLightbox } from './diorama/AboutPhotoLightbox';
 import {
   APPROVED_NARL_BULLETS,
   DIORAMA_CHAPTERS,
@@ -98,6 +99,7 @@ export function App() {
   const homeHoverLabelRef = useRef<HTMLDivElement | null>(null);
   const [aboutFedCards, setAboutFedCards] = useState<AboutCardId[]>([]);
   const [aboutPulseCount, setAboutPulseCount] = useState(0);
+  const [aboutActivePhotoId, setAboutActivePhotoId] = useState<number | null>(null);
   const aboutHoverLabelRef = useRef<HTMLDivElement | null>(null);
   const [expCaseId, setExpCaseId] = useState<ExperienceCaseId>(null);
   const [mineGameOpen, setMineGameOpen] = useState(false);
@@ -161,6 +163,7 @@ export function App() {
     sareeGameOpen ||
     sareeCaseStudyOpen ||
     aboutModalOpen ||
+    aboutActivePhotoId !== null ||
     offDutyOpen ||
     contactOpen ||
     Boolean(readMoreChapter);
@@ -498,6 +501,7 @@ export function App() {
       else if (nomadCaseStudyOpen) setNomadCaseStudyOpen(false);
       else if (eduCaseStudyOpen) setEduCaseStudyOpen(false);
       else if (sareeCaseStudyOpen) setSareeCaseStudyOpen(false);
+      else if (aboutActivePhotoId !== null) setAboutActivePhotoId(null);
       else if (aboutModalOpen) setAboutModalOpen(false);
       else if (offDutyOpen) setOffDutyOpen(false);
       else if (contactOpen) setContactOpen(false);
@@ -674,6 +678,7 @@ export function App() {
               aboutPulseCount={aboutPulseCount}
               aboutHoverLabelRef={aboutHoverLabelRef}
               onAboutFeedNext={handleAboutFeedNext}
+              onAboutOpenPhoto={setAboutActivePhotoId}
               canvasInteractive={!inIntro && !anyModalOpen && (activeId === 'home' || activeId === 'narl' || activeId === 'ba' || activeId === 'about')}
               postcardLaunched={postcardLaunched}
               inOrbitEnding={inOrbitEnding}
@@ -832,6 +837,7 @@ export function App() {
             onAboutFeedCard={handleAboutFeedCard}
             onAboutReadAll={handleAboutReadAll}
             onAboutReset={handleAboutReset}
+            onAboutOpenPhoto={setAboutActivePhotoId}
             onOpenMineGame={() => setMineGameOpen(true)}
             onOpenMineCaseStudy={() => setMineCaseStudyOpen(true)}
             onOpenRythuGame={() => setRythuGameOpen(true)}
@@ -897,7 +903,14 @@ export function App() {
             onClose={() => setBaModalOpen(false)}
           />
 
-          {/* Experience case-study modal matching Project City style */}
+          {/* Full-screen lightbox viewer for About gallery room photos (Esc, arrows) */}
+      <AboutPhotoLightbox
+        activePhotoId={aboutActivePhotoId}
+        onSelectPhoto={setAboutActivePhotoId}
+        onClose={() => setAboutActivePhotoId(null)}
+      />
+
+      {/* Experience case-study modal matching Project City style */}
           <ExperienceCaseStudyModal
             activeId={expCaseId}
             onClose={() => setExpCaseId(null)}
