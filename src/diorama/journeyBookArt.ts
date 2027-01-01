@@ -148,8 +148,8 @@ export function makePageEdgesTexture(): THREE.CanvasTexture {
   return finishTex(c);
 }
 
-/** Cream handmade paper base shared by all spreads, themed per chapter. */
-export function makePaperTexture(side: 'left' | 'right', theme: 's1' | 's2' | 's3' | 'end'): THREE.CanvasTexture {
+/** Cream handmade paper base shared by spreads S1–S3, themed per chapter. */
+export function makePaperTexture(side: 'left' | 'right', theme: 's1' | 's2' | 's3'): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = 512;
   c.height = 680;
@@ -166,8 +166,8 @@ export function makePaperTexture(side: 'left' | 'right', theme: 's1' | 's2' | 's
   ctx.strokeStyle = theme === 's3' ? 'rgba(62,140,132,0.32)' : 'rgba(166,138,94,0.34)';
   ctx.lineWidth = 14;
   ctx.strokeRect(0, 0, 512, 680);
-  ctx.strokeStyle = theme === 'end' ? '#C99634' : 'rgba(65,48,32,0.24)';
-  ctx.lineWidth = theme === 'end' ? 4 : 2;
+  ctx.strokeStyle = 'rgba(65,48,32,0.24)';
+  ctx.lineWidth = 2;
   ctx.strokeRect(24, 24, 464, 632);
 
   // Gutter crease shadow
@@ -211,7 +211,7 @@ export function makePaperTexture(side: 'left' | 'right', theme: 's1' | 's2' | 's
       ctx.fillText('Morning bells & running tracks', 240, 120);
       ctx.fillStyle = '#C9683B';
       ctx.font = 'bold 17px Georgia, serif';
-      ctx.fillText('SV VIDYALAYA · 2020–21', 240, 166);
+      ctx.fillText('BVB · 2020–21', 240, 166);
     }
   } else if (theme === 's2') {
     const desk = ctx.createLinearGradient(0, 390, 0, 660);
@@ -258,58 +258,12 @@ export function makePaperTexture(side: 'left' | 'right', theme: 's1' | 's2' | 's
       ctx.font = 'bold 16px sans-serif';
       ctx.fillText('PANIMALAR · CGPA 8.86/10', 240, 164);
     }
-  } else if (theme === 'end') {
-    if (side === 'left') {
-      ctx.fillStyle = '#C99634';
-      ctx.font = 'bold 20px sans-serif';
-      ctx.fillText('CHRONICLE · 2020 — 2027', 256, 118);
-      ctx.strokeStyle = '#C99634';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(116, 146);
-      ctx.lineTo(396, 146);
-      ctx.stroke();
-      ctx.fillStyle = '#3A281A';
-      ctx.font = 'bold 26px Georgia, serif';
-      ctx.fillText('Three stages so far', 256, 206);
-      ctx.font = '20px Georgia, serif';
-      ctx.fillStyle = '#5B402C';
-      ctx.fillText('2020–21  ·  Class X (84%)', 256, 286);
-      ctx.fillText('2022–23  ·  Class XII (91.6%)', 256, 336);
-      ctx.fillText('2023–27  ·  B.Tech AI & ML', 256, 386);
-      ctx.fillStyle = '#3E8C84';
-      ctx.font = 'bold 19px sans-serif';
-      ctx.fillText('CGPA 8.86/10 · Expected 2027', 256, 434);
-      ctx.fillStyle = '#8C5B32';
-      ctx.font = 'italic 18px Georgia, serif';
-      ctx.fillText('And the best chapters are ahead.', 256, 520);
-    } else {
-      // Right page: clean ruled calligraphy lines where animated fountain pen writes "What's next?"
-      ctx.strokeStyle = 'rgba(130,104,70,0.28)';
-      ctx.lineWidth = 2;
-      [250, 340, 430].forEach((ly) => {
-        ctx.beginPath();
-        ctx.moveTo(76, ly);
-        ctx.lineTo(436, ly);
-        ctx.stroke();
-      });
-      ctx.fillStyle = '#6B1916';
-      ctx.font = 'bold italic 60px Georgia, serif';
-      ctx.fillText("What's", 256, 224);
-      ctx.fillText('next?', 256, 314);
-      ctx.fillStyle = '#C99634';
-      ctx.font = 'bold 18px sans-serif';
-      ctx.fillText('— SILPIKA JATTIMYNI —', 256, 470);
-      ctx.fillStyle = '#3E8C84';
-      ctx.font = 'italic 18px Georgia, serif';
-      ctx.fillText('Ready to join a team.', 256, 520);
-    }
   }
 
   return finishTex(c);
 }
 
-// ======================= SPREAD 1: MORNING (SV VIDYALAYA) =======================
+// ======================= SPREAD 1: MORNING (BVB) =======================
 export function makeS1BackLayerTexture(): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = 1024;
@@ -456,10 +410,10 @@ export function makeS1MiddleLayerTexture(): THREE.CanvasTexture {
   ctx.lineWidth = 3;
   ctx.strokeRect(268, 184, 380, 46);
   ctx.fillStyle = '#EFE6D2';
-  ctx.font = 'bold 26px Georgia, serif';
+  ctx.font = 'bold 30px Georgia, serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('SV VIDYALAYA', 458, 208);
+  ctx.fillText('BVB', 458, 208);
 
   ctx.fillStyle = '#6B3E26';
   ctx.beginPath();

@@ -59,6 +59,10 @@ function easeInOutCubic(x: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
 
+function isClosedId(id: BookSpreadId): boolean {
+  return id === 'cover' || id === 'closed-end';
+}
+
 function colorize(g: THREE.BufferGeometry, hex: string): THREE.BufferGeometry {
   const non = g.index ? g.toNonIndexed() : g.clone();
   if (non.getAttribute('uv')) non.deleteAttribute('uv');
@@ -75,7 +79,8 @@ function colorize(g: THREE.BufferGeometry, hex: string): THREE.BufferGeometry {
   return non;
 }
 
-function buildStaticBookPropsGeo(topGeo: THREE.BufferGeometry): THREE.BufferGeometry {
+/** Static desk & island props ONLY (NO book parts baked here so closed book is 100% single & centred!). */
+function buildStaticDeskGeo(topGeo: THREE.BufferGeometry): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
   const addBox = (x: number, y: number, z: number, sx: number, sy: number, sz: number, hex: string, rx = 0, ry = 0, rz = 0) => {
     const g = new THREE.BoxGeometry(sx, sy, sz);
@@ -100,15 +105,6 @@ function buildStaticBookPropsGeo(topGeo: THREE.BufferGeometry): THREE.BufferGeom
     addBox(lx, 0.08, lz, 0.34, 0.2, 0.34, '#362013');
   });
 
-  // Hardbound book lower cover & spine ribs + 4 gold corners + curling ribbon
-  addBox(0, 0.4, 0.1, 6.24, 0.08, 4.18, '#6B1916');
-  addBox(0, 0.46, 0.1, 0.28, 0.14, 4.2, '#50100E');
-  [[-3.02, -1.89], [3.02, -1.89], [-3.02, 2.09], [3.02, 2.09]].forEach(([cx, cz]) => {
-    addBox(cx, 0.42, cz, 0.34, 0.1, 0.34, '#E8BE42');
-  });
-  addBox(0.32, 0.42, 2.46, 0.22, 0.03, 0.85, '#B82C26', 0.08, 0.14, 0);
-  addBox(0.38, 0.39, 2.86, 0.24, 0.03, 0.14, '#E8BE42', 0.16, 0.14, 0);
-
   // Desk lamp (left-back)
   addCyl(-3.65, 0.42, -1.65, 0.46, 0.54, 0.14, '#D9A73E', 0, 0, 0, 14);
   addCyl(-3.65, 1.32, -1.65, 0.07, 0.08, 1.75, '#C89232', 0, 0, -0.18, 10);
@@ -130,6 +126,60 @@ function buildStaticBookPropsGeo(topGeo: THREE.BufferGeometry): THREE.BufferGeom
   return merged;
 }
 
+/** Merged vertex-colored red cover board + 2 outer gold corners + optional spine/ribbon! */
+function buildBookHalfBoardGeo(side: 'left' | 'right'): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const sign = side === 'right' ? 1 : -1;
+  const board = new THREE.BoxGeometry(3.04, 0.08, 4.14);
+  board.translate(sign * 1.52, -0.04, 0);
+  parts.push(colorize(board, '#6B1916'));
+
+  [-1.94, 1.94].forEach((cz) => {
+    const c = new THREE.BoxGeometry(0.32, 0.1, 0.32);
+    c.translate(sign * 2.94, -0.02, cz);
+    parts.push(colorize(c, '#E8BE42'));
+  });
+
+  if (side === 'right') {
+    const spine = new THREE.BoxGeometry(0.24, 0.28, 4.18);
+    spine.translate(-0.08, 0.08, 0);
+    parts.push(colorize(spine, '#50100E'));
+    const rib = new THREE.BoxGeometry(0.22, 0.03, 0.82);
+    rib.rotateX(0.08);
+    rib.rotateY(0.14);
+    rib.translate(1.45, -0.02, 2.34);
+    parts.push(colorize(rib, '#B82C26'));
+    const tip = new THREE.BoxGeometry(0.24, 0.03, 0.14);
+    tip.rotateX(0.14);
+    tip.rotateY(0.14);
+    tip.translate(1.52, -0.05, 2.74);
+    parts.push(colorize(tip, '#E8BE42'));
+  }
+
+  const merged = mergeGeometries(parts, false)!;
+  parts.forEach((p) => p.dispose());
+  return merged;
+}
+
+/** Merged top cover board + 4 gold corners (all 4 corners shine on closed book!). */
+function buildFrontCoverGeo(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const board = new THREE.BoxGeometry(3.02, 0.08, 4.08);
+  board.translate(1.51, 0.04, 0);
+  parts.push(colorize(board, '#6B1916'));
+  [
+    [0.14, -1.9], [0.14, 1.9],
+    [2.88, -1.9], [2.88, 1.9],
+  ].forEach(([cx, cz]) => {
+    const g = new THREE.BoxGeometry(0.28, 0.095, 0.28);
+    g.translate(cx, 0.045, cz);
+    parts.push(colorize(g, '#E8BE42'));
+  });
+  const merged = mergeGeometries(parts, false)!;
+  parts.forEach((p) => p.dispose());
+  return merged;
+}
+
 function buildSubdividedPageGeo(w: number, h: number): THREE.BufferGeometry {
   const g = new THREE.PlaneGeometry(w, h, 16, 6);
   g.rotateX(-Math.PI / 2);
@@ -143,16 +193,6 @@ function buildSubdividedPageGeo(w: number, h: number): THREE.BufferGeometry {
   pos.needsUpdate = true;
   g.computeVertexNormals();
   return g;
-}
-
-function buildFountainPenGeo(): THREE.BufferGeometry {
-  const barrel = new THREE.CylinderGeometry(0.08, 0.06, 1.1, 10);
-  barrel.rotateZ(-0.55);
-  barrel.translate(0.32, 0.56, 0);
-  const nib = new THREE.ConeGeometry(0.065, 0.28, 6);
-  nib.rotateZ(Math.PI - 0.55);
-  nib.translate(0.02, 0.1, 0);
-  return mergeGeometries([colorize(barrel, '#6B1916'), colorize(nib, '#F7C843')], false)!;
 }
 
 interface JourneyBookIslandProps {
@@ -201,8 +241,6 @@ export const JourneyBookIsland = memo(function JourneyBookIsland({
       s2R: makePaperTexture('right', 's2'),
       s3L: makePaperTexture('left', 's3'),
       s3R: makePaperTexture('right', 's3'),
-      endL: makePaperTexture('left', 'end'),
-      endR: makePaperTexture('right', 'end'),
     }),
     [],
   );
@@ -239,13 +277,15 @@ export const JourneyBookIsland = memo(function JourneyBookIsland({
   );
 
   const baseGeo = useMemo(() => buildRoundIslandGeometry(6.35, 2.0, 41.2, isMobile ? 24 : 34), [isMobile]);
-  const staticPropsGeo = useMemo(() => buildStaticBookPropsGeo(baseGeo.topGeo), [baseGeo.topGeo]);
+  const staticDeskGeo = useMemo(() => buildStaticDeskGeo(baseGeo.topGeo), [baseGeo.topGeo]);
+  const rightBoardGeo = useMemo(() => buildBookHalfBoardGeo('right'), []);
+  const leftBoardGeo = useMemo(() => buildBookHalfBoardGeo('left'), []);
+  const frontCoverGeo = useMemo(() => buildFrontCoverGeo(), []);
   const turningPageGeo = useMemo(() => buildSubdividedPageGeo(2.86, 3.84), []);
   const turningBasePositions = useMemo(
     () => Float32Array.from(turningPageGeo.getAttribute('position').array as Float32Array),
     [turningPageGeo],
   );
-  const penGeo = useMemo(() => buildFountainPenGeo(), []);
   const boxGeo = useMemo(() => new THREE.BoxGeometry(1, 1, 1), []);
   const planeGeo = useMemo(() => new THREE.PlaneGeometry(1, 1), []);
   const ringGeo = useMemo(() => new THREE.RingGeometry(0.24, 0.35, 24), []);
@@ -254,11 +294,10 @@ export const JourneyBookIsland = memo(function JourneyBookIsland({
   const mats = useMemo(
     () => ({
       side: new THREE.MeshToonMaterial({ map: strataTex, color: '#CFC0AA', gradientMap: ramp }),
-      staticProps: new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp }),
+      vertexToon: new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp }),
       wood: new THREE.MeshToonMaterial({ map: woodTex, gradientMap: ramp }),
       coverFront: new THREE.MeshBasicMaterial({ map: coverTex }),
       coverRed: new THREE.MeshToonMaterial({ color: '#6B1916', gradientMap: ramp }),
-      endpaper: new THREE.MeshBasicMaterial({ color: '#5A1613' }),
       pageEdges: new THREE.MeshBasicMaterial({ map: edgesTex }),
       paperLeft: new THREE.MeshBasicMaterial({ map: paperTex.s1L }),
       paperRight: new THREE.MeshBasicMaterial({ map: paperTex.s1R }),
@@ -275,13 +314,11 @@ export const JourneyBookIsland = memo(function JourneyBookIsland({
       flag: new THREE.MeshBasicMaterial({ color: '#E8862E', side: THREE.DoubleSide }),
       s2WinGlow: new THREE.MeshBasicMaterial({ map: texS2.win, transparent: true, opacity: 0.0, side: THREE.DoubleSide, depthWrite: false }),
       gradCap: new THREE.MeshBasicMaterial({ map: texS3.cap, transparent: true, alphaTest: 0.25, side: THREE.DoubleSide }),
-      pen: new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp }),
-      penMask: new THREE.MeshBasicMaterial({ color: '#F3EAD5' }),
     }),
     [coverTex, edgesTex, glowTex, paperTex.s1L, paperTex.s1R, ramp, strataTex, texS1, texS2.win, texS3.cap, woodTex],
   );
 
-  // Pre-upload ALL book textures to GPU once at mount (zero frame stutter on first page turn!)
+  // Pre-upload ALL textures to GPU once on mount
   useEffect(() => {
     const allTex = [
       woodTex,
@@ -296,12 +333,11 @@ export const JourneyBookIsland = memo(function JourneyBookIsland({
       try {
         gl.initTexture(tex);
       } catch {
-        // Safe on stripped/headless contexts
+        // safe
       }
     });
   }, [coverTex, edgesTex, gl, paperTex, texS1, texS2, texS3, woodTex]);
 
-  // Pure-ref animation state (ZERO React re-renders during page turns!)
   const shownSpreadRef = useRef<BookSpreadId>(spread);
   const targetSpreadRef = useRef<BookSpreadId>(spread);
   const queuedSpreadRef = useRef<BookSpreadId | null>(null);
@@ -310,14 +346,11 @@ export const JourneyBookIsland = memo(function JourneyBookIsland({
   const curlDirRef = useRef<1 | -1>(1);
   const swappedInCurlRef = useRef(false);
   const riseStartedInCurlRef = useRef(false);
-  const coverAmtRef = useRef(spread === 'cover' ? 0 : 1);
-  const popBackRef = useRef(spread === 'cover' || spread === 'end' ? 0 : 1);
-  const popMidRef = useRef(spread === 'cover' || spread === 'end' ? 0 : 1);
-  const popFrontRef = useRef(spread === 'cover' || spread === 'end' ? 0 : 1);
-  const penWriteRef = useRef(0);
-  const penSoundPlayedRef = useRef(false);
+  const coverAmtRef = useRef(isClosedId(spread) ? 0 : 1);
+  const popBackRef = useRef(isClosedId(spread) ? 0 : 1);
+  const popMidRef = useRef(isClosedId(spread) ? 0 : 1);
+  const popFrontRef = useRef(isClosedId(spread) ? 0 : 1);
 
-  // Telemetry for instant-response & frame-time proof
   const clickStartTsRef = useRef(0);
   const turnStartTsRef = useRef(0);
   const lastClickToStartMsRef = useRef(0);
@@ -334,8 +367,9 @@ export const JourneyBookIsland = memo(function JourneyBookIsland({
   const lampColRef = useRef(new THREE.Color('#FFC973'));
   const targetLampCol = useMemo(() => new THREE.Color(), []);
 
+  const bookRootRef = useRef<THREE.Group>(null);
+  const leftSideGroupRef = useRef<THREE.Group>(null);
   const coverPivotRef = useRef<THREE.Group>(null);
-  const leftBaseMeshRef = useRef<THREE.Mesh>(null);
   const turningPageMeshRef = useRef<THREE.Mesh>(null);
   const pageShadowRef = useRef<THREE.Mesh>(null);
   const backRef = useRef<THREE.Group>(null);
@@ -348,19 +382,11 @@ export const JourneyBookIsland = memo(function JourneyBookIsland({
   const flagRef = useRef<THREE.Mesh>(null);
   const s2WinRef = useRef<THREE.Mesh>(null);
   const gradCapRef = useRef<THREE.Mesh>(null);
-  const penRef = useRef<THREE.Mesh>(null);
-  const penMaskRef = useRef<THREE.Mesh>(null);
   const lampGlowMeshRef = useRef<THREE.Mesh>(null);
 
-  // Imperatively swap material textures (zero React re-renders!)
   const applySpreadTextures = useCallback(
     (id: BookSpreadId) => {
-      if (leftBaseMeshRef.current) {
-        leftBaseMeshRef.current.material = id === 'cover' ? mats.endpaper : mats.paperLeft;
-      }
-      if (s1FlagGroupRef.current) {
-        s1FlagGroupRef.current.visible = id === 's1';
-      }
+      if (s1FlagGroupRef.current) s1FlagGroupRef.current.visible = id === 's1';
       if (id === 's1') {
         mats.paperLeft.map = paperTex.s1L;
         mats.paperRight.map = paperTex.s1R;
@@ -382,9 +408,6 @@ export const JourneyBookIsland = memo(function JourneyBookIsland({
         mats.layerMid.map = texS3.m;
         mats.layerFront.map = texS3.f;
         mats.pullTab.map = texS3.tab;
-      } else if (id === 'end') {
-        mats.paperLeft.map = paperTex.endL;
-        mats.paperRight.map = paperTex.endR;
       }
       mats.paperLeft.needsUpdate = true;
       mats.paperRight.needsUpdate = true;
@@ -396,7 +419,6 @@ export const JourneyBookIsland = memo(function JourneyBookIsland({
     [mats, paperTex, texS1, texS2, texS3],
   );
 
-  // Start a turn immediately (or enqueue ONE latest target if mid-turn!)
   const requestTurn = useCallback(
     (next: BookSpreadId) => {
       clickStartTsRef.current = performance.now();
@@ -405,38 +427,32 @@ export const JourneyBookIsland = memo(function JourneyBookIsland({
         targetSpreadRef.current = next;
         queuedSpreadRef.current = null;
         applySpreadTextures(next);
-        coverAmtRef.current = next === 'cover' ? 0 : 1;
-        const hasPop = next === 's1' || next === 's2' || next === 's3';
-        popBackRef.current = popMidRef.current = popFrontRef.current = hasPop ? 1 : 0;
-        penWriteRef.current = next === 'end' ? 1 : 0;
+        const closed = isClosedId(next);
+        coverAmtRef.current = closed ? 0 : 1;
+        popBackRef.current = popMidRef.current = popFrontRef.current = closed ? 0 : 1;
         stageRef.current = 'idle';
         lastClickToStartMsRef.current = Math.round(performance.now() - clickStartTsRef.current);
         return;
       }
-
       if (stageRef.current !== 'idle') {
-        // Queue ONE latest target — never ignored, never stacked!
         queuedSpreadRef.current = next;
         return;
       }
-
       if (next === shownSpreadRef.current) return;
       targetSpreadRef.current = next;
       const from = shownSpreadRef.current;
-      const fromIdx = BOOK_ORDER.indexOf(from);
-      const toIdx = BOOK_ORDER.indexOf(next);
-      curlDirRef.current = toIdx >= fromIdx ? 1 : -1;
+      curlDirRef.current = BOOK_ORDER.indexOf(next) >= BOOK_ORDER.indexOf(from) ? 1 : -1;
       swappedInCurlRef.current = false;
       riseStartedInCurlRef.current = false;
       turnStartTsRef.current = performance.now();
 
-      if (from === 'cover' || next === 'cover') {
+      if (isClosedId(from) || isClosedId(next)) {
         bookAudioRef?.current?.playCover();
       } else {
         bookAudioRef?.current?.playSwish();
       }
 
-      const hasPopNow = from === 's1' || from === 's2' || from === 's3';
+      const hasPopNow = !isClosedId(from);
       stageRef.current = hasPopNow ? 'fold' : 'curl';
       curlTRef.current = 0;
     },
@@ -471,9 +487,11 @@ export const JourneyBookIsland = memo(function JourneyBookIsland({
     return () => {
       baseGeo.sideGeo.dispose();
       baseGeo.topGeo.dispose();
-      staticPropsGeo.dispose();
+      staticDeskGeo.dispose();
+      rightBoardGeo.dispose();
+      leftBoardGeo.dispose();
+      frontCoverGeo.dispose();
       turningPageGeo.dispose();
-      penGeo.dispose();
       boxGeo.dispose();
       planeGeo.dispose();
       ringGeo.dispose();
@@ -487,7 +505,7 @@ export const JourneyBookIsland = memo(function JourneyBookIsland({
       Object.values(texS3).forEach((t) => t.dispose());
       Object.values(mats).forEach((m) => m.dispose());
     };
-  }, [baseGeo, boxGeo, coverTex, edgesTex, mats, paperTex, penGeo, planeGeo, ringGeo, sphereGeo, staticPropsGeo, texS1, texS2, texS3, turningPageGeo, woodTex]);
+  }, [baseGeo, boxGeo, coverTex, edgesTex, frontCoverGeo, leftBoardGeo, mats, paperTex, planeGeo, rightBoardGeo, ringGeo, sphereGeo, staticDeskGeo, texS1, texS2, texS3, turningPageGeo, woodTex]);
 
   useFrame((state, rawDelta) => {
     if (!isActive) return;
@@ -506,9 +524,7 @@ export const JourneyBookIsland = memo(function JourneyBookIsland({
 
     const cur = shownSpreadRef.current;
     const tgt = targetSpreadRef.current;
-    const hasPopShown = cur === 's1' || cur === 's2' || cur === 's3';
 
-    // === FAST, OVERLAPPING PAGE-TURN TIMELINE (< 1.2s total, zero React churn!) ===
     if (stageRef.current === 'fold') {
       popFrontRef.current = Math.max(0, popFrontRef.current - dt / 0.14);
       if (popFrontRef.current < 0.7) popMidRef.current = Math.max(0, popMidRef.current - dt / 0.14);
@@ -519,22 +535,18 @@ export const JourneyBookIsland = memo(function JourneyBookIsland({
         stageRef.current = 'curl';
       }
     } else if (stageRef.current === 'curl') {
-      curlTRef.current = Math.min(1, curlTRef.current + dt / 0.54);
-      if (tgt === 'cover') coverAmtRef.current = Math.max(0, 1 - curlTRef.current);
-      else if (cur === 'cover') coverAmtRef.current = Math.min(1, curlTRef.current);
+      curlTRef.current = Math.min(1, curlTRef.current + dt / 0.56);
+      if (isClosedId(tgt)) coverAmtRef.current = Math.max(0, 1 - curlTRef.current);
+      else if (isClosedId(cur)) coverAmtRef.current = Math.min(1, curlTRef.current);
       else coverAmtRef.current = 1;
 
-      // Swap textures cleanly at midpoint of page curl (imperative — zero React re-render!)
       if (!swappedInCurlRef.current && curlTRef.current >= 0.48) {
         swappedInCurlRef.current = true;
         shownSpreadRef.current = tgt;
         applySpreadTextures(tgt);
-        penWriteRef.current = 0;
-        penSoundPlayedRef.current = false;
       }
 
-      // Start rising new pop-ups WHILE the page is still landing (at 62% curl)!
-      const tgtHasPop = tgt === 's1' || tgt === 's2' || tgt === 's3';
+      const tgtHasPop = !isClosedId(tgt);
       if (tgtHasPop && curlTRef.current >= 0.62) {
         if (!riseStartedInCurlRef.current) {
           riseStartedInCurlRef.current = true;
@@ -547,7 +559,7 @@ export const JourneyBookIsland = memo(function JourneyBookIsland({
 
       if (curlTRef.current >= 1) {
         curlTRef.current = 0;
-        coverAmtRef.current = tgt === 'cover' ? 0 : 1;
+        coverAmtRef.current = isClosedId(tgt) ? 0 : 1;
         if (tgtHasPop && popFrontRef.current < 1) {
           stageRef.current = 'rise';
         } else {
@@ -567,27 +579,39 @@ export const JourneyBookIsland = memo(function JourneyBookIsland({
       }
     }
 
-    // Drain ONE-slot click queue immediately once current turn finishes!
     if (stageRef.current === 'idle' && queuedSpreadRef.current !== null) {
       const queued = queuedSpreadRef.current;
       queuedSpreadRef.current = null;
-      if (queued !== shownSpreadRef.current) {
-        requestTurn(queued);
-      }
+      if (queued !== shownSpreadRef.current) requestTurn(queued);
     }
 
     const activeCur = shownSpreadRef.current;
-    const activeHasPop = activeCur === 's1' || activeCur === 's2' || activeCur === 's3';
+    const activeHasPop = !isClosedId(activeCur);
 
-    // 1. Cover hinge
-    const coverU = Math.max(0, Math.min(1, coverAmtRef.current + (activeCur === 'cover' ? dragPreviewRef.current : 0)));
-    if (coverPivotRef.current) coverPivotRef.current.rotation.z = easeInOutCubic(coverU) * Math.PI;
+    // 1. SINGLE centred closed book -> smoothly opens into TWO pages (spine joins cleanly!)
+    const rawCoverU = Math.max(0, Math.min(1, coverAmtRef.current + (isClosedId(activeCur) ? dragPreviewRef.current : 0)));
+    const openEase = easeInOutCubic(rawCoverU);
 
-    // 2. Subdivided curling page arch & shadow
-    const isCurling = stageRef.current === 'curl' || Math.abs(dragPreviewRef.current) > 0.02;
+    if (bookRootRef.current) {
+      bookRootRef.current.position.x = THREE.MathUtils.lerp(-1.5, 0.0, openEase);
+    }
+    if (coverPivotRef.current) {
+      coverPivotRef.current.rotation.z = openEase * Math.PI;
+    }
+    if (leftSideGroupRef.current) {
+      leftSideGroupRef.current.visible = openEase > 0.025;
+      if (leftSideGroupRef.current.visible) {
+        leftSideGroupRef.current.scale.x = Math.max(0.02, openEase);
+      }
+    }
+
+    // 2. Subdivided curling page arch & shadow (only between open spreads!)
+    const showCurl =
+      (stageRef.current === 'curl' && !isClosedId(cur) && !isClosedId(tgt)) ||
+      (activeHasPop && Math.abs(dragPreviewRef.current) > 0.02);
     if (turningPageMeshRef.current) {
-      turningPageMeshRef.current.visible = isCurling;
-      if (isCurling) {
+      turningPageMeshRef.current.visible = showCurl;
+      if (showCurl) {
         const rawT = stageRef.current === 'curl' ? curlTRef.current : Math.abs(dragPreviewRef.current);
         const dirU = curlDirRef.current === 1 ? rawT : 1 - rawT;
         const eased = easeInOutCubic(dirU);
@@ -607,7 +631,7 @@ export const JourneyBookIsland = memo(function JourneyBookIsland({
     }
     if (pageShadowRef.current) {
       const shT = stageRef.current === 'curl' ? curlTRef.current : Math.abs(dragPreviewRef.current);
-      const shOpacity = isCurling ? Math.sin(shT * Math.PI) * 0.42 : 0;
+      const shOpacity = showCurl ? Math.sin(shT * Math.PI) * 0.42 : 0;
       mats.pageShadow.opacity = shOpacity;
       pageShadowRef.current.visible = shOpacity > 0.01;
       if (pageShadowRef.current.visible) {
@@ -616,7 +640,7 @@ export const JourneyBookIsland = memo(function JourneyBookIsland({
       }
     }
 
-    // 3. Three-depth pop-up hinges with playful overshoot
+    // 3. Three-depth pop-up hinges with overshoot
     const setPop = (ref: React.RefObject<THREE.Group | null>, amt: number) => {
       if (!ref.current) return;
       const e = reducedMotion ? amt : easeOutBack(amt);
@@ -627,9 +651,9 @@ export const JourneyBookIsland = memo(function JourneyBookIsland({
     setPop(midRef, popMidRef.current);
     setPop(frontRef, popFrontRef.current);
 
-    // 4. Lamp color shift
+    // 4. Desk lamp color shift
     const spreadMeta = BOOK_SPREADS.find((s) => s.id === activeCur);
-    targetLampCol.set(activeCur === 'cover' ? '#FFC470' : activeCur === 'end' ? '#FFE29A' : spreadMeta?.lampColor ?? '#FFE7A8');
+    targetLampCol.set(isClosedId(activeCur) ? '#FFC470' : spreadMeta?.lampColor ?? '#FFE7A8');
     lampColRef.current.lerp(targetLampCol, Math.min(1, dt * 5));
     mats.lampGlow.color.copy(lampColRef.current);
     mats.lampBulb.color.copy(lampColRef.current);
@@ -675,33 +699,6 @@ export const JourneyBookIsland = memo(function JourneyBookIsland({
       gradCapRef.current.rotation.z = capTimerRef.current > 0 ? capProg * Math.PI * 2 : Math.sin(t * 1.5) * 0.06;
     }
 
-    // 6. End spread fountain pen writing "What's next?"
-    const isEnd = activeCur === 'end' && stageRef.current !== 'curl';
-    if (isEnd) {
-      if (!penSoundPlayedRef.current) {
-        penSoundPlayedRef.current = true;
-        bookAudioRef?.current?.playPenScratch();
-      }
-      penWriteRef.current = Math.min(1, penWriteRef.current + dt / 1.5);
-    }
-    if (penMaskRef.current) {
-      penMaskRef.current.visible = isEnd && penWriteRef.current < 0.99;
-      if (penMaskRef.current.visible) {
-        const rem = 1 - penWriteRef.current;
-        penMaskRef.current.scale.x = Math.max(0.01, rem * 2.1);
-        penMaskRef.current.position.x = 1.45 + penWriteRef.current * 1.05;
-      }
-    }
-    if (penRef.current) {
-      penRef.current.visible = isEnd;
-      if (isEnd) {
-        const px = 0.48 + penWriteRef.current * 1.9;
-        const wiggle = penWriteRef.current < 0.98 ? Math.sin(t * 28) * 0.06 : 0;
-        penRef.current.position.set(px, 0.22 + (penWriteRef.current >= 0.98 ? 0.05 : 0), -0.35 + wiggle);
-      }
-    }
-
-    // Export lightweight telemetry for automated testing
     window.__BOOK_DEBUG__ = {
       shownSpread: activeCur,
       targetSpread: targetSpreadRef.current,
@@ -713,16 +710,12 @@ export const JourneyBookIsland = memo(function JourneyBookIsland({
       turnsCompleted: turnsCompletedRef.current,
       audioUnlocked: bookAudioRef?.current?.isUnlocked() ?? false,
     };
-
-    // Keep hasPopShown referenced cleanly
-    void hasPopShown;
   });
 
   const handleCursor = (on: boolean) => {
     document.body.style.cursor = on && isActive ? 'pointer' : '';
   };
 
-  // Unified page click/drag handler: ANY tap/click on RIGHT half -> next; LEFT half -> previous!
   const handleBookPointerDown = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
     bookAudioRef?.current?.unlock();
@@ -740,14 +733,22 @@ export const JourneyBookIsland = memo(function JourneyBookIsland({
     dragPreviewRef.current = 0;
     const dx = startX === null ? 0 : e.clientX - startX;
 
-    // Plain click / tap anywhere on book or pop-up: right half -> next, left half -> prev!
     const effective = queuedSpreadRef.current ?? targetSpreadRef.current;
     const baseIdx = BOOK_ORDER.indexOf(effective);
+
     if (Math.abs(dx) > 40) {
       if (dx < 0 && baseIdx < BOOK_ORDER.length - 1) onSetSpread(BOOK_ORDER[baseIdx + 1]);
       if (dx > 0 && baseIdx > 0) onSetSpread(BOOK_ORDER[baseIdx - 1]);
       return;
     }
+
+    // Closed start or closed end: ANY click on the single book opens to S1!
+    if (isClosedId(effective)) {
+      onSetSpread('s1');
+      return;
+    }
+
+    // Open book: right half -> next (closes at S3!); left half -> previous!
     const localX = e.point.x - position[0];
     const side = forcedSide ?? (localX < 0 ? 'left' : 'right');
     if (side === 'right') {
@@ -764,33 +765,16 @@ export const JourneyBookIsland = memo(function JourneyBookIsland({
         <meshBasicMaterial map={shadowTex} transparent opacity={0.58} depthWrite={false} />
       </mesh>
       <mesh geometry={baseGeo.sideGeo} material={mats.side} />
-      <mesh geometry={staticPropsGeo} material={mats.staticProps} />
+      <mesh geometry={staticDeskGeo} material={mats.vertexToon} />
       <mesh position={[0, 0.345, 0.1]} rotation={[-Math.PI / 2, 0, 0]} scale={[8.9, 5.7, 1]} geometry={planeGeo} material={mats.wood} />
       <mesh position={[-2.52, 1.76, -1.22]} geometry={sphereGeo} material={mats.lampBulb} />
       <mesh ref={lampGlowMeshRef} position={[-1.4, 0.62, -0.35]} rotation={[-Math.PI / 2, 0, 0]} scale={[6.8, 5.4, 1]} geometry={planeGeo} material={mats.lampGlow} />
 
-      <group position={[0, 0.44, 0.1]} name="living-popup-book">
-        {/* Stacked page thickness */}
-        <mesh position={[-1.45, 0.08, 0]} scale={[2.86, 0.16, 3.84]} geometry={boxGeo} material={mats.pageEdges} />
+      {/* ====== SINGLE CLOSED BOOK (x=-1.5 centred) → SMOOTHLY OPENS INTO TWO PAGES (x=0 centred!) ====== */}
+      <group ref={bookRootRef} position={[-1.5, 0.44, 0.1]} name="living-popup-book">
+        {/* RIGHT HALF (always visible — spine sits at local x = 0) */}
+        <mesh geometry={rightBoardGeo} material={mats.vertexToon} />
         <mesh position={[1.45, 0.08, 0]} scale={[2.86, 0.16, 3.84]} geometry={boxGeo} material={mats.pageEdges} />
-
-        {/* LEFT PAGE (clicking ANYWHERE on left half goes to previous page!) */}
-        <mesh
-          ref={leftBaseMeshRef}
-          name="book-left-page"
-          position={[-1.45, 0.165, 0]}
-          rotation={[-Math.PI / 2, 0, 0]}
-          scale={[2.84, 3.82, 1]}
-          geometry={planeGeo}
-          material={mats.endpaper}
-          onPointerOver={(e) => { e.stopPropagation(); handleCursor(true); }}
-          onPointerOut={() => handleCursor(false)}
-          onPointerDown={handleBookPointerDown}
-          onPointerMove={handleBookPointerMove}
-          onPointerUp={(e) => handleBookPointerUp(e, 'left')}
-        />
-
-        {/* RIGHT PAGE (clicking ANYWHERE on right half goes to next page!) */}
         <mesh
           name="book-right-page"
           position={[1.45, 0.165, 0]}
@@ -805,10 +789,29 @@ export const JourneyBookIsland = memo(function JourneyBookIsland({
           onPointerUp={(e) => handleBookPointerUp(e, 'right')}
         />
 
+        {/* LEFT HALF (STRICTLY HIDDEN while closed — smoothly unfolds from spine x = 0!) */}
+        <group ref={leftSideGroupRef} visible={false} name="book-left-half">
+          <mesh geometry={leftBoardGeo} material={mats.vertexToon} />
+          <mesh position={[-1.45, 0.08, 0]} scale={[2.86, 0.16, 3.84]} geometry={boxGeo} material={mats.pageEdges} />
+          <mesh
+            name="book-left-page"
+            position={[-1.45, 0.165, 0]}
+            rotation={[-Math.PI / 2, 0, 0]}
+            scale={[2.84, 3.82, 1]}
+            geometry={planeGeo}
+            material={mats.paperLeft}
+            onPointerOver={(e) => { e.stopPropagation(); handleCursor(true); }}
+            onPointerOut={() => handleCursor(false)}
+            onPointerDown={handleBookPointerDown}
+            onPointerMove={handleBookPointerMove}
+            onPointerUp={(e) => handleBookPointerUp(e, 'left')}
+          />
+        </group>
+
         <mesh ref={pageShadowRef} visible={false} position={[0, 0.18, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[2.4, 3.84, 1]} geometry={planeGeo} material={mats.pageShadow} />
         <mesh ref={turningPageMeshRef} visible={false} position={[0, 0.19, 0]} geometry={turningPageGeo} material={mats.turningPaper} />
 
-        {/* Hinged red hardbound front cover (inner endpaper renders left page when open; clicks route left/right!) */}
+        {/* HINGED DEEP RED FRONT COVER WITH ALL 4 GOLD CORNERS */}
         <group
           ref={coverPivotRef}
           position={[0, 0.18, 0]}
@@ -819,12 +822,12 @@ export const JourneyBookIsland = memo(function JourneyBookIsland({
           onPointerMove={handleBookPointerMove}
           onPointerUp={(e) => handleBookPointerUp(e)}
         >
-          <mesh position={[1.49, 0.04, 0]} scale={[3.0, 0.08, 4.02]} geometry={boxGeo} material={mats.coverRed} />
-          <mesh position={[1.49, 0.086, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[2.98, 4.0, 1]} geometry={planeGeo} material={mats.coverFront} />
+          <mesh geometry={frontCoverGeo} material={mats.vertexToon} />
+          <mesh position={[1.51, 0.088, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[2.92, 3.96, 1]} geometry={planeGeo} material={mats.coverFront} />
           <mesh position={[1.45, -0.005, 0]} rotation={[Math.PI / 2, 0, Math.PI]} scale={[2.84, 3.82, 1]} geometry={planeGeo} material={mats.paperLeft} />
         </group>
 
-        {/* ====== SHARED 3-DEPTH POP-UP RIG (clicks pass cleanly to Left/Right page turn!) ====== */}
+        {/* SHARED 3-DEPTH POP-UP RIG */}
         <group position={[0, 0.188, 0]} name="spread-popup-rig">
           <group
             ref={backRef}
@@ -864,7 +867,6 @@ export const JourneyBookIsland = memo(function JourneyBookIsland({
             <mesh ref={gradCapRef} visible={false} position={[0, 1.42, 0.08]} scale={[0.92, 0.58, 1]} geometry={planeGeo} material={mats.gradCap} />
           </group>
 
-          {/* PULL TAB: strictly stops propagation so tapping/clicking NEVER turns the page! */}
           <group
             ref={pullTabRef}
             position={[3.12, 0.06, 0.52]}
@@ -886,10 +888,6 @@ export const JourneyBookIsland = memo(function JourneyBookIsland({
             <mesh rotation={[-Math.PI / 2, 0, 0]} scale={[1.38, 0.46, 1]} geometry={planeGeo} material={mats.pullTab} />
           </group>
         </group>
-
-        {/* END SPREAD: Animated fountain pen */}
-        <mesh ref={penMaskRef} visible={false} position={[1.45, 0.172, -0.35]} rotation={[-Math.PI / 2, 0, 0]} scale={[2.1, 1.35, 1]} geometry={planeGeo} material={mats.penMask} />
-        <mesh ref={penRef} visible={false} position={[0.6, 0.24, -0.35]} geometry={penGeo} material={mats.pen} />
       </group>
     </group>
   );

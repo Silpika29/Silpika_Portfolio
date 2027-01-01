@@ -10,8 +10,7 @@ type BookSfx =
   | 'popup'
   | 'bell'
   | 'switch'
-  | 'cap'
-  | 'pen';
+  | 'cap';
 
 const MASTER_VOLUME = 0.2;
 
@@ -248,27 +247,6 @@ export class JourneyBookAudio {
       osc.connect(g).connect(this.master!);
       osc.start(st);
       osc.stop(st + 0.38);
-    });
-  }
-
-  /** Last page: soft rhythmic fountain pen scratch. */
-  public playPenScratch(): void {
-    if (!this.canPlay('pen', 720) || !this.noiseBuf) return;
-    const ctx = this.ctx!;
-    const t = ctx.currentTime;
-    [0, 0.14, 0.29, 0.46].forEach((offset, i) => {
-      const src = ctx.createBufferSource();
-      src.buffer = this.noiseBuf!;
-      const hp = ctx.createBiquadFilter();
-      hp.type = 'highpass';
-      hp.frequency.value = 2600 + i * 240;
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0.001, t + offset);
-      g.gain.linearRampToValueAtTime(0.16, t + offset + 0.03);
-      g.gain.exponentialRampToValueAtTime(0.001, t + offset + 0.11);
-      src.connect(hp).connect(g).connect(this.master!);
-      src.start(t + offset);
-      src.stop(t + offset + 0.12);
     });
   }
 

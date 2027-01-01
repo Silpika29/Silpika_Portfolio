@@ -119,7 +119,7 @@ export function JourneyBookOverlay({
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
     >
-      {/* COVER */}
+      {/* CLOSED START COVER */}
       {spread === 'cover' && (
         <>
           <div>
@@ -244,7 +244,7 @@ export function JourneyBookOverlay({
               onClick={onNextSpread}
               className={`${ptr} poster-btn-primary min-h-[52px] sm:min-h-[60px] px-4 text-[13px] sm:text-[14px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7C843]`}
             >
-              Next
+              {spread === 's3' ? 'Close book' : 'Next'}
             </button>
             <button
               type="button"
@@ -258,23 +258,23 @@ export function JourneyBookOverlay({
         </>
       )}
 
-      {/* END SPREAD: "What's next?" */}
-      {spread === 'end' && (
+      {/* CLOSED END BOOK */}
+      {spread === 'closed-end' && (
         <>
           <p className="poster-eyebrow text-[11px] sm:text-[13px] text-[#6CE5D8] m-0">
-            06 · Journey · Epilogue
+            06 · Journey · 3 of 3 complete
           </p>
           <h2
             id="heading-journey"
             className="poster-display text-[38px] sm:text-[clamp(52px,7vw,92px)] leading-[0.9] text-[#EFE6D2] m-0 drop-shadow-[0_4px_18px_rgba(21,17,15,0.94)]"
           >
-            What&apos;s next?
+            My journey
           </h2>
           <p className="poster-body text-[13.5px] sm:text-[16px] text-[#EFE6D2]/88 m-0 leading-snug">
             Class X (84%) → Class XII (91.6%) → B.Tech AI &amp; ML (CGPA 8.86/10, expected 2027).
           </p>
 
-          <div className="flex items-center gap-2 py-0.5" role="group" aria-label="Jump to education page">
+          <div className="flex items-center gap-2 py-0.5" role="group" aria-label="Reopen education page">
             {BOOK_SPREADS.map((sp) => (
               <button
                 key={sp.id}
@@ -311,7 +311,7 @@ export function JourneyBookOverlay({
             <button
               type="button"
               data-journey-read-again
-              onClick={() => onSelectSpread('cover')}
+              onClick={onOpenBook}
               className={`${ptr} border border-[#EFE6D2]/40 bg-[#15110F]/90 hover:border-[#F7C843] text-[#EFE6D2] min-h-[52px] sm:min-h-[60px] px-4 poster-body text-[13px] sm:text-[14px] font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7C843]`}
             >
               Read again

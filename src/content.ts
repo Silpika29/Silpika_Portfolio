@@ -539,7 +539,7 @@ export const SITE_CONTENT: SiteContent = {
       kind: 'education',
       sketch: 'notebook',
       title: 'Class X – Secondary Education',
-      organization: 'Bharatiya Vidya Bhavan, SV Vidyalaya',
+      organization: 'Bharatiya Vidya Bhavan (BVB)',
       location: 'TODO',
       period: '2020 – 2021',
       summary: 'Score: 84%.',

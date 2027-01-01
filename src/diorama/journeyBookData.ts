@@ -1,13 +1,13 @@
 /**
  * Verified facts for Journey: "Living pop-up book" (sourced verbatim from src/content.ts).
  *
- * Full Phase A + B: Cover, S1 (Class X), S2 (Class XII), S3 (B.Tech AI & ML), End ("What's next?").
+ * Full book: Cover (closed) → S1 (Class X) → S2 (Class XII) → S3 (B.Tech AI & ML) → Closed End.
  */
 
-export type BookSpreadId = 'cover' | 's1' | 's2' | 's3' | 'end';
+export type BookSpreadId = 'cover' | 's1' | 's2' | 's3' | 'closed-end';
 
 export interface BookSpreadInfo {
-  id: Exclude<BookSpreadId, 'cover' | 'end'>;
+  id: 's1' | 's2' | 's3';
   pageNumber: number;
   pageLabel: string;
   year: string;
@@ -27,9 +27,9 @@ export const BOOK_SPREADS: BookSpreadInfo[] = [
     pageNumber: 1,
     pageLabel: 'Page 1 of 3',
     year: '2020–21',
-    name: 'Bharatiya Vidya Bhavan, SV Vidyalaya',
+    name: 'Bharatiya Vidya Bhavan (BVB)',
     marks: 'Class X · 84%',
-    line: 'Secondary Education · SV Vidyalaya.',
+    line: 'Secondary Education · BVB.',
     accent: '#E8862E',
     tabLabel: 'Ring the bell',
     tabDoneLabel: 'Bell rang!',
@@ -66,4 +66,4 @@ export const BOOK_SPREADS: BookSpreadInfo[] = [
   },
 ];
 
-export const BOOK_ORDER: BookSpreadId[] = ['cover', 's1', 's2', 's3', 'end'];
+export const BOOK_ORDER: BookSpreadId[] = ['cover', 's1', 's2', 's3', 'closed-end'];
