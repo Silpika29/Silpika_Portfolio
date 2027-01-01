@@ -16,7 +16,7 @@ import type { BookSpreadId } from './journeyBookData';
 import type { JourneyBookAudio } from './journeyBookAudio';
 import { OffDutyNightRideIsland } from './islands/OffDutyNightRideIsland';
 import { PROJECT_CITY_CENTER, ProjectCityIsland } from './islands/ProjectCityIsland';
-import { SkillObservatoryIsland } from './islands/SkillObservatoryIsland';
+import { SkillReactorIsland } from './islands/SkillReactorIsland';
 import { EXPERIENCE_AREA_IDS, GATE_STOP_IDS, PROJECT_AREA_IDS } from './chapters';
 import {
   EXPERIENCE_AREA_MOBILE_FRAMING,
@@ -140,8 +140,8 @@ interface SceneRigProps {
   travelPillRef: React.RefObject<HTMLDivElement | null>;
   activeIndex: number;
   selectedSkills: string[];
-  lastSelectedSkill: string | null;
-  starLabelRefs?: React.MutableRefObject<Array<HTMLDivElement | null>>;
+  reactorPulse?: number;
+  reactorReducedMotion?: boolean;
   onNarlInteract?: (target: NarlInteractTarget) => void;
   narlDishPulse?: number;
   narlAvatarWave?: number;
@@ -218,8 +218,8 @@ function SceneRig({
   travelPillRef,
   activeIndex,
   selectedSkills,
-  lastSelectedSkill,
-  starLabelRefs,
+  reactorPulse = 0,
+  reactorReducedMotion = false,
   onNarlInteract,
   narlDishPulse,
   narlAvatarWave,
@@ -369,7 +369,7 @@ function SceneRig({
           { id: 'experience', fov: 72, viewOffsetFrac: 0.14 },
           { id: 'about', fov: 74, viewOffsetFrac: 0.22 },
           { id: 'journey', fov: 66, viewOffsetFrac: 0.22 },
-          { id: 'skills', fov: 72, viewOffsetFrac: 0.24 },
+          { id: 'skills', fov: 68, viewOffsetFrac: 0.25 },
           { id: 'off-duty', fov: 76, viewOffsetFrac: 0.22 },
           { id: 'contact', fov: 76, viewOffsetFrac: 0.22 },
         ];
@@ -655,13 +655,14 @@ function SceneRig({
         }
         if (st.id === 'skills') {
           return (
-            <SkillObservatoryIsland
+            <SkillReactorIsland
               key={st.id}
               position={st.center}
               isMobile={isMobile}
+              isActive={st.index === activeIndex}
               selectedSkills={selectedSkills}
-              lastSelectedSkill={lastSelectedSkill}
-              starLabelRefs={starLabelRefs}
+              reactionPulse={reactorPulse}
+              reducedMotion={reactorReducedMotion}
             />
           );
         }
@@ -699,8 +700,8 @@ interface DioramaCanvasProps {
   travelPillRef: React.RefObject<HTMLDivElement | null>;
   activeIndex: number;
   selectedSkills: string[];
-  lastSelectedSkill: string | null;
-  starLabelRefs?: React.MutableRefObject<Array<HTMLDivElement | null>>;
+  reactorPulse?: number;
+  reactorReducedMotion?: boolean;
   onNarlInteract?: (target: NarlInteractTarget) => void;
   narlDishPulse?: number;
   narlAvatarWave?: number;
@@ -751,8 +752,8 @@ export function DioramaCanvas({
   travelPillRef,
   activeIndex,
   selectedSkills,
-  lastSelectedSkill,
-  starLabelRefs,
+  reactorPulse = 0,
+  reactorReducedMotion = false,
   onNarlInteract,
   narlDishPulse,
   narlAvatarWave,
@@ -838,8 +839,8 @@ export function DioramaCanvas({
           travelPillRef={travelPillRef}
           activeIndex={activeIndex}
           selectedSkills={selectedSkills}
-          lastSelectedSkill={lastSelectedSkill}
-          starLabelRefs={starLabelRefs}
+          reactorPulse={reactorPulse}
+          reactorReducedMotion={reactorReducedMotion}
           onNarlInteract={onNarlInteract}
           narlDishPulse={narlDishPulse}
           narlAvatarWave={narlAvatarWave}

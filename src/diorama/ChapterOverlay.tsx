@@ -6,7 +6,7 @@ import {
   TOTAL_MAX_CITY_STARS,
   getTotalCityStars,
 } from './cityScore';
-import { SkillObservatoryOverlay } from './SkillObservatoryOverlay';
+import { SkillReactorOverlay } from './SkillReactorOverlay';
 import type { NarlInteractTarget } from './islands/NarlCc0Pad';
 import type { BaInteractTarget } from './islands/BaCc0Pad';
 import type { HomeInteractTarget } from './islands/HomeIsland';
@@ -80,6 +80,7 @@ interface ChapterHudProps {
   onOpenAboutLaptop: (instant: boolean) => void;
   selectedSkills: string[];
   onToggleSkill: (skill: string) => void;
+  onApplySkillPreset: (skills: string[]) => void;
   onClearSkills: () => void;
   onOpenOffDutyRide: () => void;
   onOpenContactModal: () => void;
@@ -161,6 +162,7 @@ export function ChapterHud({
   onOpenAboutLaptop,
   selectedSkills,
   onToggleSkill,
+  onApplySkillPreset,
   onClearSkills,
   onOpenOffDutyRide,
   onOpenContactModal,
@@ -252,10 +254,11 @@ export function ChapterHud({
             scroll to enter
           </p>
         ) : isSkills ? (
-          <SkillObservatoryOverlay
+          <SkillReactorOverlay
             visible={visible}
             selectedSkills={selectedSkills}
             onToggleSkill={onToggleSkill}
+            onApplyPreset={onApplySkillPreset}
             onClearSkills={onClearSkills}
             onJumpToChapter={onJumpToChapter}
           />

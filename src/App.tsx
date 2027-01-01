@@ -47,7 +47,8 @@ import { RythuVaniCaseStudyModal } from './diorama/RythuVaniCaseStudyModal';
 import { RythuVaniGameModal } from './diorama/RythuVaniGameModal';
 import { SareeTryOnCaseStudyModal } from './diorama/SareeTryOnCaseStudyModal';
 import { SareeTryOnGameModal } from './diorama/SareeTryOnGameModal';
-import { MAX_SELECTED_SKILLS } from './diorama/skillsData';
+import { MAX_REACTOR_SLOTS, computeReaction } from './diorama/skillReactorData';
+import { SkillReactorAudio } from './diorama/skillReactorAudio';
 import { ChapterRail, NavBar } from './diorama/NavBar';
 import { QuickView } from './diorama/QuickView';
 import {
@@ -124,7 +125,8 @@ export function App() {
   const [aboutModalOpen, setAboutModalOpen] = useState(false);
   const [aboutInstantReveal, setAboutInstantReveal] = useState(false);
   const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
-  const [lastSelectedSkill, setLastSelectedSkill] = useState<string | null>(null);
+  const [reactorPulse, setReactorPulse] = useState(0);
+  const reactorAudioRef = useRef<SkillReactorAudio | null>(null);
   const [offDutyOpen, setOffDutyOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
   const [postcardLaunched, setPostcardLaunched] = useState(false);
@@ -212,10 +214,12 @@ export function App() {
       // ignore storage errors
     }
     journeyBookAudioRef.current?.setEnabled(withSound);
+    reactorAudioRef.current?.setEnabled(withSound);
     if (withSound) {
       setJourneySoundHintVisible(false);
       audioRef.current?.start();
       journeyBookAudioRef.current?.unlock();
+      reactorAudioRef.current?.unlock();
     } else {
       audioRef.current?.setMuted(true);
     }
@@ -231,10 +235,12 @@ export function App() {
         // ignore storage errors
       }
       journeyBookAudioRef.current?.setEnabled(on);
+      reactorAudioRef.current?.setEnabled(on);
       if (on) {
         setJourneySoundHintVisible(false);
         audioRef.current?.setMuted(false);
         journeyBookAudioRef.current?.unlock();
+        reactorAudioRef.current?.unlock();
       } else {
         audioRef.current?.setMuted(true);
       }
@@ -268,15 +274,20 @@ export function App() {
 
   useEffect(() => {
     const ba = new JourneyBookAudio();
+    const ra = new SkillReactorAudio();
     journeyBookAudioRef.current = ba;
+    reactorAudioRef.current = ra;
     return () => {
       ba.destroy();
+      ra.destroy();
       journeyBookAudioRef.current = null;
+      reactorAudioRef.current = null;
     };
   }, []);
 
   useEffect(() => {
     journeyBookAudioRef.current?.setEnabled(soundChoice === 'sound');
+    reactorAudioRef.current?.setEnabled(soundChoice === 'sound');
   }, [soundChoice]);
 
   const handleRegisterSkip = useCallback((fn: () => void) => {
@@ -483,20 +494,39 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, [activeId, anyModalOpen, handleAboutFeedCard, inIntro]);
   const handleToggleSkill = useCallback((skill: string) => {
+    reactorAudioRef.current?.unlock();
     setSelectedSkills((prev) => {
       if (prev.includes(skill)) {
-        const next = prev.filter((s) => s !== skill);
-        setLastSelectedSkill(next.length > 0 ? next[next.length - 1] : null);
-        return next;
+        reactorAudioRef.current?.playPick();
+        return prev.filter((s) => s !== skill);
       }
-      if (prev.length >= MAX_SELECTED_SKILLS) return prev;
-      setLastSelectedSkill(skill);
-      return [...prev, skill];
+      if (prev.length >= MAX_REACTOR_SLOTS) return prev;
+      reactorAudioRef.current?.playPick();
+      reactorAudioRef.current?.playDrop();
+      reactorAudioRef.current?.playBubbling();
+      const next = [...prev, skill];
+      if (computeReaction(next).exact.length > 0) {
+        window.setTimeout(() => reactorAudioRef.current?.playCrystal(), 180);
+      }
+      setReactorPulse((p) => p + 1);
+      return next;
     });
   }, []);
+  const handleApplySkillPreset = useCallback((skills: string[]) => {
+    reactorAudioRef.current?.unlock();
+    reactorAudioRef.current?.playDrop();
+    reactorAudioRef.current?.playBubbling();
+    const clamped = skills.slice(0, MAX_REACTOR_SLOTS);
+    setSelectedSkills(clamped);
+    setReactorPulse((p) => p + 1);
+    if (computeReaction(clamped).exact.length > 0) {
+      window.setTimeout(() => reactorAudioRef.current?.playCrystal(), 220);
+    }
+  }, []);
   const handleClearSkills = useCallback(() => {
+    reactorAudioRef.current?.unlock();
+    reactorAudioRef.current?.playPick();
     setSelectedSkills([]);
-    setLastSelectedSkill(null);
   }, []);
 
   // Save & restore trigger focus across modal open/close for keyboard accessibility
@@ -820,8 +850,8 @@ export function App() {
               travelPillRef={travelPillRef}
               activeIndex={activeIndex}
               selectedSkills={selectedSkills}
-              lastSelectedSkill={lastSelectedSkill}
-              starLabelRefs={starLabelRefs}
+              reactorPulse={reactorPulse}
+              reactorReducedMotion={prefersReducedMotion}
               onNarlInteract={handleNarlInteract}
               narlDishPulse={narlDishPulse}
               narlAvatarWave={narlAvatarWave}
@@ -1038,6 +1068,7 @@ export function App() {
             onOpenAboutLaptop={handleOpenAboutLaptop}
             selectedSkills={selectedSkills}
             onToggleSkill={handleToggleSkill}
+            onApplySkillPreset={handleApplySkillPreset}
             onClearSkills={handleClearSkills}
             onOpenOffDutyRide={() => setOffDutyOpen(true)}
             onOpenContactModal={() => setContactOpen(true)}
