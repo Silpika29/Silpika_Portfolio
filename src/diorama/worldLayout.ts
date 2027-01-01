@@ -370,8 +370,8 @@ const RAW_LAYOUT: Array<{
     roadOffset: [3.2, 0.14, 3.0],
     camOffset: [-2.25, 3.45, 14.2],
     lookOffset: [-2.25, 2.02, -0.45],
-    mobileCamOffset: [0, 3.6, 15.0],
-    mobileLookOffset: [0, 2.02, -0.45],
+    mobileCamOffset: [0, 3.8, 19.6],
+    mobileLookOffset: [0, 0.9, -0.6],
   },
   {
     id: 'contact',

@@ -42,7 +42,14 @@ import { MineMindsGameModal } from './diorama/MineMindsGameModal';
 import { NarlAnomalyModal } from './diorama/NarlAnomalyModal';
 import { NomadCareCaseStudyModal } from './diorama/NomadCareCaseStudyModal';
 import { NomadCareGameModal } from './diorama/NomadCareGameModal';
-import { OffDutyRideModal } from './diorama/OffDutyRideModal';
+import {
+  type OffDutyStyle,
+  getBikeHex,
+  getHelmetHex,
+  loadOffDutyStyle,
+  saveOffDutyStyle,
+} from './diorama/offDutyData';
+import { OffDutyAudio } from './diorama/offDutyAudio';
 import { RythuVaniCaseStudyModal } from './diorama/RythuVaniCaseStudyModal';
 import { RythuVaniGameModal } from './diorama/RythuVaniGameModal';
 import { SareeTryOnCaseStudyModal } from './diorama/SareeTryOnCaseStudyModal';
@@ -63,6 +70,11 @@ import type { ScrollStateRef } from './diorama/DioramaCanvas';
 const DioramaCanvas = lazy(() =>
   import('./diorama/DioramaCanvas').then((m) => ({
     default: m.DioramaCanvas,
+  })),
+);
+const OffDutyRideModal = lazy(() =>
+  import('./diorama/OffDutyRideModal').then((m) => ({
+    default: m.OffDutyRideModal,
   })),
 );
 
@@ -128,6 +140,9 @@ export function App() {
   const [reactorPulse, setReactorPulse] = useState(0);
   const reactorAudioRef = useRef<SkillReactorAudio | null>(null);
   const [offDutyOpen, setOffDutyOpen] = useState(false);
+  const [offDutyStyle, setOffDutyStyle] = useState<OffDutyStyle>(() => loadOffDutyStyle());
+  const [offDutyEngineOn, setOffDutyEngineOn] = useState(false);
+  const offDutyAudioRef = useRef<OffDutyAudio | null>(null);
   const [contactOpen, setContactOpen] = useState(false);
   const [postcardLaunched, setPostcardLaunched] = useState(false);
   const [inOrbitEnding, setInOrbitEnding] = useState(false);
@@ -215,11 +230,13 @@ export function App() {
     }
     journeyBookAudioRef.current?.setEnabled(withSound);
     reactorAudioRef.current?.setEnabled(withSound);
+    offDutyAudioRef.current?.setEnabled(withSound);
     if (withSound) {
       setJourneySoundHintVisible(false);
       audioRef.current?.start();
       journeyBookAudioRef.current?.unlock();
       reactorAudioRef.current?.unlock();
+      offDutyAudioRef.current?.unlock();
     } else {
       audioRef.current?.setMuted(true);
     }
@@ -236,11 +253,13 @@ export function App() {
       }
       journeyBookAudioRef.current?.setEnabled(on);
       reactorAudioRef.current?.setEnabled(on);
+      offDutyAudioRef.current?.setEnabled(on);
       if (on) {
         setJourneySoundHintVisible(false);
         audioRef.current?.setMuted(false);
         journeyBookAudioRef.current?.unlock();
         reactorAudioRef.current?.unlock();
+        offDutyAudioRef.current?.unlock();
       } else {
         audioRef.current?.setMuted(true);
       }
@@ -275,20 +294,78 @@ export function App() {
   useEffect(() => {
     const ba = new JourneyBookAudio();
     const ra = new SkillReactorAudio();
+    const oa = new OffDutyAudio();
     journeyBookAudioRef.current = ba;
     reactorAudioRef.current = ra;
+    offDutyAudioRef.current = oa;
+    const onVis = () => {
+      if (document.hidden) {
+        oa.stopEngine();
+        setOffDutyEngineOn(false);
+      }
+    };
+    document.addEventListener('visibilitychange', onVis);
     return () => {
+      document.removeEventListener('visibilitychange', onVis);
       ba.destroy();
       ra.destroy();
+      oa.destroy();
       journeyBookAudioRef.current = null;
       reactorAudioRef.current = null;
+      offDutyAudioRef.current = null;
     };
   }, []);
 
   useEffect(() => {
     journeyBookAudioRef.current?.setEnabled(soundChoice === 'sound');
     reactorAudioRef.current?.setEnabled(soundChoice === 'sound');
+    offDutyAudioRef.current?.setEnabled(soundChoice === 'sound');
   }, [soundChoice]);
+
+  useEffect(() => {
+    if (activeId !== 'off-duty' && offDutyEngineOn) {
+      offDutyAudioRef.current?.stopEngine();
+      setOffDutyEngineOn(false);
+    }
+  }, [activeId, offDutyEngineOn]);
+
+  const handleOffDutyToggleEngine = useCallback(() => {
+    setOffDutyEngineOn((prev) => {
+      const next = !prev;
+      const oa = offDutyAudioRef.current;
+      if (oa) {
+        oa.unlock();
+        if (next) {
+          oa.startEngine();
+          oa.updateEngine(0.08, 1);
+        } else {
+          oa.stopEngine();
+        }
+      }
+      return next;
+    });
+  }, []);
+
+  const handleOffDutyHorn = useCallback(() => {
+    offDutyAudioRef.current?.unlock();
+    offDutyAudioRef.current?.playHorn();
+  }, []);
+
+  const handleOffDutyChangeBikeColor = useCallback((id: string) => {
+    setOffDutyStyle((prev) => {
+      const next = { ...prev, bikeColorId: id };
+      saveOffDutyStyle(next);
+      return next;
+    });
+  }, []);
+
+  const handleOffDutyChangeHelmetColor = useCallback((id: string) => {
+    setOffDutyStyle((prev) => {
+      const next = { ...prev, helmetColorId: id };
+      saveOffDutyStyle(next);
+      return next;
+    });
+  }, []);
 
   const handleRegisterSkip = useCallback((fn: () => void) => {
     skipIntroRef.current = fn;
@@ -884,7 +961,11 @@ export function App() {
               journeyBookAudioRef={journeyBookAudioRef}
               onJourneySetSpread={handleJourneySetSpread}
               onJourneyPullTab={handleJourneyPullTab}
-              canvasInteractive={!inIntro && !anyModalOpen && (activeId === 'home' || activeId === 'narl' || activeId === 'ba' || activeId === 'about' || activeId === 'journey')}
+              offDutyBikeColorHex={getBikeHex(offDutyStyle.bikeColorId)}
+              offDutyHelmetColorHex={getHelmetHex(offDutyStyle.helmetColorId)}
+              offDutyEngineOn={offDutyEngineOn}
+              onOffDutyTapBike={handleOffDutyToggleEngine}
+              canvasInteractive={!inIntro && !anyModalOpen && (activeId === 'home' || activeId === 'narl' || activeId === 'ba' || activeId === 'about' || activeId === 'journey' || activeId === 'off-duty')}
               postcardLaunched={postcardLaunched}
               inOrbitEnding={inOrbitEnding}
               onActiveChapterChange={handleActiveChapterChange}
@@ -1070,7 +1151,18 @@ export function App() {
             onToggleSkill={handleToggleSkill}
             onApplySkillPreset={handleApplySkillPreset}
             onClearSkills={handleClearSkills}
-            onOpenOffDutyRide={() => setOffDutyOpen(true)}
+            offDutyStyle={offDutyStyle}
+            offDutyEngineOn={offDutyEngineOn}
+            offDutyReducedMotion={prefersReducedMotion}
+            onOpenOffDutyRide={() => {
+              offDutyAudioRef.current?.stopEngine();
+              setOffDutyEngineOn(false);
+              setOffDutyOpen(true);
+            }}
+            onOffDutyToggleEngine={handleOffDutyToggleEngine}
+            onOffDutyHorn={handleOffDutyHorn}
+            onOffDutyChangeBikeColor={handleOffDutyChangeBikeColor}
+            onOffDutyChangeHelmetColor={handleOffDutyChangeHelmetColor}
             onOpenContactModal={() => setContactOpen(true)}
             inOrbitEnding={inOrbitEnding}
             onToggleOrbitEnding={() => setInOrbitEnding((p) => !p)}
@@ -1231,11 +1323,19 @@ export function App() {
             onClose={handleCloseAboutLaptop}
           />
 
-          {/* Off duty "Night ride" interactive lane mini-game */}
-          <OffDutyRideModal
-            open={offDutyOpen}
-            onClose={() => setOffDutyOpen(false)}
-          />
+          {/* Off duty "Night ride" lazy-loaded first-person ride (Phase A: Z1 Tirupati) */}
+          {offDutyOpen && (
+            <Suspense fallback={null}>
+              <OffDutyRideModal
+                open={offDutyOpen}
+                bikeColorHex={getBikeHex(offDutyStyle.bikeColorId)}
+                audioRef={offDutyAudioRef}
+                reducedMotion={prefersReducedMotion}
+                onClose={() => setOffDutyOpen(false)}
+                onJumpToChapter={handleJumpToChapter}
+              />
+            </Suspense>
+          )}
 
           {/* Contact "Ground station" Netlify Forms postcard modal */}
           <ContactGroundStationModal

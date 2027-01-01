@@ -14,7 +14,7 @@ import { HOME_SKY_PRESETS, HomeIsland, type HomeInteractTarget } from './islands
 import { JourneyBookIsland } from './islands/JourneyBookIsland';
 import type { BookSpreadId } from './journeyBookData';
 import type { JourneyBookAudio } from './journeyBookAudio';
-import { OffDutyNightRideIsland } from './islands/OffDutyNightRideIsland';
+import { OffDutyGarageIsland } from './islands/OffDutyGarageIsland';
 import { PROJECT_CITY_CENTER, ProjectCityIsland } from './islands/ProjectCityIsland';
 import { SkillReactorIsland } from './islands/SkillReactorIsland';
 import { EXPERIENCE_AREA_IDS, GATE_STOP_IDS, PROJECT_AREA_IDS } from './chapters';
@@ -174,6 +174,10 @@ interface SceneRigProps {
   journeyBookAudioRef?: React.MutableRefObject<JourneyBookAudio | null>;
   onJourneySetSpread?: (target: BookSpreadId) => void;
   onJourneyPullTab?: (id: 's1' | 's2' | 's3') => void;
+  offDutyBikeColorHex?: string;
+  offDutyHelmetColorHex?: string;
+  offDutyEngineOn?: boolean;
+  onOffDutyTapBike?: () => void;
   postcardLaunched: boolean;
   inOrbitEnding: boolean;
   onActiveChapterChange: (index: number, id: DioramaChapterId) => void;
@@ -252,6 +256,10 @@ function SceneRig({
   journeyBookAudioRef,
   onJourneySetSpread,
   onJourneyPullTab,
+  offDutyBikeColorHex = '#46C93A',
+  offDutyHelmetColorHex = '#EFE6D2',
+  offDutyEngineOn = false,
+  onOffDutyTapBike,
   postcardLaunched,
   inOrbitEnding,
   onActiveChapterChange,
@@ -667,7 +675,18 @@ function SceneRig({
           );
         }
         if (st.id === 'off-duty') {
-          return <OffDutyNightRideIsland key={st.id} position={st.center} isMobile={isMobile} />;
+          return (
+            <OffDutyGarageIsland
+              key={st.id}
+              position={st.center}
+              isMobile={isMobile}
+              isActive={st.index === activeIndex}
+              bikeColorHex={offDutyBikeColorHex}
+              helmetColorHex={offDutyHelmetColorHex}
+              engineOn={offDutyEngineOn}
+              onTapBike={onOffDutyTapBike ?? (() => {})}
+            />
+          );
         }
         if (st.id === 'contact') {
           return (
@@ -734,6 +753,10 @@ interface DioramaCanvasProps {
   journeyBookAudioRef?: React.MutableRefObject<JourneyBookAudio | null>;
   onJourneySetSpread?: (target: BookSpreadId) => void;
   onJourneyPullTab?: (id: 's1' | 's2' | 's3') => void;
+  offDutyBikeColorHex?: string;
+  offDutyHelmetColorHex?: string;
+  offDutyEngineOn?: boolean;
+  onOffDutyTapBike?: () => void;
   canvasInteractive?: boolean;
   postcardLaunched: boolean;
   inOrbitEnding: boolean;
@@ -786,6 +809,10 @@ export function DioramaCanvas({
   journeyBookAudioRef,
   onJourneySetSpread,
   onJourneyPullTab,
+  offDutyBikeColorHex,
+  offDutyHelmetColorHex,
+  offDutyEngineOn,
+  onOffDutyTapBike,
   canvasInteractive = false,
   postcardLaunched,
   inOrbitEnding,
@@ -873,6 +900,10 @@ export function DioramaCanvas({
           journeyBookAudioRef={journeyBookAudioRef}
           onJourneySetSpread={onJourneySetSpread}
           onJourneyPullTab={onJourneyPullTab}
+          offDutyBikeColorHex={offDutyBikeColorHex}
+          offDutyHelmetColorHex={offDutyHelmetColorHex}
+          offDutyEngineOn={offDutyEngineOn}
+          onOffDutyTapBike={onOffDutyTapBike}
           postcardLaunched={postcardLaunched}
           inOrbitEnding={inOrbitEnding}
           onActiveChapterChange={onActiveChapterChange}
