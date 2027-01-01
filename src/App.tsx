@@ -132,9 +132,19 @@ export function App() {
   const [cityScore, setCityScore] = useState<CityScoreState>(() => loadCityScore());
   const lastFocusedElRef = useRef<HTMLElement | null>(null);
 
-  const [soundChoice, setSoundChoice] = useState<'pending' | 'sound' | 'silent'>(() =>
-    prefersReducedMotion ? 'silent' : 'pending',
-  );
+  const [soundChoice, setSoundChoice] = useState<'pending' | 'sound' | 'silent'>(() => {
+    if (prefersReducedMotion) return 'silent';
+    try {
+      const saved = window.localStorage.getItem('portfolio:soundChoice');
+      if (saved === 'sound' || saved === 'silent') return saved;
+    } catch {
+      // ignore storage errors
+    }
+    return 'pending';
+  });
+  const [journeySoundHintVisible, setJourneySoundHintVisible] = useState(false);
+  const journeySoundHintShownRef = useRef(false);
+  const journeySoundHintTimerRef = useRef<number | null>(null);
 
   const canUseDiorama = webglAvailable && !prefersReducedMotion;
   const showQuickView = !canUseDiorama || quickViewManual;
@@ -194,9 +204,16 @@ export function App() {
   }, [showQuickView]);
 
   const handleChooseSound = useCallback((withSound: boolean) => {
-    setSoundChoice(withSound ? 'sound' : 'silent');
+    const next = withSound ? 'sound' : 'silent';
+    setSoundChoice(next);
+    try {
+      window.localStorage.setItem('portfolio:soundChoice', next);
+    } catch {
+      // ignore storage errors
+    }
     journeyBookAudioRef.current?.setEnabled(withSound);
     if (withSound) {
+      setJourneySoundHintVisible(false);
       audioRef.current?.start();
       journeyBookAudioRef.current?.unlock();
     } else {
@@ -208,8 +225,14 @@ export function App() {
     setSoundChoice((prev) => {
       const next = prev === 'sound' ? 'silent' : 'sound';
       const on = next === 'sound';
+      try {
+        window.localStorage.setItem('portfolio:soundChoice', next);
+      } catch {
+        // ignore storage errors
+      }
       journeyBookAudioRef.current?.setEnabled(on);
       if (on) {
+        setJourneySoundHintVisible(false);
         audioRef.current?.setMuted(false);
         journeyBookAudioRef.current?.unlock();
       } else {
@@ -218,6 +241,30 @@ export function App() {
       return next;
     });
   }, []);
+
+  // Show a gentle 4-second hint on the FIRST visit to Journey while muted (never turns sound on!)
+  useEffect(() => {
+    if (inIntro || activeId !== 'journey') {
+      setJourneySoundHintVisible(false);
+      return;
+    }
+    if (soundChoice === 'sound') {
+      setJourneySoundHintVisible(false);
+      return;
+    }
+    if (journeySoundHintShownRef.current) return;
+    journeySoundHintShownRef.current = true;
+    setJourneySoundHintVisible(true);
+    journeySoundHintTimerRef.current = window.setTimeout(() => {
+      setJourneySoundHintVisible(false);
+    }, 4000);
+    return () => {
+      if (journeySoundHintTimerRef.current !== null) {
+        window.clearTimeout(journeySoundHintTimerRef.current);
+        journeySoundHintTimerRef.current = null;
+      }
+    };
+  }, [activeId, inIntro, soundChoice]);
 
   useEffect(() => {
     const ba = new JourneyBookAudio();
@@ -649,6 +696,16 @@ export function App() {
 
   const handleSkipIntro = useCallback(() => {
     audioRef.current?.stopAndFade(0.35);
+    // Never turn sound on by itself: skipping from 'pending' keeps sound muted ('silent')!
+    setSoundChoice((prev) => {
+      if (prev !== 'pending') return prev;
+      try {
+        window.localStorage.setItem('portfolio:soundChoice', 'silent');
+      } catch {
+        // ignore
+      }
+      return 'silent';
+    });
     const homeEl = document.getElementById('chapter-home');
     if (homeEl && lenisRef.current) {
       lenisRef.current.scrollTo(homeEl, { offset: 0, immediate: true });
@@ -729,10 +786,22 @@ export function App() {
         quickViewOpen={showQuickView}
         canUseDiorama={canUseDiorama}
         inIntro={inIntro}
+        soundEnabled={soundChoice === 'sound'}
+        onToggleSound={handleToggleSound}
         onJumpToChapter={handleJumpToChapter}
         onSkipIntro={handleSkipIntro}
         onToggleQuickView={handleToggleQuickView}
       />
+
+      {journeySoundHintVisible && !showQuickView && !inIntro && activeId === 'journey' && (
+        <div
+          data-journey-sound-hint
+          role="status"
+          className="fixed top-16 right-3 sm:right-7 z-[79] pointer-events-none select-none bg-[#15110F]/95 border border-[#F7C843]/75 text-[#F7C843] px-3 py-1.5 poster-body text-[12px] sm:text-[13px] font-semibold shadow-lg"
+        >
+          Turn on sound for page turns ↑
+        </div>
+      )}
 
       {showQuickView ? (
         <QuickView
@@ -949,8 +1018,6 @@ export function App() {
             journeyBellRang={journeyBellRang}
             journeyS2WindowLit={journeyS2WindowLit}
             journeyS3CapTossed={journeyS3CapTossed}
-            soundEnabled={soundChoice === 'sound'}
-            onToggleSound={handleToggleSound}
             onJourneyOpenBook={handleJourneyOpenBook}
             onJourneyPrevSpread={handleJourneyPrevSpread}
             onJourneyNextSpread={handleJourneyNextSpread}
