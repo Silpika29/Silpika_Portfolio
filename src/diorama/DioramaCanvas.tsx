@@ -13,6 +13,7 @@ import { GroundStationIsland } from './islands/GroundStationIsland';
 import { HOME_SKY_PRESETS, HomeIsland, type HomeInteractTarget } from './islands/HomeIsland';
 import { JourneyBookIsland } from './islands/JourneyBookIsland';
 import type { BookSpreadId } from './journeyBookData';
+import type { JourneyBookAudio } from './journeyBookAudio';
 import { OffDutyNightRideIsland } from './islands/OffDutyNightRideIsland';
 import { PROJECT_CITY_CENTER, ProjectCityIsland } from './islands/ProjectCityIsland';
 import { SkillObservatoryIsland } from './islands/SkillObservatoryIsland';
@@ -170,7 +171,7 @@ interface SceneRigProps {
   journeyS1BellCount?: number;
   journeyS2WindowLit?: boolean;
   journeyS3CapCount?: number;
-  onJourneyToggleOpen?: () => void;
+  journeyBookAudioRef?: React.MutableRefObject<JourneyBookAudio | null>;
   onJourneySetSpread?: (target: BookSpreadId) => void;
   onJourneyPullTab?: (id: 's1' | 's2' | 's3') => void;
   postcardLaunched: boolean;
@@ -248,7 +249,7 @@ function SceneRig({
   journeyS1BellCount = 0,
   journeyS2WindowLit = false,
   journeyS3CapCount = 0,
-  onJourneyToggleOpen,
+  journeyBookAudioRef,
   onJourneySetSpread,
   onJourneyPullTab,
   postcardLaunched,
@@ -646,7 +647,7 @@ function SceneRig({
               s1BellCount={journeyS1BellCount}
               s2WindowLit={journeyS2WindowLit}
               s3CapCount={journeyS3CapCount}
-              onToggleOpen={onJourneyToggleOpen ?? (() => {})}
+              bookAudioRef={journeyBookAudioRef}
               onSetSpread={onJourneySetSpread ?? (() => {})}
               onPullTab={onJourneyPullTab ?? (() => {})}
             />
@@ -729,7 +730,7 @@ interface DioramaCanvasProps {
   journeyS1BellCount?: number;
   journeyS2WindowLit?: boolean;
   journeyS3CapCount?: number;
-  onJourneyToggleOpen?: () => void;
+  journeyBookAudioRef?: React.MutableRefObject<JourneyBookAudio | null>;
   onJourneySetSpread?: (target: BookSpreadId) => void;
   onJourneyPullTab?: (id: 's1' | 's2' | 's3') => void;
   canvasInteractive?: boolean;
@@ -781,7 +782,7 @@ export function DioramaCanvas({
   journeyS1BellCount,
   journeyS2WindowLit,
   journeyS3CapCount,
-  onJourneyToggleOpen,
+  journeyBookAudioRef,
   onJourneySetSpread,
   onJourneyPullTab,
   canvasInteractive = false,
@@ -868,7 +869,7 @@ export function DioramaCanvas({
           journeyS1BellCount={journeyS1BellCount}
           journeyS2WindowLit={journeyS2WindowLit}
           journeyS3CapCount={journeyS3CapCount}
-          onJourneyToggleOpen={onJourneyToggleOpen}
+          journeyBookAudioRef={journeyBookAudioRef}
           onJourneySetSpread={onJourneySetSpread}
           onJourneyPullTab={onJourneyPullTab}
           postcardLaunched={postcardLaunched}

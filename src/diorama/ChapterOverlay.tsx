@@ -60,6 +60,8 @@ interface ChapterHudProps {
   journeyBellRang: boolean;
   journeyS2WindowLit: boolean;
   journeyS3CapTossed: boolean;
+  soundEnabled: boolean;
+  onToggleSound: () => void;
   onJourneyOpenBook: () => void;
   onJourneyPrevSpread: () => void;
   onJourneyNextSpread: () => void;
@@ -141,6 +143,8 @@ export function ChapterHud({
   journeyBellRang,
   journeyS2WindowLit,
   journeyS3CapTossed,
+  soundEnabled,
+  onToggleSound,
   onJourneyOpenBook,
   onJourneyPrevSpread,
   onJourneyNextSpread,
@@ -437,6 +441,8 @@ export function ChapterHud({
             bellRang={journeyBellRang}
             s2WindowLit={journeyS2WindowLit}
             s3CapTossed={journeyS3CapTossed}
+            soundEnabled={soundEnabled}
+            onToggleSound={onToggleSound}
             onOpenBook={onJourneyOpenBook}
             onPrevSpread={onJourneyPrevSpread}
             onNextSpread={onJourneyNextSpread}

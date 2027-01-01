@@ -9,6 +9,8 @@ interface JourneyBookOverlayProps {
   bellRang: boolean;
   s2WindowLit: boolean;
   s3CapTossed: boolean;
+  soundEnabled: boolean;
+  onToggleSound: () => void;
   onOpenBook: () => void;
   onPrevSpread: () => void;
   onNextSpread: () => void;
@@ -26,6 +28,8 @@ export function JourneyBookOverlay({
   bellRang,
   s2WindowLit,
   s3CapTossed,
+  soundEnabled,
+  onToggleSound,
   onOpenBook,
   onPrevSpread,
   onNextSpread,
@@ -123,9 +127,20 @@ export function JourneyBookOverlay({
       {spread === 'cover' && (
         <>
           <div>
+            <div className="flex items-center justify-between gap-2">
             <p className="poster-eyebrow text-[11px] sm:text-[13px] text-[#F7C843] m-0">
               06 · Journey · Pop-up book
             </p>
+            <button
+              type="button"
+              data-journey-sound-toggle
+              aria-pressed={soundEnabled}
+              onClick={onToggleSound}
+              className={`${ptr} border border-[#EFE6D2]/35 bg-[#15110F]/90 hover:border-[#F7C843] text-[#EFE6D2] px-2.5 py-1 poster-body text-[11px] sm:text-[12px] font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7C843]`}
+            >
+              {soundEnabled ? 'Sound on' : 'Muted'}
+            </button>
+          </div>
             <h2
               id="heading-journey"
               className="poster-display text-[38px] sm:text-[clamp(56px,7.6vw,100px)] leading-[0.88] text-[#EFE6D2] m-0 drop-shadow-[0_4px_18px_rgba(21,17,15,0.94)]"
@@ -185,10 +200,19 @@ export function JourneyBookOverlay({
                       backgroundColor: active ? '#F7C843' : 'rgba(239,230,210,0.22)',
                       borderColor: active ? '#F7C843' : 'rgba(239,230,210,0.45)',
                     }}
-                    className={`${ptr} w-3.5 h-3.5 rounded-full border cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7C843]`}
+                    className={`${ptr} w-3.5 h-3.5 shrink-0 rounded-full border cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7C843]`}
                   />
                 );
               })}
+              <button
+                type="button"
+                data-journey-sound-toggle
+                aria-pressed={soundEnabled}
+                onClick={onToggleSound}
+                className={`${ptr} ml-1 border border-[#EFE6D2]/35 bg-[#15110F]/90 hover:border-[#F7C843] text-[#EFE6D2] px-2 py-0.5 poster-body text-[11px] font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7C843]`}
+              >
+                {soundEnabled ? 'Sound on' : 'Muted'}
+              </button>
             </div>
           </div>
 

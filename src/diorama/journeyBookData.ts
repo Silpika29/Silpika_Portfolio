@@ -1,6 +1,5 @@
 /**
- * Verified facts for Journey: "Living pop-up book" (sourced verbatim from src/content.ts
- * and the user-supplied trophy photo engraving photo5.jpg).
+ * Verified facts for Journey: "Living pop-up book" (sourced verbatim from src/content.ts).
  *
  * Full Phase A + B: Cover, S1 (Class X), S2 (Class XII), S3 (B.Tech AI & ML), End ("What's next?").
  */
@@ -30,7 +29,7 @@ export const BOOK_SPREADS: BookSpreadInfo[] = [
     year: '2020–21',
     name: 'Bharatiya Vidya Bhavan, SV Vidyalaya',
     marks: 'Class X · 84%',
-    line: 'Athletics champion in Class V, 2015-16.',
+    line: 'Secondary Education · SV Vidyalaya.',
     accent: '#E8862E',
     tabLabel: 'Ring the bell',
     tabDoneLabel: 'Bell rang!',

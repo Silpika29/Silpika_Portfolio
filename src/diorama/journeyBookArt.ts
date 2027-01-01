@@ -211,7 +211,7 @@ export function makePaperTexture(side: 'left' | 'right', theme: 's1' | 's2' | 's
       ctx.fillText('Morning bells & running tracks', 240, 120);
       ctx.fillStyle = '#C9683B';
       ctx.font = 'bold 17px Georgia, serif';
-      ctx.fillText('★  Class V Champion · 2015–16  ★', 240, 166);
+      ctx.fillText('SV VIDYALAYA · 2020–21', 240, 166);
     }
   } else if (theme === 's2') {
     const desk = ctx.createLinearGradient(0, 390, 0, 660);
@@ -606,9 +606,9 @@ export function makeS1FrontLayerTexture(): THREE.CanvasTexture {
   ctx.fillRect(772, 228, 106, 52);
   ctx.strokeRect(772, 228, 106, 52);
   ctx.fillStyle = '#F7C843';
-  ctx.font = 'bold 18px sans-serif';
+  ctx.font = 'bold 16px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('2015–16', 825, 259);
+  ctx.fillText('SCHOOL', 825, 259);
   ctx.fillStyle = '#E8BE42';
   ctx.fillRect(814, 196, 22, 34);
   ctx.strokeRect(814, 196, 22, 34);

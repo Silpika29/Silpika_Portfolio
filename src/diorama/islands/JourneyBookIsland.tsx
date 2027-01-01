@@ -1,8 +1,9 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { useFrame, type ThreeEvent } from '@react-three/fiber';
+import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BOOK_ORDER, BOOK_SPREADS, type BookSpreadId } from '../journeyBookData';
+import type { JourneyBookAudio } from '../journeyBookAudio';
 import {
   makeBellTexture,
   makeBookCoverTexture,
@@ -29,6 +30,22 @@ import {
   getSoftGlowTexture,
   getToonRamp,
 } from '../dioramaArt';
+
+declare global {
+  interface Window {
+    __BOOK_DEBUG__?: {
+      shownSpread: BookSpreadId;
+      targetSpread: BookSpreadId;
+      stage: 'idle' | 'fold' | 'curl' | 'rise';
+      queuedSpread: BookSpreadId | null;
+      lastClickToStartMs: number;
+      lastTotalTurnMs: number;
+      longestFrameMs: number;
+      turnsCompleted: number;
+      audioUnlocked: boolean;
+    };
+  }
+}
 
 function easeOutBack(x: number): number {
   const c1 = 1.70158;
@@ -135,8 +152,7 @@ function buildFountainPenGeo(): THREE.BufferGeometry {
   const nib = new THREE.ConeGeometry(0.065, 0.28, 6);
   nib.rotateZ(Math.PI - 0.55);
   nib.translate(0.02, 0.1, 0);
-  const merged = mergeGeometries([colorize(barrel, '#6B1916'), colorize(nib, '#F7C843')], false)!;
-  return merged;
+  return mergeGeometries([colorize(barrel, '#6B1916'), colorize(nib, '#F7C843')], false)!;
 }
 
 interface JourneyBookIslandProps {
@@ -148,7 +164,7 @@ interface JourneyBookIslandProps {
   s1BellCount: number;
   s2WindowLit: boolean;
   s3CapCount: number;
-  onToggleOpen: () => void;
+  bookAudioRef?: React.MutableRefObject<JourneyBookAudio | null>;
   onSetSpread: (target: BookSpreadId) => void;
   onPullTab: (id: 's1' | 's2' | 's3') => void;
 }
@@ -162,12 +178,11 @@ export const JourneyBookIsland = memo(function JourneyBookIsland({
   s1BellCount,
   s2WindowLit,
   s3CapCount,
-  onToggleOpen,
+  bookAudioRef,
   onSetSpread,
   onPullTab,
 }: JourneyBookIslandProps) {
-  // Currently rendered spread — swaps cleanly at the midpoint of a page curl (NEVER per frame!)
-  const [shownSpread, setShownSpread] = useState<BookSpreadId>(spread);
+  const { gl } = useThree();
 
   const ramp = useMemo(() => getToonRamp(), []);
   const strataTex = useMemo(() => getPaintedRockStrataTexture(), []);
@@ -178,7 +193,6 @@ export const JourneyBookIsland = memo(function JourneyBookIsland({
   const coverTex = useMemo(() => makeBookCoverTexture(), []);
   const edgesTex = useMemo(() => makePageEdgesTexture(), []);
 
-  // Theme paper textures
   const paperTex = useMemo(
     () => ({
       s1L: makePaperTexture('left', 's1'),
@@ -193,15 +207,44 @@ export const JourneyBookIsland = memo(function JourneyBookIsland({
     [],
   );
 
-  // Pop-up cutout textures per spread (all created cleanly in code with white die-cut borders!)
-  const texS1 = useMemo(() => ({ b: makeS1BackLayerTexture(), m: makeS1MiddleLayerTexture(), f: makeS1FrontLayerTexture(), bell: makeBellTexture(), tab: makePullTabTexture('RING BELL ▸') }), []);
-  const texS2 = useMemo(() => ({ b: makeS2BackLayerTexture(), m: makeS2MiddleLayerTexture(), win: makeS2WindowGlowTexture(), f: makeS2FrontLayerTexture(), tab: makePullTabTexture('LIGHT ON ▸') }), []);
-  const texS3 = useMemo(() => ({ b: makeS3BackLayerTexture(), m: makeS3MiddleLayerTexture(), f: makeS3FrontLayerTexture(), cap: makeGradCapTexture(), tab: makePullTabTexture('TOSS CAP ▸') }), []);
+  const texS1 = useMemo(
+    () => ({
+      b: makeS1BackLayerTexture(),
+      m: makeS1MiddleLayerTexture(),
+      f: makeS1FrontLayerTexture(),
+      bell: makeBellTexture(),
+      tab: makePullTabTexture('RING BELL ▸'),
+    }),
+    [],
+  );
+  const texS2 = useMemo(
+    () => ({
+      b: makeS2BackLayerTexture(),
+      m: makeS2MiddleLayerTexture(),
+      win: makeS2WindowGlowTexture(),
+      f: makeS2FrontLayerTexture(),
+      tab: makePullTabTexture('LIGHT ON ▸'),
+    }),
+    [],
+  );
+  const texS3 = useMemo(
+    () => ({
+      b: makeS3BackLayerTexture(),
+      m: makeS3MiddleLayerTexture(),
+      f: makeS3FrontLayerTexture(),
+      cap: makeGradCapTexture(),
+      tab: makePullTabTexture('TOSS CAP ▸'),
+    }),
+    [],
+  );
 
   const baseGeo = useMemo(() => buildRoundIslandGeometry(6.35, 2.0, 41.2, isMobile ? 24 : 34), [isMobile]);
   const staticPropsGeo = useMemo(() => buildStaticBookPropsGeo(baseGeo.topGeo), [baseGeo.topGeo]);
   const turningPageGeo = useMemo(() => buildSubdividedPageGeo(2.86, 3.84), []);
-  const turningBasePositions = useMemo(() => Float32Array.from(turningPageGeo.getAttribute('position').array as Float32Array), [turningPageGeo]);
+  const turningBasePositions = useMemo(
+    () => Float32Array.from(turningPageGeo.getAttribute('position').array as Float32Array),
+    [turningPageGeo],
+  );
   const penGeo = useMemo(() => buildFountainPenGeo(), []);
   const boxGeo = useMemo(() => new THREE.BoxGeometry(1, 1, 1), []);
   const planeGeo = useMemo(() => new THREE.PlaneGeometry(1, 1), []);
@@ -238,50 +281,49 @@ export const JourneyBookIsland = memo(function JourneyBookIsland({
     [coverTex, edgesTex, glowTex, paperTex.s1L, paperTex.s1R, ramp, strataTex, texS1, texS2.win, texS3.cap, woodTex],
   );
 
-  // Swap textures instantly when shownSpread changes (zero extra draw calls — reuses the 3 depth planes!)
+  // Pre-upload ALL book textures to GPU once at mount (zero frame stutter on first page turn!)
   useEffect(() => {
-    if (shownSpread === 's1') {
-      mats.paperLeft.map = paperTex.s1L;
-      mats.paperRight.map = paperTex.s1R;
-      mats.layerBack.map = texS1.b;
-      mats.layerMid.map = texS1.m;
-      mats.layerFront.map = texS1.f;
-      mats.pullTab.map = texS1.tab;
-    } else if (shownSpread === 's2') {
-      mats.paperLeft.map = paperTex.s2L;
-      mats.paperRight.map = paperTex.s2R;
-      mats.layerBack.map = texS2.b;
-      mats.layerMid.map = texS2.m;
-      mats.layerFront.map = texS2.f;
-      mats.pullTab.map = texS2.tab;
-    } else if (shownSpread === 's3') {
-      mats.paperLeft.map = paperTex.s3L;
-      mats.paperRight.map = paperTex.s3R;
-      mats.layerBack.map = texS3.b;
-      mats.layerMid.map = texS3.m;
-      mats.layerFront.map = texS3.f;
-      mats.pullTab.map = texS3.tab;
-    } else if (shownSpread === 'end') {
-      mats.paperLeft.map = paperTex.endL;
-      mats.paperRight.map = paperTex.endR;
-    }
-    mats.paperLeft.needsUpdate = true;
-    mats.paperRight.needsUpdate = true;
-    mats.layerBack.needsUpdate = true;
-    mats.layerMid.needsUpdate = true;
-    mats.layerFront.needsUpdate = true;
-    mats.pullTab.needsUpdate = true;
-  }, [mats, paperTex, shownSpread, texS1, texS2, texS3]);
+    const allTex = [
+      woodTex,
+      coverTex,
+      edgesTex,
+      ...Object.values(paperTex),
+      ...Object.values(texS1),
+      ...Object.values(texS2),
+      ...Object.values(texS3),
+    ];
+    allTex.forEach((tex) => {
+      try {
+        gl.initTexture(tex);
+      } catch {
+        // Safe on stripped/headless contexts
+      }
+    });
+  }, [coverTex, edgesTex, gl, paperTex, texS1, texS2, texS3, woodTex]);
 
-  // Animation refs (zero per-frame React state churn!)
+  // Pure-ref animation state (ZERO React re-renders during page turns!)
+  const shownSpreadRef = useRef<BookSpreadId>(spread);
+  const targetSpreadRef = useRef<BookSpreadId>(spread);
+  const queuedSpreadRef = useRef<BookSpreadId | null>(null);
   const stageRef = useRef<'idle' | 'fold' | 'curl' | 'rise'>('idle');
   const curlTRef = useRef(0);
   const curlDirRef = useRef<1 | -1>(1);
+  const swappedInCurlRef = useRef(false);
+  const riseStartedInCurlRef = useRef(false);
   const coverAmtRef = useRef(spread === 'cover' ? 0 : 1);
   const popBackRef = useRef(spread === 'cover' || spread === 'end' ? 0 : 1);
   const popMidRef = useRef(spread === 'cover' || spread === 'end' ? 0 : 1);
   const popFrontRef = useRef(spread === 'cover' || spread === 'end' ? 0 : 1);
   const penWriteRef = useRef(0);
+  const penSoundPlayedRef = useRef(false);
+
+  // Telemetry for instant-response & frame-time proof
+  const clickStartTsRef = useRef(0);
+  const turnStartTsRef = useRef(0);
+  const lastClickToStartMsRef = useRef(0);
+  const lastTotalTurnMsRef = useRef(0);
+  const longestFrameMsRef = useRef(0);
+  const turnsCompletedRef = useRef(0);
 
   const bellTimerRef = useRef(0);
   const lastBellRef = useRef(s1BellCount);
@@ -293,11 +335,13 @@ export const JourneyBookIsland = memo(function JourneyBookIsland({
   const targetLampCol = useMemo(() => new THREE.Color(), []);
 
   const coverPivotRef = useRef<THREE.Group>(null);
+  const leftBaseMeshRef = useRef<THREE.Mesh>(null);
   const turningPageMeshRef = useRef<THREE.Mesh>(null);
   const pageShadowRef = useRef<THREE.Mesh>(null);
   const backRef = useRef<THREE.Group>(null);
   const midRef = useRef<THREE.Group>(null);
   const frontRef = useRef<THREE.Group>(null);
+  const s1FlagGroupRef = useRef<THREE.Group>(null);
   const pullTabRef = useRef<THREE.Group>(null);
   const bellRef = useRef<THREE.Mesh>(null);
   const chimeRef = useRef<THREE.Mesh>(null);
@@ -307,6 +351,107 @@ export const JourneyBookIsland = memo(function JourneyBookIsland({
   const penRef = useRef<THREE.Mesh>(null);
   const penMaskRef = useRef<THREE.Mesh>(null);
   const lampGlowMeshRef = useRef<THREE.Mesh>(null);
+
+  // Imperatively swap material textures (zero React re-renders!)
+  const applySpreadTextures = useCallback(
+    (id: BookSpreadId) => {
+      if (leftBaseMeshRef.current) {
+        leftBaseMeshRef.current.material = id === 'cover' ? mats.endpaper : mats.paperLeft;
+      }
+      if (s1FlagGroupRef.current) {
+        s1FlagGroupRef.current.visible = id === 's1';
+      }
+      if (id === 's1') {
+        mats.paperLeft.map = paperTex.s1L;
+        mats.paperRight.map = paperTex.s1R;
+        mats.layerBack.map = texS1.b;
+        mats.layerMid.map = texS1.m;
+        mats.layerFront.map = texS1.f;
+        mats.pullTab.map = texS1.tab;
+      } else if (id === 's2') {
+        mats.paperLeft.map = paperTex.s2L;
+        mats.paperRight.map = paperTex.s2R;
+        mats.layerBack.map = texS2.b;
+        mats.layerMid.map = texS2.m;
+        mats.layerFront.map = texS2.f;
+        mats.pullTab.map = texS2.tab;
+      } else if (id === 's3') {
+        mats.paperLeft.map = paperTex.s3L;
+        mats.paperRight.map = paperTex.s3R;
+        mats.layerBack.map = texS3.b;
+        mats.layerMid.map = texS3.m;
+        mats.layerFront.map = texS3.f;
+        mats.pullTab.map = texS3.tab;
+      } else if (id === 'end') {
+        mats.paperLeft.map = paperTex.endL;
+        mats.paperRight.map = paperTex.endR;
+      }
+      mats.paperLeft.needsUpdate = true;
+      mats.paperRight.needsUpdate = true;
+      mats.layerBack.needsUpdate = true;
+      mats.layerMid.needsUpdate = true;
+      mats.layerFront.needsUpdate = true;
+      mats.pullTab.needsUpdate = true;
+    },
+    [mats, paperTex, texS1, texS2, texS3],
+  );
+
+  // Start a turn immediately (or enqueue ONE latest target if mid-turn!)
+  const requestTurn = useCallback(
+    (next: BookSpreadId) => {
+      clickStartTsRef.current = performance.now();
+      if (reducedMotion) {
+        shownSpreadRef.current = next;
+        targetSpreadRef.current = next;
+        queuedSpreadRef.current = null;
+        applySpreadTextures(next);
+        coverAmtRef.current = next === 'cover' ? 0 : 1;
+        const hasPop = next === 's1' || next === 's2' || next === 's3';
+        popBackRef.current = popMidRef.current = popFrontRef.current = hasPop ? 1 : 0;
+        penWriteRef.current = next === 'end' ? 1 : 0;
+        stageRef.current = 'idle';
+        lastClickToStartMsRef.current = Math.round(performance.now() - clickStartTsRef.current);
+        return;
+      }
+
+      if (stageRef.current !== 'idle') {
+        // Queue ONE latest target — never ignored, never stacked!
+        queuedSpreadRef.current = next;
+        return;
+      }
+
+      if (next === shownSpreadRef.current) return;
+      targetSpreadRef.current = next;
+      const from = shownSpreadRef.current;
+      const fromIdx = BOOK_ORDER.indexOf(from);
+      const toIdx = BOOK_ORDER.indexOf(next);
+      curlDirRef.current = toIdx >= fromIdx ? 1 : -1;
+      swappedInCurlRef.current = false;
+      riseStartedInCurlRef.current = false;
+      turnStartTsRef.current = performance.now();
+
+      if (from === 'cover' || next === 'cover') {
+        bookAudioRef?.current?.playCover();
+      } else {
+        bookAudioRef?.current?.playSwish();
+      }
+
+      const hasPopNow = from === 's1' || from === 's2' || from === 's3';
+      stageRef.current = hasPopNow ? 'fold' : 'curl';
+      curlTRef.current = 0;
+    },
+    [applySpreadTextures, bookAudioRef, reducedMotion],
+  );
+
+  useEffect(() => {
+    applySpreadTextures(shownSpreadRef.current);
+  }, [applySpreadTextures]);
+
+  useEffect(() => {
+    if (spread !== targetSpreadRef.current) {
+      requestTurn(spread);
+    }
+  }, [requestTurn, spread]);
 
   useEffect(() => {
     if (s1BellCount > lastBellRef.current) {
@@ -321,29 +466,6 @@ export const JourneyBookIsland = memo(function JourneyBookIsland({
       capTimerRef.current = 1.6;
     }
   }, [s3CapCount]);
-
-  useEffect(() => {
-    if (spread === shownSpread) return;
-    if (reducedMotion) {
-      setShownSpread(spread);
-      coverAmtRef.current = spread === 'cover' ? 0 : 1;
-      const hasPop = spread === 's1' || spread === 's2' || spread === 's3';
-      popBackRef.current = hasPop ? 1 : 0;
-      popMidRef.current = hasPop ? 1 : 0;
-      popFrontRef.current = hasPop ? 1 : 0;
-      penWriteRef.current = spread === 'end' ? 1 : 0;
-      stageRef.current = 'idle';
-      return;
-    }
-    const fromIdx = BOOK_ORDER.indexOf(shownSpread);
-    const toIdx = BOOK_ORDER.indexOf(spread);
-    curlDirRef.current = toIdx >= fromIdx ? 1 : -1;
-    if (stageRef.current === 'idle' || stageRef.current === 'rise') {
-      const hasPopNow = shownSpread === 's1' || shownSpread === 's2' || shownSpread === 's3';
-      stageRef.current = hasPopNow ? 'fold' : 'curl';
-      if (!hasPopNow) curlTRef.current = 0;
-    }
-  }, [reducedMotion, shownSpread, spread]);
 
   useEffect(() => {
     return () => {
@@ -367,63 +489,104 @@ export const JourneyBookIsland = memo(function JourneyBookIsland({
     };
   }, [baseGeo, boxGeo, coverTex, edgesTex, mats, paperTex, penGeo, planeGeo, ringGeo, sphereGeo, staticPropsGeo, texS1, texS2, texS3, turningPageGeo, woodTex]);
 
-  useFrame((state, delta) => {
+  useFrame((state, rawDelta) => {
     if (!isActive) return;
-    const dt = Math.min(delta, 0.05);
+
+    const frameMs = rawDelta * 1000;
+    if (stageRef.current !== 'idle' && frameMs > longestFrameMsRef.current && frameMs < 500) {
+      longestFrameMsRef.current = Math.round(frameMs);
+    }
+    const dt = Math.min(rawDelta, 0.05);
     const t = state.clock.elapsedTime;
 
-    const hasPop = shownSpread === 's1' || shownSpread === 's2' || shownSpread === 's3';
+    if (clickStartTsRef.current > 0 && stageRef.current !== 'idle') {
+      lastClickToStartMsRef.current = Math.round(performance.now() - clickStartTsRef.current);
+      clickStartTsRef.current = 0;
+    }
 
-    // === MULTI-STAGE DETERMINISTIC PAGE-TURN STATE MACHINE ===
+    const cur = shownSpreadRef.current;
+    const tgt = targetSpreadRef.current;
+    const hasPopShown = cur === 's1' || cur === 's2' || cur === 's3';
+
+    // === FAST, OVERLAPPING PAGE-TURN TIMELINE (< 1.2s total, zero React churn!) ===
     if (stageRef.current === 'fold') {
       popFrontRef.current = Math.max(0, popFrontRef.current - dt / 0.14);
-      if (popFrontRef.current < 0.75) popMidRef.current = Math.max(0, popMidRef.current - dt / 0.14);
-      if (popMidRef.current < 0.75) popBackRef.current = Math.max(0, popBackRef.current - dt / 0.15);
+      if (popFrontRef.current < 0.7) popMidRef.current = Math.max(0, popMidRef.current - dt / 0.14);
+      if (popMidRef.current < 0.7) popBackRef.current = Math.max(0, popBackRef.current - dt / 0.14);
       if (popBackRef.current <= 0.01) {
         popFrontRef.current = popMidRef.current = popBackRef.current = 0;
-        if (spread === shownSpread) {
-          stageRef.current = hasPop ? 'rise' : 'idle';
-        } else {
-          curlTRef.current = 0;
-          stageRef.current = 'curl';
-        }
+        curlTRef.current = 0;
+        stageRef.current = 'curl';
       }
     } else if (stageRef.current === 'curl') {
-      curlTRef.current = Math.min(1, curlTRef.current + dt / 0.56);
-      // Cover hinges smoothly when leaving or returning to cover!
-      if (spread === 'cover') coverAmtRef.current = Math.max(0, 1 - curlTRef.current);
-      else if (shownSpread === 'cover') coverAmtRef.current = Math.min(1, curlTRef.current);
+      curlTRef.current = Math.min(1, curlTRef.current + dt / 0.54);
+      if (tgt === 'cover') coverAmtRef.current = Math.max(0, 1 - curlTRef.current);
+      else if (cur === 'cover') coverAmtRef.current = Math.min(1, curlTRef.current);
       else coverAmtRef.current = 1;
 
-      if (curlTRef.current >= 0.5 && shownSpread !== spread) {
-        setShownSpread(spread);
+      // Swap textures cleanly at midpoint of page curl (imperative — zero React re-render!)
+      if (!swappedInCurlRef.current && curlTRef.current >= 0.48) {
+        swappedInCurlRef.current = true;
+        shownSpreadRef.current = tgt;
+        applySpreadTextures(tgt);
         penWriteRef.current = 0;
+        penSoundPlayedRef.current = false;
       }
+
+      // Start rising new pop-ups WHILE the page is still landing (at 62% curl)!
+      const tgtHasPop = tgt === 's1' || tgt === 's2' || tgt === 's3';
+      if (tgtHasPop && curlTRef.current >= 0.62) {
+        if (!riseStartedInCurlRef.current) {
+          riseStartedInCurlRef.current = true;
+          bookAudioRef?.current?.playPopup();
+        }
+        popBackRef.current = Math.min(1, popBackRef.current + dt / 0.32);
+        if (popBackRef.current > 0.18) popMidRef.current = Math.min(1, popMidRef.current + dt / 0.34);
+        if (popMidRef.current > 0.18) popFrontRef.current = Math.min(1, popFrontRef.current + dt / 0.36);
+      }
+
       if (curlTRef.current >= 1) {
         curlTRef.current = 0;
-        coverAmtRef.current = spread === 'cover' ? 0 : 1;
-        stageRef.current = spread === 's1' || spread === 's2' || spread === 's3' ? 'rise' : 'idle';
+        coverAmtRef.current = tgt === 'cover' ? 0 : 1;
+        if (tgtHasPop && popFrontRef.current < 1) {
+          stageRef.current = 'rise';
+        } else {
+          stageRef.current = 'idle';
+          turnsCompletedRef.current += 1;
+          lastTotalTurnMsRef.current = Math.round(performance.now() - turnStartTsRef.current);
+        }
       }
     } else if (stageRef.current === 'rise') {
-      if (spread !== shownSpread) {
-        stageRef.current = 'fold';
-      } else {
-        popBackRef.current = Math.min(1, popBackRef.current + dt / 0.34);
-        if (popBackRef.current > 0.2) popMidRef.current = Math.min(1, popMidRef.current + dt / 0.36);
-        if (popMidRef.current > 0.2) popFrontRef.current = Math.min(1, popFrontRef.current + dt / 0.38);
-        if (popFrontRef.current >= 1) stageRef.current = 'idle';
+      popBackRef.current = Math.min(1, popBackRef.current + dt / 0.3);
+      if (popBackRef.current > 0.18) popMidRef.current = Math.min(1, popMidRef.current + dt / 0.32);
+      if (popMidRef.current > 0.18) popFrontRef.current = Math.min(1, popFrontRef.current + dt / 0.34);
+      if (popFrontRef.current >= 1) {
+        stageRef.current = 'idle';
+        turnsCompletedRef.current += 1;
+        lastTotalTurnMsRef.current = Math.round(performance.now() - turnStartTsRef.current);
       }
     }
 
+    // Drain ONE-slot click queue immediately once current turn finishes!
+    if (stageRef.current === 'idle' && queuedSpreadRef.current !== null) {
+      const queued = queuedSpreadRef.current;
+      queuedSpreadRef.current = null;
+      if (queued !== shownSpreadRef.current) {
+        requestTurn(queued);
+      }
+    }
+
+    const activeCur = shownSpreadRef.current;
+    const activeHasPop = activeCur === 's1' || activeCur === 's2' || activeCur === 's3';
+
     // 1. Cover hinge
-    const coverU = Math.max(0, Math.min(1, coverAmtRef.current + (shownSpread === 'cover' ? dragPreviewRef.current : 0)));
+    const coverU = Math.max(0, Math.min(1, coverAmtRef.current + (activeCur === 'cover' ? dragPreviewRef.current : 0)));
     if (coverPivotRef.current) coverPivotRef.current.rotation.z = easeInOutCubic(coverU) * Math.PI;
 
-    // 2. Subdivided curling page arch & sliding shadow during turn!
-    const turningMesh = turningPageMeshRef.current;
+    // 2. Subdivided curling page arch & shadow
     const isCurling = stageRef.current === 'curl' || Math.abs(dragPreviewRef.current) > 0.02;
-    if (turningMesh) {
-      turningMesh.visible = isCurling;
+    if (turningPageMeshRef.current) {
+      turningPageMeshRef.current.visible = isCurling;
       if (isCurling) {
         const rawT = stageRef.current === 'curl' ? curlTRef.current : Math.abs(dragPreviewRef.current);
         const dirU = curlDirRef.current === 1 ? rawT : 1 - rawT;
@@ -443,34 +606,35 @@ export const JourneyBookIsland = memo(function JourneyBookIsland({
       }
     }
     if (pageShadowRef.current) {
-      const shOpacity = isCurling ? Math.sin((stageRef.current === 'curl' ? curlTRef.current : Math.abs(dragPreviewRef.current)) * Math.PI) * 0.42 : 0;
+      const shT = stageRef.current === 'curl' ? curlTRef.current : Math.abs(dragPreviewRef.current);
+      const shOpacity = isCurling ? Math.sin(shT * Math.PI) * 0.42 : 0;
       mats.pageShadow.opacity = shOpacity;
       pageShadowRef.current.visible = shOpacity > 0.01;
       if (pageShadowRef.current.visible) {
-        const dirU = curlDirRef.current === 1 ? curlTRef.current : 1 - curlTRef.current;
+        const dirU = curlDirRef.current === 1 ? shT : 1 - shT;
         pageShadowRef.current.position.x = THREE.MathUtils.lerp(1.4, -1.2, easeInOutCubic(dirU));
       }
     }
 
-    // 3. Three-depth pop-up hinges with overshoot!
+    // 3. Three-depth pop-up hinges with playful overshoot
     const setPop = (ref: React.RefObject<THREE.Group | null>, amt: number) => {
       if (!ref.current) return;
       const e = reducedMotion ? amt : easeOutBack(amt);
       ref.current.rotation.x = (-Math.PI / 2) * (1 - e);
-      ref.current.visible = hasPop && amt > 0.02;
+      ref.current.visible = activeHasPop && amt > 0.02;
     };
     setPop(backRef, popBackRef.current);
     setPop(midRef, popMidRef.current);
     setPop(frontRef, popFrontRef.current);
 
-    // 4. Desk lamp colour shifts cleanly per spread (Cover warm candle → S1 morning → S2 amber evening → S3 teal night → End gold)
-    const spreadMeta = BOOK_SPREADS.find((s) => s.id === spread);
-    targetLampCol.set(spread === 'cover' ? '#FFC470' : spread === 'end' ? '#FFE29A' : spreadMeta?.lampColor ?? '#FFE7A8');
-    lampColRef.current.lerp(targetLampCol, Math.min(1, dt * 4));
+    // 4. Lamp color shift
+    const spreadMeta = BOOK_SPREADS.find((s) => s.id === activeCur);
+    targetLampCol.set(activeCur === 'cover' ? '#FFC470' : activeCur === 'end' ? '#FFE29A' : spreadMeta?.lampColor ?? '#FFE7A8');
+    lampColRef.current.lerp(targetLampCol, Math.min(1, dt * 5));
     mats.lampGlow.color.copy(lampColRef.current);
     mats.lampBulb.color.copy(lampColRef.current);
     if (lampGlowMeshRef.current) {
-      mats.lampGlow.opacity = (spread === 's2' && s2WindowLit ? 0.34 : 0.22) + Math.sin(t * 2.2) * 0.03;
+      mats.lampGlow.opacity = (activeCur === 's2' && s2WindowLit ? 0.34 : 0.22) + Math.sin(t * 2.2) * 0.03;
     }
 
     // 5. Pull Tab animations per spread
@@ -480,18 +644,16 @@ export const JourneyBookIsland = memo(function JourneyBookIsland({
     const capProg = capTimerRef.current > 0 ? 1 - capTimerRef.current / 1.6 : 0;
 
     if (pullTabRef.current) {
-      const tabOut = (shownSpread === 's1' && bellEnergy > 0.05) || (shownSpread === 's2' && s2WindowLit) || (shownSpread === 's3' && capTimerRef.current > 0.05);
+      const tabOut = (activeCur === 's1' && bellEnergy > 0.05) || (activeCur === 's2' && s2WindowLit) || (activeCur === 's3' && capTimerRef.current > 0.05);
       pullTabRef.current.position.x = THREE.MathUtils.damp(pullTabRef.current.position.x, tabOut ? 3.68 : 3.12, 10, dt);
-      pullTabRef.current.visible = hasPop && popMidRef.current > 0.55;
+      pullTabRef.current.visible = activeHasPop && popMidRef.current > 0.55;
     }
-
-    // S1 Bell + chime + flag
     if (bellRef.current) {
-      bellRef.current.visible = shownSpread === 's1';
+      bellRef.current.visible = activeCur === 's1';
       bellRef.current.rotation.z = bellEnergy > 0.02 ? Math.sin(t * 24) * 0.48 * bellEnergy : Math.sin(t * 1.4) * 0.04;
     }
     if (chimeRef.current) {
-      chimeRef.current.visible = shownSpread === 's1' && bellEnergy > 0.02;
+      chimeRef.current.visible = activeCur === 's1' && bellEnergy > 0.02;
       if (chimeRef.current.visible) {
         const pulse = 1 - (bellTimerRef.current % 0.65) / 0.65;
         chimeRef.current.scale.setScalar(0.95 + pulse * 2.6);
@@ -499,28 +661,28 @@ export const JourneyBookIsland = memo(function JourneyBookIsland({
       }
     }
     if (flagRef.current) {
-      flagRef.current.visible = shownSpread === 's1';
+      flagRef.current.visible = activeCur === 's1';
       flagRef.current.rotation.y = Math.sin(t * (bellEnergy > 0.05 ? 11.0 : 2.8)) * (bellEnergy > 0.05 ? 0.34 : 0.14);
     }
-
-    // S2 Lit study window glow
     if (s2WinRef.current) {
-      s2WinRef.current.visible = shownSpread === 's2';
-      mats.s2WinGlow.opacity = THREE.MathUtils.damp(mats.s2WinGlow.opacity, s2WindowLit ? 0.88 : 0.0, 8, dt);
+      s2WinRef.current.visible = activeCur === 's2';
+      mats.s2WinGlow.opacity = THREE.MathUtils.damp(mats.s2WinGlow.opacity, s2WindowLit ? 0.88 : 0.0, 9, dt);
     }
-
-    // S3 Toss graduation cap!
     if (gradCapRef.current) {
-      gradCapRef.current.visible = shownSpread === 's3';
+      gradCapRef.current.visible = activeCur === 's3';
       const arcY = capTimerRef.current > 0 ? Math.sin(capProg * Math.PI) * 1.95 : 0;
       gradCapRef.current.position.y = 1.42 + arcY;
       gradCapRef.current.rotation.z = capTimerRef.current > 0 ? capProg * Math.PI * 2 : Math.sin(t * 1.5) * 0.06;
     }
 
-    // End spread: animated fountain pen writing "What's next?"!
-    const isEnd = shownSpread === 'end' && stageRef.current !== 'curl';
+    // 6. End spread fountain pen writing "What's next?"
+    const isEnd = activeCur === 'end' && stageRef.current !== 'curl';
     if (isEnd) {
-      penWriteRef.current = Math.min(1, penWriteRef.current + dt / 1.9);
+      if (!penSoundPlayedRef.current) {
+        penSoundPlayedRef.current = true;
+        bookAudioRef?.current?.playPenScratch();
+      }
+      penWriteRef.current = Math.min(1, penWriteRef.current + dt / 1.5);
     }
     if (penMaskRef.current) {
       penMaskRef.current.visible = isEnd && penWriteRef.current < 0.99;
@@ -538,38 +700,62 @@ export const JourneyBookIsland = memo(function JourneyBookIsland({
         penRef.current.position.set(px, 0.22 + (penWriteRef.current >= 0.98 ? 0.05 : 0), -0.35 + wiggle);
       }
     }
+
+    // Export lightweight telemetry for automated testing
+    window.__BOOK_DEBUG__ = {
+      shownSpread: activeCur,
+      targetSpread: targetSpreadRef.current,
+      stage: stageRef.current,
+      queuedSpread: queuedSpreadRef.current,
+      lastClickToStartMs: lastClickToStartMsRef.current,
+      lastTotalTurnMs: lastTotalTurnMsRef.current,
+      longestFrameMs: longestFrameMsRef.current,
+      turnsCompleted: turnsCompletedRef.current,
+      audioUnlocked: bookAudioRef?.current?.isUnlocked() ?? false,
+    };
+
+    // Keep hasPopShown referenced cleanly
+    void hasPopShown;
   });
 
   const handleCursor = (on: boolean) => {
     document.body.style.cursor = on && isActive ? 'pointer' : '';
   };
 
-  const handleCornerDown = (e: ThreeEvent<PointerEvent>) => {
+  // Unified page click/drag handler: ANY tap/click on RIGHT half -> next; LEFT half -> previous!
+  const handleBookPointerDown = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
+    bookAudioRef?.current?.unlock();
     dragStartXRef.current = e.clientX;
-    (e.target as HTMLElement | null)?.setPointerCapture?.(e.pointerId);
   };
-  const handleCornerMove = (e: ThreeEvent<PointerEvent>) => {
+  const handleBookPointerMove = (e: ThreeEvent<PointerEvent>) => {
     if (dragStartXRef.current === null) return;
     const dx = e.clientX - dragStartXRef.current;
     dragPreviewRef.current = THREE.MathUtils.clamp(-dx / 240, -0.35, 0.35);
   };
-  const handleCornerUp = (e: ThreeEvent<PointerEvent>) => {
-    if (dragStartXRef.current === null) return;
-    const dx = e.clientX - dragStartXRef.current;
+  const handleBookPointerUp = (e: ThreeEvent<PointerEvent>, forcedSide?: 'left' | 'right') => {
+    e.stopPropagation();
+    const startX = dragStartXRef.current;
     dragStartXRef.current = null;
     dragPreviewRef.current = 0;
-    const idx = BOOK_ORDER.indexOf(spread);
-    if (Math.abs(dx) > 36) {
-      if (dx < 0 && idx < BOOK_ORDER.length - 1) onSetSpread(BOOK_ORDER[idx + 1]);
-      if (dx > 0 && idx > 0) onSetSpread(BOOK_ORDER[idx - 1]);
-    } else if (spread === 'cover') {
-      onToggleOpen();
+    const dx = startX === null ? 0 : e.clientX - startX;
+
+    // Plain click / tap anywhere on book or pop-up: right half -> next, left half -> prev!
+    const effective = queuedSpreadRef.current ?? targetSpreadRef.current;
+    const baseIdx = BOOK_ORDER.indexOf(effective);
+    if (Math.abs(dx) > 40) {
+      if (dx < 0 && baseIdx < BOOK_ORDER.length - 1) onSetSpread(BOOK_ORDER[baseIdx + 1]);
+      if (dx > 0 && baseIdx > 0) onSetSpread(BOOK_ORDER[baseIdx - 1]);
+      return;
+    }
+    const localX = e.point.x - position[0];
+    const side = forcedSide ?? (localX < 0 ? 'left' : 'right');
+    if (side === 'right') {
+      if (baseIdx < BOOK_ORDER.length - 1) onSetSpread(BOOK_ORDER[baseIdx + 1]);
+    } else if (baseIdx > 0) {
+      onSetSpread(BOOK_ORDER[baseIdx - 1]);
     }
   };
-
-  const showEndpaperLeft = shownSpread === 'cover';
-  const showS123 = shownSpread === 's1' || shownSpread === 's2' || shownSpread === 's3';
 
   return (
     <group position={position} name="island-journey-popup-book">
@@ -588,11 +774,25 @@ export const JourneyBookIsland = memo(function JourneyBookIsland({
         <mesh position={[-1.45, 0.08, 0]} scale={[2.86, 0.16, 3.84]} geometry={boxGeo} material={mats.pageEdges} />
         <mesh position={[1.45, 0.08, 0]} scale={[2.86, 0.16, 3.84]} geometry={boxGeo} material={mats.pageEdges} />
 
-        {/* Left base page: rich burgundy endpaper when cover shut; themed paper when open */}
-        <mesh position={[-1.45, 0.165, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[2.84, 3.82, 1]} geometry={planeGeo} material={showEndpaperLeft ? mats.endpaper : mats.paperLeft} />
-
-        {/* Right base page (interactive drag/click corner) */}
+        {/* LEFT PAGE (clicking ANYWHERE on left half goes to previous page!) */}
         <mesh
+          ref={leftBaseMeshRef}
+          name="book-left-page"
+          position={[-1.45, 0.165, 0]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          scale={[2.84, 3.82, 1]}
+          geometry={planeGeo}
+          material={mats.endpaper}
+          onPointerOver={(e) => { e.stopPropagation(); handleCursor(true); }}
+          onPointerOut={() => handleCursor(false)}
+          onPointerDown={handleBookPointerDown}
+          onPointerMove={handleBookPointerMove}
+          onPointerUp={(e) => handleBookPointerUp(e, 'left')}
+        />
+
+        {/* RIGHT PAGE (clicking ANYWHERE on right half goes to next page!) */}
+        <mesh
+          name="book-right-page"
           position={[1.45, 0.165, 0]}
           rotation={[-Math.PI / 2, 0, 0]}
           scale={[2.84, 3.82, 1]}
@@ -600,56 +800,71 @@ export const JourneyBookIsland = memo(function JourneyBookIsland({
           material={mats.paperRight}
           onPointerOver={(e) => { e.stopPropagation(); handleCursor(true); }}
           onPointerOut={() => handleCursor(false)}
-          onPointerDown={handleCornerDown}
-          onPointerMove={handleCornerMove}
-          onPointerUp={handleCornerUp}
+          onPointerDown={handleBookPointerDown}
+          onPointerMove={handleBookPointerMove}
+          onPointerUp={(e) => handleBookPointerUp(e, 'right')}
         />
 
         <mesh ref={pageShadowRef} visible={false} position={[0, 0.18, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[2.4, 3.84, 1]} geometry={planeGeo} material={mats.pageShadow} />
         <mesh ref={turningPageMeshRef} visible={false} position={[0, 0.19, 0]} geometry={turningPageGeo} material={mats.turningPaper} />
 
-        {/* Hinged red hardbound front cover (inner endpaper renders left page when open!) */}
+        {/* Hinged red hardbound front cover (inner endpaper renders left page when open; clicks route left/right!) */}
         <group
           ref={coverPivotRef}
           position={[0, 0.18, 0]}
           name="book-front-cover"
           onPointerOver={(e) => { e.stopPropagation(); handleCursor(true); }}
           onPointerOut={() => handleCursor(false)}
-          onPointerDown={handleCornerDown}
-          onPointerMove={handleCornerMove}
-          onPointerUp={handleCornerUp}
+          onPointerDown={handleBookPointerDown}
+          onPointerMove={handleBookPointerMove}
+          onPointerUp={(e) => handleBookPointerUp(e)}
         >
           <mesh position={[1.49, 0.04, 0]} scale={[3.0, 0.08, 4.02]} geometry={boxGeo} material={mats.coverRed} />
           <mesh position={[1.49, 0.086, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[2.98, 4.0, 1]} geometry={planeGeo} material={mats.coverFront} />
           <mesh position={[1.45, -0.005, 0]} rotation={[Math.PI / 2, 0, Math.PI]} scale={[2.84, 3.82, 1]} geometry={planeGeo} material={mats.paperLeft} />
         </group>
 
-        {/* ====== SHARED 3-DEPTH POP-UP RIG (swaps art cleanly for S1, S2, S3 — minimal draw calls!) ====== */}
+        {/* ====== SHARED 3-DEPTH POP-UP RIG (clicks pass cleanly to Left/Right page turn!) ====== */}
         <group position={[0, 0.188, 0]} name="spread-popup-rig">
-          <group ref={backRef} position={[0, 0, -1.28]} visible={false}>
+          <group
+            ref={backRef}
+            position={[0, 0, -1.28]}
+            visible={false}
+            onPointerDown={handleBookPointerDown}
+            onPointerUp={(e) => handleBookPointerUp(e)}
+          >
             <mesh position={[0, 1.32, 0]} scale={[5.2, 2.64, 1]} geometry={planeGeo} material={mats.layerBack} />
           </group>
 
-          <group ref={midRef} position={[0, 0, -0.22]} visible={false}>
+          <group
+            ref={midRef}
+            position={[0, 0, -0.22]}
+            visible={false}
+            onPointerDown={handleBookPointerDown}
+            onPointerUp={(e) => handleBookPointerUp(e)}
+          >
             <mesh position={[0, 1.06, 0]} scale={[4.95, 2.12, 1]} geometry={planeGeo} material={mats.layerMid} />
-            {/* S1: Swinging bell + chime ring + flagpole */}
             <mesh ref={bellRef} visible={false} position={[1.88, 1.06, 0.06]} scale={[0.42, 0.42, 1]} geometry={planeGeo} material={mats.bell} />
             <mesh ref={chimeRef} visible={false} position={[1.88, 1.04, 0.16]} geometry={ringGeo} material={mats.chime} />
-            <group visible={shownSpread === 's1'}>
+            <group ref={s1FlagGroupRef} visible={false}>
               <mesh position={[-1.92, 1.48, 0.05]} scale={[0.045, 1.38, 0.045]} geometry={boxGeo} material={mats.coverRed} />
               <mesh ref={flagRef} position={[-1.66, 1.98, 0.06]} scale={[0.52, 0.28, 1]} geometry={planeGeo} material={mats.flag} />
             </group>
-            {/* S2: Glowing study window light overlay matching all 5 college windows! */}
             <mesh ref={s2WinRef} visible={false} position={[0, 1.06, 0.04]} scale={[4.95, 2.12, 1]} geometry={planeGeo} material={mats.s2WinGlow} />
           </group>
 
-          <group ref={frontRef} position={[0, 0, 0.88]} visible={false}>
+          <group
+            ref={frontRef}
+            position={[0, 0, 0.88]}
+            visible={false}
+            onPointerDown={handleBookPointerDown}
+            onPointerUp={(e) => handleBookPointerUp(e)}
+          >
             <mesh position={[0, 0.84, 0]} scale={[4.85, 1.68, 1]} geometry={planeGeo} material={mats.layerFront} />
-            {/* S3: Tossable graduation cap! */}
             <mesh ref={gradCapRef} visible={false} position={[0, 1.42, 0.08]} scale={[0.92, 0.58, 1]} geometry={planeGeo} material={mats.gradCap} />
           </group>
 
-          {/* Clearly labelled interactive Pull Tab */}
+          {/* PULL TAB: strictly stops propagation so tapping/clicking NEVER turns the page! */}
           <group
             ref={pullTabRef}
             position={[3.12, 0.06, 0.52]}
@@ -657,16 +872,22 @@ export const JourneyBookIsland = memo(function JourneyBookIsland({
             name="spread-pull-tab"
             onPointerOver={(e) => { e.stopPropagation(); handleCursor(true); }}
             onPointerOut={() => handleCursor(false)}
-            onClick={(e) => {
+            onPointerDown={(e) => {
               e.stopPropagation();
-              if (showS123) onPullTab(shownSpread as 's1' | 's2' | 's3');
+              bookAudioRef?.current?.unlock();
             }}
+            onPointerUp={(e) => {
+              e.stopPropagation();
+              const curId = shownSpreadRef.current;
+              if (curId === 's1' || curId === 's2' || curId === 's3') onPullTab(curId);
+            }}
+            onClick={(e) => e.stopPropagation()}
           >
             <mesh rotation={[-Math.PI / 2, 0, 0]} scale={[1.38, 0.46, 1]} geometry={planeGeo} material={mats.pullTab} />
           </group>
         </group>
 
-        {/* ====== END SPREAD: Animated fountain pen writing "What's next?" ====== */}
+        {/* END SPREAD: Animated fountain pen */}
         <mesh ref={penMaskRef} visible={false} position={[1.45, 0.172, -0.35]} rotation={[-Math.PI / 2, 0, 0]} scale={[2.1, 1.35, 1]} geometry={planeGeo} material={mats.penMask} />
         <mesh ref={penRef} visible={false} position={[0.6, 0.24, -0.35]} geometry={penGeo} material={mats.pen} />
       </group>

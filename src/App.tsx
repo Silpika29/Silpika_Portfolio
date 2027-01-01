@@ -30,6 +30,7 @@ import { HOME_SKY_PRESETS, type HomeInteractTarget } from './diorama/islands/Hom
 import { ABOUT_TRAIN_CARDS, type AboutCardId } from './diorama/aboutTrainData';
 import { AboutPhotoLightbox } from './diorama/AboutPhotoLightbox';
 import { BOOK_ORDER, type BookSpreadId } from './diorama/journeyBookData';
+import { JourneyBookAudio } from './diorama/journeyBookAudio';
 import {
   APPROVED_NARL_BULLETS,
   DIORAMA_CHAPTERS,
@@ -108,6 +109,7 @@ export function App() {
   const [journeyS2WindowLit, setJourneyS2WindowLit] = useState(false);
   const [journeyS3CapCount, setJourneyS3CapCount] = useState(0);
   const [journeyS3CapTossed, setJourneyS3CapTossed] = useState(false);
+  const journeyBookAudioRef = useRef<JourneyBookAudio | null>(null);
   const [expCaseId, setExpCaseId] = useState<ExperienceCaseId>(null);
   const [mineGameOpen, setMineGameOpen] = useState(false);
   const [mineCaseStudyOpen, setMineCaseStudyOpen] = useState(false);
@@ -193,12 +195,42 @@ export function App() {
 
   const handleChooseSound = useCallback((withSound: boolean) => {
     setSoundChoice(withSound ? 'sound' : 'silent');
+    journeyBookAudioRef.current?.setEnabled(withSound);
     if (withSound) {
       audioRef.current?.start();
+      journeyBookAudioRef.current?.unlock();
     } else {
       audioRef.current?.setMuted(true);
     }
   }, []);
+
+  const handleToggleSound = useCallback(() => {
+    setSoundChoice((prev) => {
+      const next = prev === 'sound' ? 'silent' : 'sound';
+      const on = next === 'sound';
+      journeyBookAudioRef.current?.setEnabled(on);
+      if (on) {
+        audioRef.current?.setMuted(false);
+        journeyBookAudioRef.current?.unlock();
+      } else {
+        audioRef.current?.setMuted(true);
+      }
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    const ba = new JourneyBookAudio();
+    journeyBookAudioRef.current = ba;
+    return () => {
+      ba.destroy();
+      journeyBookAudioRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    journeyBookAudioRef.current?.setEnabled(soundChoice === 'sound');
+  }, [soundChoice]);
 
   const handleRegisterSkip = useCallback((fn: () => void) => {
     skipIntroRef.current = fn;
@@ -313,16 +345,13 @@ export function App() {
   }, []);
 
   const handleJourneyOpenBook = useCallback(() => {
+    journeyBookAudioRef.current?.unlock();
     setJourneyShowAll(false);
     setJourneySpread('s1');
   }, []);
 
-  const handleJourneyToggleOpen = useCallback(() => {
-    setJourneyShowAll(false);
-    setJourneySpread((prev) => (prev === 'cover' ? 's1' : 'cover'));
-  }, []);
-
   const handleJourneyPrevSpread = useCallback(() => {
+    journeyBookAudioRef.current?.unlock();
     setJourneyShowAll(false);
     setJourneySpread((prev) => {
       const i = BOOK_ORDER.indexOf(prev);
@@ -331,6 +360,7 @@ export function App() {
   }, []);
 
   const handleJourneyNextSpread = useCallback(() => {
+    journeyBookAudioRef.current?.unlock();
     setJourneyShowAll(false);
     setJourneySpread((prev) => {
       const i = BOOK_ORDER.indexOf(prev);
@@ -339,17 +369,22 @@ export function App() {
   }, []);
 
   const handleJourneySetSpread = useCallback((target: BookSpreadId) => {
+    journeyBookAudioRef.current?.unlock();
     setJourneyShowAll(false);
     setJourneySpread(target);
   }, []);
 
   const handleJourneyPullTab = useCallback((id: 's1' | 's2' | 's3') => {
+    journeyBookAudioRef.current?.unlock();
     if (id === 's1') {
+      journeyBookAudioRef.current?.playBell();
       setJourneyS1BellCount((c) => c + 1);
       setJourneyBellRang(true);
     } else if (id === 's2') {
+      journeyBookAudioRef.current?.playSwitch();
       setJourneyS2WindowLit((lit) => !lit);
     } else if (id === 's3') {
+      journeyBookAudioRef.current?.playCapToss();
       setJourneyS3CapCount((c) => c + 1);
       setJourneyS3CapTossed(true);
     }
@@ -747,7 +782,7 @@ export function App() {
               journeyS1BellCount={journeyS1BellCount}
               journeyS2WindowLit={journeyS2WindowLit}
               journeyS3CapCount={journeyS3CapCount}
-              onJourneyToggleOpen={handleJourneyToggleOpen}
+              journeyBookAudioRef={journeyBookAudioRef}
               onJourneySetSpread={handleJourneySetSpread}
               onJourneyPullTab={handleJourneyPullTab}
               canvasInteractive={!inIntro && !anyModalOpen && (activeId === 'home' || activeId === 'narl' || activeId === 'ba' || activeId === 'about' || activeId === 'journey')}
@@ -914,6 +949,8 @@ export function App() {
             journeyBellRang={journeyBellRang}
             journeyS2WindowLit={journeyS2WindowLit}
             journeyS3CapTossed={journeyS3CapTossed}
+            soundEnabled={soundChoice === 'sound'}
+            onToggleSound={handleToggleSound}
             onJourneyOpenBook={handleJourneyOpenBook}
             onJourneyPrevSpread={handleJourneyPrevSpread}
             onJourneyNextSpread={handleJourneyNextSpread}
