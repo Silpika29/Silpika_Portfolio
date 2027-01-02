@@ -10,3 +10,5 @@ dist-ssr
 public/resume.pdf
 *.pdf
 
+review/
+reference-screens.png
