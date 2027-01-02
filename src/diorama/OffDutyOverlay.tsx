@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BIKE_MODEL_CREDIT, OFF_DUTY_BADGES } from './offDutyData';
+import { OFF_DUTY_BADGES } from './offDutyData';
 
 interface OffDutyOverlayProps {
   visible: boolean;
@@ -80,13 +80,6 @@ export function OffDutyOverlay({
         </div>
       )}
 
-      {/* Exact CC BY 4.0 credit line visible on the Off duty panel */}
-      <p
-        data-offduty-credit
-        className="m-0 poster-body text-[10.5px] sm:text-[11px] text-[#EFE6D2]/58 leading-tight max-w-[380px]"
-      >
-        3D bike credit: {BIKE_MODEL_CREDIT}
-      </p>
     </div>
   );
 }
