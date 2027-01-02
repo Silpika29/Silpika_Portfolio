@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { SITE_CONTENT } from '../content';
 import type { DioramaChapterId } from './chapters';
 import { ContactChatAudio } from './contactChatAudio';
@@ -8,6 +9,12 @@ interface ContactOverlayProps {
   soundEnabled: boolean;
   reducedMotion: boolean;
   inOrbitEnding: boolean;
+  chatOpen: boolean;
+  onSitWithMe: () => void;
+  onCloseChat: () => void;
+  externalCopiedCount: number;
+  radioOn: boolean;
+  onChaiPropAction: (target: 'kettle' | 'radio' | 'jar' | 'dog' | 'bike') => void;
   onToggleOrbitEnding: () => void;
   onJumpToChapter: (id: DioramaChapterId) => void;
   onSignalDelivered?: () => void;
@@ -79,6 +86,12 @@ export function ContactOverlay({
   soundEnabled,
   reducedMotion,
   inOrbitEnding,
+  chatOpen,
+  onSitWithMe,
+  onCloseChat,
+  externalCopiedCount,
+  radioOn,
+  onChaiPropAction,
   onToggleOrbitEnding,
   onJumpToChapter,
   onSignalDelivered,
@@ -87,13 +100,22 @@ export function ContactOverlay({
   const [inputVal, setInputVal] = useState('');
   const [editingField, setEditingField] = useState<'purpose' | 'name' | 'email' | 'message' | null>(null);
   const [simpleForm, setSimpleForm] = useState(false);
-  const [mobileChatOpen, setMobileChatOpen] = useState(false);
   const [typing, setTyping] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
   const [formErrors, setFormErrors] = useState<{ name?: string; email?: string; message?: string }>({});
   const [botField, setBotField] = useState('');
   const [sendStatus, setSendStatus] = useState<SendStatus>('idle');
   const [copiedToast, setCopiedToast] = useState(false);
+  const prevExternalCopyRef = useRef(externalCopiedCount);
+
+  useEffect(() => {
+    if (externalCopiedCount !== prevExternalCopyRef.current) {
+      prevExternalCopyRef.current = externalCopiedCount;
+      setCopiedToast(true);
+      const tid = window.setTimeout(() => setCopiedToast(false), 2200);
+      return () => window.clearTimeout(tid);
+    }
+  }, [externalCopiedCount]);
 
   const sendingRef = useRef(false);
   const audioRef = useRef<ContactChatAudio | null>(null);
@@ -134,26 +156,23 @@ export function ContactOverlay({
     }
   }, [draft, typing, chatError, sendStatus, simpleForm]);
 
-  // Focus input when active step changes
+  // Focus input when chat opens or active step changes
   useEffect(() => {
-    if (!visible || simpleForm || sendStatus === 'delivered') return;
-    const isDesktop = window.innerWidth >= 768;
-    if (isDesktop || mobileChatOpen) {
-      inputRef.current?.focus({ preventScroll: true });
-    }
-  }, [draft.step, editingField, visible, simpleForm, mobileChatOpen, sendStatus]);
+    if (!visible || !chatOpen || simpleForm || sendStatus === 'delivered') return;
+    inputRef.current?.focus({ preventScroll: true });
+  }, [draft.step, editingField, visible, chatOpen, simpleForm, sendStatus]);
 
-  // Escape closes mobile full-screen chat cleanly
+  // Escape closes chat overlay cleanly back to the Chai stall
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && mobileChatOpen) {
+      if (e.key === 'Escape' && chatOpen) {
         e.preventDefault();
-        setMobileChatOpen(false);
+        onCloseChat();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [mobileChatOpen]);
+  }, [chatOpen, onCloseChat]);
 
   const showTypingBriefly = useCallback(
     (cb: () => void) => {
@@ -413,9 +432,9 @@ export function ContactOverlay({
             <button
               type="button"
               data-chat-mobile-back
-              onClick={() => setMobileChatOpen(false)}
+              onClick={onCloseChat}
               className="min-w-[48px] min-h-[48px] -ml-1.5 flex items-center justify-center text-[#F7C843] bg-transparent border-0 text-[18px] font-bold cursor-pointer"
-              aria-label="Back to Contact links"
+              aria-label="Back to Chai stall"
             >
               ←
             </button>
@@ -455,6 +474,17 @@ export function ContactOverlay({
           >
             {simpleForm ? 'Chat view' : isMobileFullscreen ? 'Form' : 'Use a simple form'}
           </button>
+          {!isMobileFullscreen && (
+            <button
+              type="button"
+              data-chat-desktop-close
+              onClick={onCloseChat}
+              aria-label="Close chat and return to Chai stall"
+              className="min-w-[34px] min-h-[34px] flex items-center justify-center bg-transparent border border-[#EFE6D2]/22 hover:border-[#F7C843] text-[#EFE6D2]/80 hover:text-[#F7C843] text-[15px] font-bold cursor-pointer"
+            >
+              ×
+            </button>
+          )}
         </div>
       </header>
 
@@ -864,51 +894,50 @@ export function ContactOverlay({
     <>
       <div
         data-contact-overlay
-        className={`w-full flex flex-col md:flex-row md:items-center md:justify-between gap-4 md:gap-8 ${ptr}`}
+        className={`w-full flex flex-col md:flex-row md:items-center md:justify-between gap-2 md:gap-8 ${ptr}`}
       >
         {/* LEFT 40%: "Let's talk" 100px + 56px direct action buttons */}
-        <div className="w-full md:w-[40%] md:max-w-[440px] flex flex-col gap-2.5 sm:gap-3">
+        <div className="w-full md:w-[40%] md:max-w-[440px] flex flex-col gap-1.5 sm:gap-3">
           <div>
             <p className="poster-eyebrow text-[11px] sm:text-[13px] text-[#F7C843] m-0">
-              09 · Contact · Ground station
+              09 · Contact · Chai stall
             </p>
             <h2
               id="heading-contact"
-              className="poster-display text-[44px] sm:text-[clamp(64px,7.6vw,100px)] leading-[0.88] text-[#EFE6D2] m-0 drop-shadow-[0_4px_18px_rgba(21,17,15,0.94)]"
+              className="poster-display text-[36px] sm:text-[clamp(64px,7.9vw,100px)] leading-[0.88] text-[#EFE6D2] m-0 drop-shadow-[0_4px_18px_rgba(21,17,15,0.94)]"
             >
               Let&apos;s talk
             </h2>
-            <p className="mt-1.5 poster-body text-[15px] sm:text-[18px] text-[#EFE6D2]/90 m-0">
+            <p className="mt-1 poster-body text-[13.5px] sm:text-[18px] text-[#EFE6D2]/90 m-0">
               Internships, roles, projects or just hello.
             </p>
           </div>
 
-          {/* Mobile-only CTA to launch full-screen Text Silpika chat */}
-          <div className="md:hidden">
-            <button
-              type="button"
-              data-mobile-open-chat
-              onClick={() => setMobileChatOpen(true)}
-              className="poster-btn-primary min-h-[52px] px-5 text-[15px] font-extrabold w-full"
-            >
-              Text Silpika
-            </button>
-          </div>
+          {/* Primary CTA: Sit with me (pours chai & opens Text Silpika chat within 1s!) */}
+          <button
+            type="button"
+            data-sit-with-me
+            data-mobile-open-chat
+            onClick={onSitWithMe}
+            className="poster-btn-primary min-h-[46px] sm:min-h-[56px] px-4 sm:px-5 text-[14.5px] sm:text-[16px] font-extrabold w-full"
+          >
+            {chatOpen ? 'Chatting over chai' : 'Sit with me'}
+          </button>
 
           {/* 56px Direct Action Buttons (NO phone number; Resume ONLY if public/resume.pdf exists) */}
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
             <button
               type="button"
               data-contact-copy-email
               onClick={handleCopyEmail}
-              className="min-h-[48px] sm:min-h-[56px] px-3 border border-[#EFE6D2]/35 bg-[#15110F]/92 hover:border-[#F7C843] text-[#EFE6D2] poster-body text-[13.5px] font-semibold cursor-pointer"
+              className="min-h-[40px] sm:min-h-[56px] px-2.5 sm:px-3 border border-[#EFE6D2]/35 bg-[#15110F]/92 hover:border-[#F7C843] text-[#EFE6D2] poster-body text-[12.5px] sm:text-[13.5px] font-semibold cursor-pointer"
             >
               Copy email
             </button>
             <a
               href={`mailto:${emailAddr}`}
               data-contact-email-link
-              className="min-h-[48px] sm:min-h-[56px] px-3 border border-[#EFE6D2]/35 bg-[#15110F]/92 hover:border-[#F7C843] hover:text-[#F7C843] text-[#EFE6D2] no-underline flex items-center justify-center poster-body text-[13.5px] font-semibold"
+              className="min-h-[40px] sm:min-h-[56px] px-2.5 sm:px-3 border border-[#EFE6D2]/35 bg-[#15110F]/92 hover:border-[#F7C843] hover:text-[#F7C843] text-[#EFE6D2] no-underline flex items-center justify-center poster-body text-[12.5px] sm:text-[13.5px] font-semibold"
             >
               Open email
             </a>
@@ -920,10 +949,37 @@ export function ContactOverlay({
                 rel={l.id === 'resume' ? undefined : 'noreferrer'}
                 download={l.id === 'resume' ? true : undefined}
                 data-contact-link={l.id}
-                className="min-h-[48px] sm:min-h-[56px] px-3 border border-[#EFE6D2]/35 bg-[#15110F]/92 hover:border-[#85E2D7] hover:text-[#85E2D7] text-[#EFE6D2] no-underline flex items-center justify-center poster-body text-[13.5px] font-semibold"
+                className="min-h-[40px] sm:min-h-[56px] px-2.5 sm:px-3 border border-[#EFE6D2]/35 bg-[#15110F]/92 hover:border-[#85E2D7] hover:text-[#85E2D7] text-[#EFE6D2] no-underline flex items-center justify-center poster-body text-[12.5px] sm:text-[13.5px] font-semibold"
               >
                 {l.label}
               </a>
+            ))}
+          </div>
+
+          {/* Compact keyboard-accessible Chai stall prop triggers */}
+          <div className="flex flex-wrap items-center gap-1.5" aria-label="Chai stall interactions">
+            {(
+              [
+                ['kettle', 'Kettle'],
+                ['radio', radioOn ? 'Radio: On' : 'Radio'],
+                ['jar', 'Biscuit'],
+                ['dog', 'Dog'],
+                ['bike', 'Horn'],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                data-chai-btn={id}
+                onClick={() => onChaiPropAction(id)}
+                className={`min-h-[34px] px-2.5 border poster-body text-[12px] font-semibold cursor-pointer ${
+                  id === 'radio' && radioOn
+                    ? 'border-[#F7C843] bg-[#F7C843]/22 text-[#F7C843]'
+                    : 'border-[#EFE6D2]/28 bg-[#15110F]/86 text-[#EFE6D2]/85 hover:border-[#F7C843] hover:text-[#F7C843]'
+                }`}
+              >
+                {label}
+              </button>
             ))}
           </div>
 
@@ -937,14 +993,23 @@ export function ContactOverlay({
           </button>
         </div>
 
-        {/* RIGHT: Desktop Phone Frame (420x620, shrinks cleanly at 1280x720!) */}
-        <div className="hidden md:flex flex-1 justify-end items-center pr-1">
-          {renderPhoneFrame(false)}
-        </div>
+        {/* RIGHT: Desktop Phone Frame (opens on "Your seat" / "Sit with me" so the Chai stall shines on arrival!) */}
+        {chatOpen && (
+          <div className="hidden md:flex flex-1 justify-end items-center pr-1">
+            {renderPhoneFrame(false)}
+          </div>
+        )}
       </div>
 
-      {/* MOBILE FULL-SCREEN CHAT (375px) */}
-      {mobileChatOpen && renderPhoneFrame(true)}
+      {/* MOBILE FULL-SCREEN CHAT (375px, portaled above transformed HUD wrapper) */}
+      {chatOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div className="md:hidden fixed inset-0 z-[96]">
+            {renderPhoneFrame(true)}
+          </div>,
+          document.body,
+        )}
 
       {/* Toast: "Copied" */}
       {copiedToast && (

@@ -90,6 +90,12 @@ interface ChapterHudProps {
   soundEnabled: boolean;
   onSignalDelivered: () => void;
   onOpenContactModal: () => void;
+  chaiChatOpen: boolean;
+  onChaiSitWithMe: () => void;
+  onChaiCloseChat: () => void;
+  chaiExternalCopiedCount: number;
+  chaiRadioOn: boolean;
+  onChaiPropAction: (target: 'kettle' | 'radio' | 'jar' | 'dog' | 'bike') => void;
   inOrbitEnding: boolean;
   onToggleOrbitEnding: () => void;
 }
@@ -176,6 +182,12 @@ export function ChapterHud({
   soundEnabled,
   onSignalDelivered,
   onOpenContactModal,
+  chaiChatOpen,
+  onChaiSitWithMe,
+  onChaiCloseChat,
+  chaiExternalCopiedCount,
+  chaiRadioOn,
+  onChaiPropAction,
   inOrbitEnding,
   onToggleOrbitEnding,
 }: ChapterHudProps) {
@@ -236,22 +248,24 @@ export function ChapterHud({
         className={`relative z-10 flex flex-col gap-2.5 sm:gap-3.5 [&[data-clickable=false]_button]:pointer-events-none [&[data-clickable=false]_a]:pointer-events-none ${
           isGateStop
             ? 'items-center'
-            : isSkills || isContact
+            : isSkills
               ? 'w-full h-full justify-center'
-              : isAbout
+              : isContact
+                ? 'w-full justify-end md:h-full md:justify-center'
+                : isAbout
                 ? 'w-full md:max-w-[29%] lg:max-w-[345px]'
                 : 'w-full md:max-w-[35%] lg:max-w-[440px]'
         }`}
       >
-        {/* Slight full-screen dimmer on Contact so the Ground Station island recedes calmly behind text + phone frame */}
-        {isContact && (
+        {/* Calm dimmer ONLY when chat is open on Contact — keeps Chai stall bright & clickable on arrival/idle! */}
+        {isContact && chaiChatOpen && (
           <div
             aria-hidden="true"
-            className="fixed inset-0 -z-10 pointer-events-none bg-[#15110F]/62"
+            className="fixed inset-0 -z-10 pointer-events-none bg-[#15110F]/52"
           />
         )}
         {/* Calm protective backdrop fades WITH the panel (only active while PARKED — bright clear travel!) */}
-        {!isSkills && !isGateStop && !isContact && (
+        {!isSkills && !isGateStop && !(isContact && chaiChatOpen) && (
           <>
             <div
               aria-hidden="true"
@@ -292,6 +306,12 @@ export function ChapterHud({
             soundEnabled={soundEnabled}
             reducedMotion={offDutyReducedMotion}
             inOrbitEnding={inOrbitEnding}
+            chatOpen={chaiChatOpen}
+            onSitWithMe={onChaiSitWithMe}
+            onCloseChat={onChaiCloseChat}
+            externalCopiedCount={chaiExternalCopiedCount}
+            radioOn={chaiRadioOn}
+            onChaiPropAction={onChaiPropAction}
             onToggleOrbitEnding={onToggleOrbitEnding}
             onJumpToChapter={onJumpToChapter}
             onSignalDelivered={onSignalDelivered}

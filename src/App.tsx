@@ -49,6 +49,8 @@ import {
   saveOffDutyStyle,
 } from './diorama/offDutyData';
 import { OffDutyAudio } from './diorama/offDutyAudio';
+import { ChaiStallAudio } from './diorama/chaiStallAudio';
+import type { ChaiInteractTarget } from './diorama/islands/ChaiStallIsland';
 import { RythuVaniCaseStudyModal } from './diorama/RythuVaniCaseStudyModal';
 import { RythuVaniGameModal } from './diorama/RythuVaniGameModal';
 import { SareeTryOnCaseStudyModal } from './diorama/SareeTryOnCaseStudyModal';
@@ -150,8 +152,20 @@ export function App() {
   const offDutyAudioRef = useRef<OffDutyAudio | null>(null);
   const [contactOpen, setContactOpen] = useState(false);
   const [postcardLaunched, setPostcardLaunched] = useState(false);
-  const [signalBurstCount, setSignalBurstCount] = useState(0);
   const [inOrbitEnding, setInOrbitEnding] = useState(false);
+  const [chaiChatOpen, setChaiChatOpen] = useState(false);
+  const [chaiSeated, setChaiSeated] = useState(false);
+  const [chaiPourCount, setChaiPourCount] = useState(0);
+  const [chaiKettleCount, setChaiKettleCount] = useState(0);
+  const [chaiRadioOn, setChaiRadioOn] = useState(false);
+  const [chaiJarCount, setChaiJarCount] = useState(0);
+  const [chaiDogCount, setChaiDogCount] = useState(0);
+  const [chaiHornCount, setChaiHornCount] = useState(0);
+  const [chaiDeliveredCount, setChaiDeliveredCount] = useState(0);
+  const [chaiCopiedCount, setChaiCopiedCount] = useState(0);
+  const chaiHoverLabelRef = useRef<HTMLDivElement | null>(null);
+  const chaiAudioRef = useRef<ChaiStallAudio | null>(null);
+  const chaiChatTimerRef = useRef<number | null>(null);
   const [cityScore, setCityScore] = useState<CityScoreState>(() => loadCityScore());
   const lastFocusedElRef = useRef<HTMLElement | null>(null);
 
@@ -302,24 +316,31 @@ export function App() {
     const ba = new JourneyBookAudio();
     const ra = new SkillReactorAudio();
     const oa = new OffDutyAudio();
+    const ca = new ChaiStallAudio();
     journeyBookAudioRef.current = ba;
     reactorAudioRef.current = ra;
     offDutyAudioRef.current = oa;
+    chaiAudioRef.current = ca;
     const onVis = () => {
       if (document.hidden) {
         oa.stopEngine();
+        ca.stopRadio();
         setOffDutyEngineOn(false);
+        setChaiRadioOn(false);
       }
     };
     document.addEventListener('visibilitychange', onVis);
     return () => {
       document.removeEventListener('visibilitychange', onVis);
+      if (chaiChatTimerRef.current !== null) window.clearTimeout(chaiChatTimerRef.current);
       ba.destroy();
       ra.destroy();
       oa.destroy();
+      ca.destroy();
       journeyBookAudioRef.current = null;
       reactorAudioRef.current = null;
       offDutyAudioRef.current = null;
+      chaiAudioRef.current = null;
     };
   }, []);
 
@@ -327,6 +348,8 @@ export function App() {
     journeyBookAudioRef.current?.setEnabled(soundChoice === 'sound');
     reactorAudioRef.current?.setEnabled(soundChoice === 'sound');
     offDutyAudioRef.current?.setEnabled(soundChoice === 'sound');
+    chaiAudioRef.current?.setEnabled(soundChoice === 'sound');
+    if (soundChoice !== 'sound') setChaiRadioOn(false);
   }, [soundChoice]);
 
   useEffect(() => {
@@ -334,7 +357,74 @@ export function App() {
       offDutyAudioRef.current?.stopEngine();
       setOffDutyEngineOn(false);
     }
-  }, [activeId, offDutyEngineOn]);
+    if (activeId !== 'contact' && chaiRadioOn) {
+      chaiAudioRef.current?.stopRadio();
+      setChaiRadioOn(false);
+    }
+  }, [activeId, offDutyEngineOn, chaiRadioOn]);
+
+  // Follow pointer for Chai Stall floating hover label
+  useEffect(() => {
+    if (activeId !== 'contact') return;
+    const onMove = (e: PointerEvent) => {
+      const el = chaiHoverLabelRef.current;
+      if (el) {
+        el.style.transform = `translate3d(${e.clientX + 14}px, ${e.clientY - 28}px, 0)`;
+      }
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => window.removeEventListener('pointermove', onMove);
+  }, [activeId]);
+
+  const handleChaiSitWithMe = useCallback(() => {
+    setChaiSeated(true);
+    setChaiPourCount((c) => c + 1);
+    chaiAudioRef.current?.playPour();
+    if (chaiChatTimerRef.current !== null) window.clearTimeout(chaiChatTimerRef.current);
+    chaiChatTimerRef.current = window.setTimeout(() => {
+      setChaiChatOpen(true);
+    }, prefersReducedMotion ? 0 : 120); // always opens cleanly within 1s!
+  }, [prefersReducedMotion]);
+
+  const handleChaiInteract = useCallback(
+    (target: ChaiInteractTarget) => {
+      if (target === 'seat') {
+        handleChaiSitWithMe();
+        return;
+      }
+      if (target === 'kettle') {
+        setChaiKettleCount((c) => c + 1);
+        chaiAudioRef.current?.playWhistle();
+        return;
+      }
+      if (target === 'radio') {
+        const playing = chaiAudioRef.current?.toggleRadio() ?? false;
+        setChaiRadioOn(playing);
+        return;
+      }
+      if (target === 'jar') {
+        setChaiJarCount((c) => c + 1);
+        chaiAudioRef.current?.playBiscuitPop();
+        return;
+      }
+      if (target === 'dog') {
+        setChaiDogCount((c) => c + 1);
+        chaiAudioRef.current?.playDogWag();
+        return;
+      }
+      if (target === 'bike') {
+        setChaiHornCount((c) => c + 1);
+        chaiAudioRef.current?.playHorn();
+        return;
+      }
+      if (target === 'postbox') {
+        const addr = SITE_CONTENT.contact.email;
+        void navigator.clipboard?.writeText(addr).catch(() => {});
+        setChaiCopiedCount((c) => c + 1);
+      }
+    },
+    [handleChaiSitWithMe],
+  );
 
   const handleOffDutyToggleEngine = useCallback(() => {
     setOffDutyEngineOn((prev) => {
@@ -974,8 +1064,17 @@ export function App() {
               offDutyHelmetColorHex={getHelmetHex(offDutyStyle.helmetColorId)}
               offDutyEngineOn={offDutyEngineOn}
               onOffDutyTapBike={handleOffDutyToggleEngine}
-              signalBurstCount={signalBurstCount}
-              onContactTapMailbox={() => setContactOpen(true)}
+              chaiSeated={chaiSeated}
+              chaiPourCount={chaiPourCount}
+              chaiKettleCount={chaiKettleCount}
+              chaiRadioOn={chaiRadioOn}
+              chaiJarCount={chaiJarCount}
+              chaiDogCount={chaiDogCount}
+              chaiHornCount={chaiHornCount}
+              chaiDeliveredCount={chaiDeliveredCount}
+              chaiReducedMotion={prefersReducedMotion}
+              chaiHoverLabelRef={chaiHoverLabelRef}
+              onChaiInteract={handleChaiInteract}
               canvasInteractive={!inIntro && !anyModalOpen && (activeId === 'home' || activeId === 'narl' || activeId === 'ba' || activeId === 'about' || activeId === 'journey' || activeId === 'off-duty' || activeId === 'contact')}
               postcardLaunched={postcardLaunched}
               inOrbitEnding={inOrbitEnding}
@@ -1045,6 +1144,17 @@ export function App() {
             <div
               ref={aboutHoverLabelRef}
               data-about-hover-label
+              aria-hidden="true"
+              style={{ opacity: 0, transition: 'opacity 140ms ease' }}
+              className="fixed top-0 left-0 z-[27] pointer-events-none select-none px-2.5 py-1 bg-[#15110F]/94 border border-[#F7C843] text-[#FFD447] poster-body text-[12px] font-bold tracking-wide whitespace-nowrap shadow-lg"
+            />
+          )}
+
+          {/* Floating hover label for interactive Chai stall props */}
+          {!inIntro && activeId === 'contact' && (
+            <div
+              ref={chaiHoverLabelRef}
+              data-chai-hover-label
               aria-hidden="true"
               style={{ opacity: 0, transition: 'opacity 140ms ease' }}
               className="fixed top-0 left-0 z-[27] pointer-events-none select-none px-2.5 py-1 bg-[#15110F]/94 border border-[#F7C843] text-[#FFD447] poster-body text-[12px] font-bold tracking-wide whitespace-nowrap shadow-lg"
@@ -1173,14 +1283,18 @@ export function App() {
               setOffDutyGarageOpen(true);
             }}
             soundEnabled={soundChoice === 'sound'}
+            chaiChatOpen={chaiChatOpen}
+            onChaiSitWithMe={handleChaiSitWithMe}
+            onChaiCloseChat={() => setChaiChatOpen(false)}
+            chaiExternalCopiedCount={chaiCopiedCount}
+            chaiRadioOn={chaiRadioOn}
+            onChaiPropAction={handleChaiInteract}
             onSignalDelivered={() => {
-              setSignalBurstCount((c) => c + 1);
+              setChaiDeliveredCount((c) => c + 1);
+              chaiAudioRef.current?.playClink();
               setPostcardLaunched(true);
             }}
-            onOpenContactModal={() => {
-              const el = document.querySelector<HTMLElement>('[data-chat-input], [data-mobile-open-chat]');
-              el?.focus();
-            }}
+            onOpenContactModal={handleChaiSitWithMe}
             inOrbitEnding={inOrbitEnding}
             onToggleOrbitEnding={() => setInOrbitEnding((p) => !p)}
           />

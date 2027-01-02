@@ -9,7 +9,7 @@ import type { AboutCardId } from './aboutTrainData';
 import { ExperienceIsland } from './islands/ExperienceIsland';
 import type { NarlInteractTarget } from './islands/NarlCc0Pad';
 import type { BaInteractTarget } from './islands/BaCc0Pad';
-import { GroundStationIsland } from './islands/GroundStationIsland';
+import { ChaiStallIsland, type ChaiInteractTarget } from './islands/ChaiStallIsland';
 import { HOME_SKY_PRESETS, HomeIsland, type HomeInteractTarget } from './islands/HomeIsland';
 import { JourneyBookIsland } from './islands/JourneyBookIsland';
 import type { BookSpreadId } from './journeyBookData';
@@ -180,6 +180,17 @@ interface SceneRigProps {
   onOffDutyTapBike?: () => void;
   signalBurstCount?: number;
   onContactTapMailbox?: () => void;
+  chaiSeated?: boolean;
+  chaiPourCount?: number;
+  chaiKettleCount?: number;
+  chaiRadioOn?: boolean;
+  chaiJarCount?: number;
+  chaiDogCount?: number;
+  chaiHornCount?: number;
+  chaiDeliveredCount?: number;
+  chaiReducedMotion?: boolean;
+  chaiHoverLabelRef?: React.RefObject<HTMLDivElement | null>;
+  onChaiInteract?: (target: ChaiInteractTarget) => void;
   postcardLaunched: boolean;
   inOrbitEnding: boolean;
   onActiveChapterChange: (index: number, id: DioramaChapterId) => void;
@@ -262,9 +273,17 @@ function SceneRig({
   offDutyHelmetColorHex = '#EFE6D2',
   offDutyEngineOn = false,
   onOffDutyTapBike,
-  signalBurstCount = 0,
-  onContactTapMailbox,
-  postcardLaunched,
+  chaiSeated = false,
+  chaiPourCount = 0,
+  chaiKettleCount = 0,
+  chaiRadioOn = false,
+  chaiJarCount = 0,
+  chaiDogCount = 0,
+  chaiHornCount = 0,
+  chaiDeliveredCount = 0,
+  chaiReducedMotion = false,
+  chaiHoverLabelRef,
+  onChaiInteract,
   inOrbitEnding,
   onActiveChapterChange,
   onJourneyStopChange,
@@ -383,7 +402,7 @@ function SceneRig({
           { id: 'journey', fov: 66, viewOffsetFrac: 0.22 },
           { id: 'skills', fov: 68, viewOffsetFrac: 0.25 },
           { id: 'off-duty', fov: 76, viewOffsetFrac: 0.22 },
-          { id: 'contact', fov: 76, viewOffsetFrac: 0.22 },
+          { id: 'contact', fov: 76, viewOffsetFrac: 0.28 },
         ];
         for (const pt of portraitTargets) {
           const st = ISLAND_STATIONS.find((s) => s.id === pt.id);
@@ -696,16 +715,24 @@ function SceneRig({
         }
         if (st.id === 'contact') {
           return (
-            <GroundStationIsland
+            <ChaiStallIsland
               key={st.id}
               position={st.center}
               isMobile={isMobile}
               isActive={st.index === activeIndex}
+              reducedMotion={chaiReducedMotion}
               bikeColorHex={offDutyBikeColorHex}
-              postcardLaunched={postcardLaunched}
-              signalBurstCount={signalBurstCount}
+              seated={chaiSeated}
+              pourTriggerCount={chaiPourCount}
+              kettlePulseCount={chaiKettleCount}
+              radioOn={chaiRadioOn}
+              jarPulseCount={chaiJarCount}
+              dogWagCount={chaiDogCount}
+              bikeHornCount={chaiHornCount}
+              deliveredPulseCount={chaiDeliveredCount}
               inOrbitEnding={inOrbitEnding}
-              onTapMailbox={onContactTapMailbox ?? (() => {})}
+              hoverLabelRef={chaiHoverLabelRef}
+              onInteract={onChaiInteract ?? (() => {})}
             />
           );
         }
@@ -767,8 +794,17 @@ interface DioramaCanvasProps {
   offDutyHelmetColorHex?: string;
   offDutyEngineOn?: boolean;
   onOffDutyTapBike?: () => void;
-  signalBurstCount?: number;
-  onContactTapMailbox?: () => void;
+  chaiSeated?: boolean;
+  chaiPourCount?: number;
+  chaiKettleCount?: number;
+  chaiRadioOn?: boolean;
+  chaiJarCount?: number;
+  chaiDogCount?: number;
+  chaiHornCount?: number;
+  chaiDeliveredCount?: number;
+  chaiReducedMotion?: boolean;
+  chaiHoverLabelRef?: React.RefObject<HTMLDivElement | null>;
+  onChaiInteract?: (target: ChaiInteractTarget) => void;
   canvasInteractive?: boolean;
   postcardLaunched: boolean;
   inOrbitEnding: boolean;
@@ -825,8 +861,17 @@ export function DioramaCanvas({
   offDutyHelmetColorHex,
   offDutyEngineOn,
   onOffDutyTapBike,
-  signalBurstCount,
-  onContactTapMailbox,
+  chaiSeated,
+  chaiPourCount,
+  chaiKettleCount,
+  chaiRadioOn,
+  chaiJarCount,
+  chaiDogCount,
+  chaiHornCount,
+  chaiDeliveredCount,
+  chaiReducedMotion,
+  chaiHoverLabelRef,
+  onChaiInteract,
   canvasInteractive = false,
   postcardLaunched,
   inOrbitEnding,
@@ -918,8 +963,17 @@ export function DioramaCanvas({
           offDutyHelmetColorHex={offDutyHelmetColorHex}
           offDutyEngineOn={offDutyEngineOn}
           onOffDutyTapBike={onOffDutyTapBike}
-          signalBurstCount={signalBurstCount}
-          onContactTapMailbox={onContactTapMailbox}
+          chaiSeated={chaiSeated}
+          chaiPourCount={chaiPourCount}
+          chaiKettleCount={chaiKettleCount}
+          chaiRadioOn={chaiRadioOn}
+          chaiJarCount={chaiJarCount}
+          chaiDogCount={chaiDogCount}
+          chaiHornCount={chaiHornCount}
+          chaiDeliveredCount={chaiDeliveredCount}
+          chaiReducedMotion={chaiReducedMotion}
+          chaiHoverLabelRef={chaiHoverLabelRef}
+          onChaiInteract={onChaiInteract}
           postcardLaunched={postcardLaunched}
           inOrbitEnding={inOrbitEnding}
           onActiveChapterChange={onActiveChapterChange}
