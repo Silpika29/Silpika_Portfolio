@@ -226,6 +226,7 @@ export function ChapterHud({
   return (
     <div
       aria-live="polite"
+      aria-hidden={!visible}
       className={`fixed top-14 inset-x-0 bottom-16 z-[30] pointer-events-none flex flex-col ${
         isGateStop
           ? 'justify-end items-center pb-4 sm:pb-6'
@@ -233,7 +234,7 @@ export function ChapterHud({
             ? 'justify-between px-3 sm:px-4 py-1.5 sm:py-1.5'
             : 'justify-end md:justify-center px-5 sm:px-9 lg:px-12 pb-3 md:pb-4'
       } transition-opacity duration-250 ${
-        visible ? 'opacity-100' : 'opacity-0'
+        visible ? 'opacity-100 visible' : 'opacity-0 invisible'
       }`}
     >
       <div
@@ -774,7 +775,7 @@ export function ChapterHud({
             </div>
 
             {isHome && (
-              <div className="flex flex-col gap-1.5 pt-0.5 pointer-events-auto">
+              <div className={`flex flex-col gap-1.5 pt-0.5 ${visible ? 'pointer-events-auto' : 'pointer-events-none'}`}>
                 <div className="flex flex-wrap items-center gap-1.5" aria-label="Interactive Home objects">
                   {(
                     [

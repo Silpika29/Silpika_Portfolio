@@ -965,7 +965,7 @@ export function App() {
 
   const handleNextFromSaree = useCallback(() => {
     setSareeGameOpen(false);
-    window.setTimeout(() => handleJumpToChapter('about'), 60);
+    window.setTimeout(() => handleJumpToChapter('skills'), 60);
   }, [handleJumpToChapter]);
 
   const handleToggleQuickView = useCallback(() => {
@@ -986,18 +986,20 @@ export function App() {
         {SITE_CONTENT.skipToContentLabel}
       </a>
 
-      {/* Always-visible recruiter navigation */}
-      <NavBar
-        activeId={activeId}
-        quickViewOpen={showQuickView}
-        canUseDiorama={canUseDiorama}
-        inIntro={inIntro}
-        soundEnabled={soundChoice === 'sound'}
-        onToggleSound={handleToggleSound}
-        onJumpToChapter={handleJumpToChapter}
-        onSkipIntro={handleSkipIntro}
-        onToggleQuickView={handleToggleQuickView}
-      />
+      {/* Always-visible recruiter navigation (hidden during intro & inside full-screen games/modals) */}
+      {(showQuickView || (!inIntro && !anyModalOpen)) && (
+        <NavBar
+          activeId={activeId}
+          quickViewOpen={showQuickView}
+          canUseDiorama={canUseDiorama}
+          inIntro={inIntro}
+          soundEnabled={soundChoice === 'sound'}
+          onToggleSound={handleToggleSound}
+          onJumpToChapter={handleJumpToChapter}
+          onSkipIntro={handleSkipIntro}
+          onToggleQuickView={handleToggleQuickView}
+        />
+      )}
 
       {journeySoundHintVisible && !showQuickView && !inIntro && activeId === 'journey' && (
         <div
