@@ -87,7 +87,7 @@ export function SkillsWorkshopModal({
             <header className="flex items-start justify-between gap-3 px-4 sm:px-6 py-3.5 sm:py-4 border-b border-[#EFE6D2]/15 bg-[#15110F]">
               <div className="min-w-0">
                 <p className="poster-eyebrow text-[11px] sm:text-[12px] text-[#F7C843] m-0 mb-1">
-                  07 · Skills · Workshop
+                  04 · Skills · Workshop
                 </p>
                 <h2
                   id="skills-modal-title"

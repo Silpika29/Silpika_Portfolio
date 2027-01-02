@@ -187,7 +187,7 @@ export function ContactGroundStationModal({
             <header className="flex items-start justify-between gap-3 px-4 sm:px-6 py-3.5 border-b border-[#EFE6D2]/15 bg-[#15110F]">
               <div>
                 <p className="poster-eyebrow text-[11px] text-[#F7C843] m-0 mb-0.5">
-                  09 · Contact · Step {status === 'delivered' ? 'Done' : `${step} of 3`}
+                  08 · Contact · Step {status === 'delivered' ? 'Done' : `${step} of 3`}
                 </p>
                 <h2
                   id="contact-modal-title"

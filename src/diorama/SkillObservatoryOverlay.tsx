@@ -105,7 +105,7 @@ export function SkillObservatoryOverlay({
 
         <div>
           <p className="poster-eyebrow text-[12px] leading-none text-[#F7C843] m-0 mb-1">
-            07 · Skill Observatory
+            04 · Skill Observatory
           </p>
           <h2
             id="heading-skills"
@@ -212,7 +212,7 @@ export function SkillObservatoryOverlay({
       >
         <div className="flex items-baseline justify-between gap-2">
           <div>
-            <p className="poster-eyebrow text-[11px] text-[#F7C843] m-0">07 · Skill Observatory</p>
+            <p className="poster-eyebrow text-[11px] text-[#F7C843] m-0">04 · Skill Observatory</p>
             <h2 className="poster-display text-[36px] leading-[0.9] text-[#EFE6D2] m-0">
               What I know
             </h2>

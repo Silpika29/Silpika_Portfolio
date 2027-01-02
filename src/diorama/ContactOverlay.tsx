@@ -900,7 +900,7 @@ export function ContactOverlay({
         <div className="w-full md:w-[40%] md:max-w-[440px] flex flex-col gap-1.5 sm:gap-3">
           <div>
             <p className="poster-eyebrow text-[11px] sm:text-[13px] text-[#F7C843] m-0">
-              09 · Contact · Chai stall
+              08 · Contact · Chai stall
             </p>
             <h2
               id="heading-contact"

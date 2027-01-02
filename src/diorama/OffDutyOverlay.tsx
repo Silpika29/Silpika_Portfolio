@@ -21,7 +21,7 @@ export function OffDutyOverlay({
     <div className={`flex flex-col gap-2 sm:gap-2.5 ${ptr}`} data-offduty-overlay aria-live="polite">
       <div>
         <p className="poster-eyebrow text-[11px] sm:text-[13px] text-[#F7C843] m-0">
-          08 · Off duty · Roadside garage
+          07 · Off duty · Roadside garage
         </p>
         <h2
           id="heading-off-duty"

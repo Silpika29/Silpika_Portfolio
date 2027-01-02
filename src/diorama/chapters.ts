@@ -13,9 +13,9 @@ export type DioramaChapterId =
   | 'nomadcare'
   | 'education-support'
   | 'saree-try-on'
+  | 'skills'
   | 'about'
   | 'journey'
-  | 'skills'
   | 'off-duty'
   | 'contact';
 
@@ -229,8 +229,8 @@ export const DIORAMA_CHAPTERS: DioramaChapter[] = [
   },
   {
     id: 'projects-gate',
-    number: '04.0',
-    eyebrow: '04 · Entrance',
+    number: '03.0',
+    eyebrow: '03 · Entrance',
     shortLabel: 'Projects',
     heading: 'PROJECTS',
     oneLiner: 'Scroll to enter.',
@@ -244,8 +244,8 @@ export const DIORAMA_CHAPTERS: DioramaChapter[] = [
   },
   {
     id: 'projects',
-    number: '04',
-    eyebrow: '04 · Project City',
+    number: '03',
+    eyebrow: '03 · Project City',
     shortLabel: 'Projects',
     heading: 'Projects',
     oneLiner: 'Five areas connected by one looping road inside a single miniature island.',
@@ -263,8 +263,8 @@ export const DIORAMA_CHAPTERS: DioramaChapter[] = [
   },
   {
     id: 'mine-minds',
-    number: '04.1',
-    eyebrow: '04 · Project City · 1 of 5',
+    number: '03.1',
+    eyebrow: '03 · Project City · 1 of 5',
     shortLabel: 'Mine Minds',
     heading: 'Mine Minds',
     oneLiner: 'Underground miners face silent gas hazards and delayed rescue awareness.',
@@ -278,8 +278,8 @@ export const DIORAMA_CHAPTERS: DioramaChapter[] = [
   },
   {
     id: 'rythuvani',
-    number: '04.2',
-    eyebrow: '04 · Project City · 2 of 5',
+    number: '03.2',
+    eyebrow: '03 · Project City · 2 of 5',
     shortLabel: 'RythuVani',
     heading: 'RythuVani',
     oneLiner: 'Voice-first Telugu/English RAG assistant for government farmer schemes.',
@@ -296,8 +296,8 @@ export const DIORAMA_CHAPTERS: DioramaChapter[] = [
   },
   {
     id: 'nomadcare',
-    number: '04.3',
-    eyebrow: '04 · Project City · 3 of 5',
+    number: '03.3',
+    eyebrow: '03 · Project City · 3 of 5',
     shortLabel: 'NomadCare',
     heading: 'NomadCare',
     oneLiner: 'Cross-platform medical companion for digital nomads, expats, and global travelers.',
@@ -311,8 +311,8 @@ export const DIORAMA_CHAPTERS: DioramaChapter[] = [
   },
   {
     id: 'education-support',
-    number: '04.4',
-    eyebrow: '04 · Project City · 4 of 5',
+    number: '03.4',
+    eyebrow: '03 · Project City · 4 of 5',
     shortLabel: 'Education Support',
     heading: 'Education Support',
     oneLiner: 'Web platform connecting volunteers, experts, and sponsors for education.',
@@ -326,8 +326,8 @@ export const DIORAMA_CHAPTERS: DioramaChapter[] = [
   },
   {
     id: 'saree-try-on',
-    number: '04.5',
-    eyebrow: '04 · Project City · 5 of 5',
+    number: '03.5',
+    eyebrow: '03 · Project City · 5 of 5',
     shortLabel: 'Saree Try-On',
     heading: 'Saree Try-On',
     oneLiner: 'Virtual saree try-on boutique with real-time MediaPipe pose tracking and OpenCV warping.',
@@ -342,6 +342,25 @@ export const DIORAMA_CHAPTERS: DioramaChapter[] = [
     readMoreTags: ['Python', 'FastAPI', 'OpenCV', 'MediaPipe', 'React', 'SQLite'],
     scrollVh: 115,
     targetPhase: 'Step 4',
+  },
+  {
+    id: 'skills',
+    number: '04',
+    eyebrow: '04 · Skill Observatory',
+    shortLabel: 'Skills',
+    heading: 'What I know',
+    oneLiner: 'Pick up to 3. See what I built.',
+    activityHint: 'Tap a star chip to turn the telescope and connect constellations.',
+    readMoreTitle: 'Confirmed Technical Skills',
+    readMoreParagraphs: [
+      'Grouped from src/content.ts across Languages, AI and ML, Data, Web and Backend, and Hardware and Tools.',
+    ],
+    readMoreBullets: SITE_CONTENT.skills.map(
+      (group) => `${group.category}: ${group.items.join(', ')}`,
+    ),
+    readMoreTags: ['Python', 'Java', 'SQL', 'FastAPI', 'React', 'ChromaDB', 'ESP32'],
+    scrollVh: 155,
+    targetPhase: 'Task 2',
   },
   {
     id: 'about',
@@ -378,28 +397,9 @@ export const DIORAMA_CHAPTERS: DioramaChapter[] = [
     targetPhase: 'Part 4',
   },
   {
-    id: 'skills',
-    number: '07',
-    eyebrow: '07 · Skill Observatory',
-    shortLabel: 'Skills',
-    heading: 'What I know',
-    oneLiner: 'Pick up to 3. See what I built.',
-    activityHint: 'Tap a star chip to turn the telescope and connect constellations.',
-    readMoreTitle: 'Confirmed Technical Skills',
-    readMoreParagraphs: [
-      'Grouped from src/content.ts across Languages, AI and ML, Data, Web and Backend, and Hardware and Tools.',
-    ],
-    readMoreBullets: SITE_CONTENT.skills.map(
-      (group) => `${group.category}: ${group.items.join(', ')}`,
-    ),
-    readMoreTags: ['Python', 'Java', 'SQL', 'FastAPI', 'React', 'ChromaDB', 'ESP32'],
-    scrollVh: 155,
-    targetPhase: 'Task 2',
-  },
-  {
     id: 'off-duty',
-    number: '08',
-    eyebrow: '08 · Off Duty',
+    number: '07',
+    eyebrow: '07 · Off Duty',
     shortLabel: 'Off duty',
     heading: 'Night ride',
     oneLiner: 'Moonlit ghat road when the laptop closes.',
@@ -418,8 +418,8 @@ export const DIORAMA_CHAPTERS: DioramaChapter[] = [
   },
   {
     id: 'contact',
-    number: '09',
-    eyebrow: '09 · Over and Out',
+    number: '08',
+    eyebrow: '08 · Over and Out',
     shortLabel: 'Contact',
     heading: 'Ground station',
     oneLiner: 'Send a note down the line, then pull back to orbit.',

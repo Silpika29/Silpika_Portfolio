@@ -319,7 +319,7 @@ export function OffDutyGarageModal({
             <header className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 border-b border-[#EFE6D2]/15 bg-[#120F11]">
               <div>
                 <p className="poster-eyebrow text-[11px] text-[#F7C843] m-0">
-                  08 · Off duty · Showroom Garage
+                  07 · Off duty · Showroom Garage
                 </p>
                 <h2
                   id="garage-showroom-title"

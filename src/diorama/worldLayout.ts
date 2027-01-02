@@ -338,8 +338,17 @@ const RAW_LAYOUT: Array<{
     ...AREA_CAMERAS['saree-try-on'],
   },
   {
-    id: 'about',
+    id: 'skills',
     center: [152, 2.6, -12],
+    roadOffset: [3.2, 0.14, 3.2],
+    camOffset: [-5.65, 4.15, 19.4],
+    lookOffset: [-5.35, 2.55, -0.55],
+    mobileCamOffset: [0, 3.85, 18.8],
+    mobileLookOffset: [0, 2.15, -0.55],
+  },
+  {
+    id: 'about',
+    center: [176, 5.0, -20],
     roadOffset: [4.8, 0.14, 4.9],
     camOffset: [-3.95, 3.42, 18.2],
     lookOffset: [-3.85, 2.75, -0.75],
@@ -348,21 +357,12 @@ const RAW_LAYOUT: Array<{
   },
   {
     id: 'journey',
-    center: [176, 5.0, -20],
+    center: [200, 3.8, -28],
     roadOffset: [2.8, 0.14, 4.35],
     camOffset: [-2.35, 7.25, 11.4],
     lookOffset: [-2.1, 1.15, 0.0],
     mobileCamOffset: [0, 8.2, 14.2],
     mobileLookOffset: [0, 0.25, 0.0],
-  },
-  {
-    id: 'skills',
-    center: [200, 3.8, -28],
-    roadOffset: [3.2, 0.14, 3.2],
-    camOffset: [-5.65, 4.15, 19.4],
-    lookOffset: [-5.35, 2.55, -0.55],
-    mobileCamOffset: [0, 3.85, 18.8],
-    mobileLookOffset: [0, 2.15, -0.55],
   },
   {
     id: 'off-duty',
@@ -457,7 +457,7 @@ function buildUnifiedCurves() {
         }
         roadPts.push(mid);
       } else if (isCityExit) {
-        // Exit smoothly eastward from Saree Try-On's front-right, around north rim, then sweep cleanly in front of About
+        // Exit smoothly eastward from Saree Try-On's front-right, around north rim, then sweep cleanly in front of Skills
         roadPts.push(
           new THREE.Vector3(CITY_X - 7.5, CITY_Y + 0.16, CITY_Z - 4.0),
           new THREE.Vector3(CITY_X - 5.6, CITY_Y + 0.16, CITY_Z - 12.6),
