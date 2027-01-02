@@ -1,10 +1,16 @@
-import { memo, useEffect, useMemo, useRef } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import {
+  getCachedBikeGltf,
+  instantiateCompactIslandBike,
+  loadBikeGltf,
+  type LoadedBikeRig,
+} from './bikeModelLoader';
+import { buildProceduralHelmet } from './buildProceduralHelmet';
 import {
   PALETTE,
-  getInkEdgeMaterial,
-  getInkOutlineMaterial,
   getSoftGlowTexture,
   getToonRamp,
 } from './dioramaArt';
@@ -22,9 +28,143 @@ import {
 } from './worldLayout';
 import type { ScreenRect, ScrollStateRef } from './DioramaCanvas';
 
-const WHEEL_RADIUS = 0.24;
+const WHEEL_RADIUS = 0.31;
 const MAX_LEAN_RAD = Math.PI / 12; // max 15 degrees
 const TURN_DURATION_SEC = 0.3;     // smooth 0.3s turnaround when scrolling up
+
+function limbBetween(
+  a: THREE.Vector3,
+  b: THREE.Vector3,
+  radiusTop: number,
+  radiusBot: number,
+  hex: string,
+): THREE.BufferGeometry {
+  const dir = new THREE.Vector3().subVectors(b, a);
+  const len = Math.max(0.01, dir.length());
+  const g = new THREE.CylinderGeometry(radiusTop, radiusBot, len, 10);
+  const non = g.index ? g.toNonIndexed() : g.clone();
+  g.dispose();
+  if (!non.attributes.normal) non.computeVertexNormals();
+  for (const attr of Object.keys(non.attributes)) {
+    if (attr !== 'position' && attr !== 'normal') non.deleteAttribute(attr);
+  }
+  const quat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+  const mid = new THREE.Vector3().addVectors(a, b).multiplyScalar(0.5);
+  non.applyMatrix4(new THREE.Matrix4().compose(mid, quat, new THREE.Vector3(1, 1, 1)));
+
+  const col = new THREE.Color(hex);
+  const count = non.attributes.position.count;
+  const arr = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    arr[i * 3] = col.r;
+    arr[i * 3 + 1] = col.g;
+    arr[i * 3 + 2] = col.b;
+  }
+  non.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+  return non;
+}
+
+function boxColored(
+  x: number,
+  y: number,
+  z: number,
+  sx: number,
+  sy: number,
+  sz: number,
+  rx: number,
+  hex: string,
+): THREE.BufferGeometry {
+  const g = new THREE.BoxGeometry(sx, sy, sz);
+  if (rx) g.rotateX(rx);
+  g.translate(x, y, z);
+  const non = g.index ? g.toNonIndexed() : g.clone();
+  g.dispose();
+  if (!non.attributes.normal) non.computeVertexNormals();
+  for (const attr of Object.keys(non.attributes)) {
+    if (attr !== 'position' && attr !== 'normal') non.deleteAttribute(attr);
+  }
+  const col = new THREE.Color(hex);
+  const count = non.attributes.position.count;
+  const arr = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    arr[i * 3] = col.r;
+    arr[i * 3 + 1] = col.g;
+    arr[i * 3 + 2] = col.b;
+  }
+  non.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+  return non;
+}
+
+function sphereColored(x: number, y: number, z: number, r: number, hex: string): THREE.BufferGeometry {
+  const g = new THREE.IcosahedronGeometry(r, 1);
+  g.translate(x, y, z);
+  const non = g.index ? g.toNonIndexed() : g.clone();
+  g.dispose();
+  if (!non.attributes.normal) non.computeVertexNormals();
+  for (const attr of Object.keys(non.attributes)) {
+    if (attr !== 'position' && attr !== 'normal') non.deleteAttribute(attr);
+  }
+  const col = new THREE.Color(hex);
+  const count = non.attributes.position.count;
+  const arr = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    arr[i * 3] = col.r;
+    arr[i * 3 + 1] = col.g;
+    arr[i * 3 + 2] = col.b;
+  }
+  non.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+  return non;
+}
+
+/**
+ * Seated rider geometry matched to exact measured bike.glb coordinates (+Z = forward, tyres on y=0):
+ *  - Seat_Black contact: [0, 0.80, -0.28]
+ *  - Handlebar Grip centers: [±0.28, 0.89, +0.34]
+ *  - Sport footpegs: [±0.21, 0.38, -0.28]
+ * Merged into 1 single vertex-colored mesh (1 draw call!) for lean budget.
+ */
+function buildSeatedRiderGeo(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const jacket = '#242220';
+  const stripe = '#3E8C84';
+  const pants = '#1B1C20';
+  const glove = '#191817';
+  const boot = '#151414';
+
+  // Pelvis seated cleanly on Seat_Black
+  parts.push(boxColored(0, 0.84, -0.28, 0.28, 0.14, 0.22, 0.2, pants));
+  // Torso leaning forward in natural sport-bike crouch toward handlebars
+  parts.push(boxColored(0, 1.04, -0.1, 0.32, 0.44, 0.22, 0.68, jacket));
+  // Teal jacket back stripe
+  parts.push(boxColored(0, 1.08, -0.19, 0.24, 0.08, 0.08, 0.68, stripe));
+  // Neck column meeting helmet base
+  parts.push(limbBetween(new THREE.Vector3(0, 1.18, 0.02), new THREE.Vector3(0, 1.29, 0.12), 0.055, 0.06, '#2e2b29'));
+
+  // Arms: shoulders -> elbows -> gloved hands ON exact bike.glb handlebar grips!
+  for (const s of [-1, 1]) {
+    const sh = new THREE.Vector3(s * 0.18, 1.14, 0.03);
+    const el = new THREE.Vector3(s * 0.26, 0.99, 0.16);
+    const hand = new THREE.Vector3(s * 0.28, 0.89, 0.34);
+    parts.push(limbBetween(sh, el, 0.058, 0.048, jacket));
+    parts.push(limbBetween(el, hand, 0.048, 0.038, jacket));
+    parts.push(sphereColored(s * 0.18, 1.14, 0.03, 0.062, jacket)); // shoulder cap
+    parts.push(sphereColored(hand.x, hand.y, hand.z, 0.046, glove)); // gloved hand gripping bar
+
+    // Legs: hips -> knees hugging fuel tank -> calves -> boots ON exact footpegs!
+    const hip = new THREE.Vector3(s * 0.13, 0.83, -0.28);
+    const knee = new THREE.Vector3(s * 0.22, 0.64, -0.02);
+    const ankle = new THREE.Vector3(s * 0.21, 0.38, -0.28);
+    parts.push(limbBetween(hip, knee, 0.072, 0.06, pants));
+    parts.push(limbBetween(knee, ankle, 0.058, 0.048, pants));
+    parts.push(sphereColored(knee.x, knee.y, knee.z, 0.058, pants)); // knee pad
+    // Boot resting squarely forward on the peg
+    parts.push(boxColored(ankle.x, ankle.y, ankle.z + 0.05, 0.09, 0.08, 0.2, 0.05, boot));
+  }
+
+  const merged = mergeGeometries(parts, false)!;
+  parts.forEach((p) => p.dispose());
+  return merged;
+}
 
 /**
  * Builds visual road ribbon, lane dashes, and bridge beams directly from the
@@ -34,7 +174,6 @@ function buildRoadVisuals() {
   const curve = ROAD_CURVE;
   const stationRoadU = STATION_ROAD_U;
 
-  // Build continuous road ribbon
   const segments = 240;
   const halfW = 0.52;
   const roadPos: number[] = [];
@@ -62,7 +201,6 @@ function buildRoadVisuals() {
   roadGeo.setIndex(roadIdx);
   roadGeo.computeVertexNormals();
 
-  // Instanced dashed centerline + small bridge support posts
   const dashMatrices: THREE.Matrix4[] = [];
   const postMatrices: THREE.Matrix4[] = [];
   const deckMatrices: THREE.Matrix4[] = [];
@@ -80,14 +218,11 @@ function buildRoadVisuals() {
     dashMatrices.push(dummy.matrix.clone());
   }
 
-  // Place small bridge decks & handrail posts ONLY on air/water crossings between islands
-  // (skip internal Experience Hub & Project City paved road segments!)
   for (let i = 0; i < stationRoadU.length - 1; i++) {
     if (i >= EXPERIENCE_CITY_START_IDX && i < EXPERIENCE_CITY_END_IDX) continue;
     if (i >= PROJECT_CITY_START_IDX && i < PROJECT_CITY_END_IDX) continue;
     const u0 = stationRoadU[i];
     const u1 = stationRoadU[i + 1];
-    // On the Project City exit road, start the bridge only past the outer island rim
     const startFrac = i === PROJECT_CITY_END_IDX ? 0.56 : 0;
     const steps = 6;
     for (let s = 1; s < steps; s++) {
@@ -99,7 +234,6 @@ function buildRoadVisuals() {
       const right = new THREE.Vector3().crossVectors(tan, up).normalize();
       const yaw = Math.atan2(tan.x, tan.z);
 
-      // Keep island aprons & arch openings completely free of bridge railing posts
       const distExpGate = Math.hypot(p.x - EXPERIENCE_GATE_WORLD[0], p.z - EXPERIENCE_GATE_WORLD[2]);
       const distProjGate = Math.hypot(p.x - PROJECTS_GATE_WORLD[0], p.z - PROJECTS_GATE_WORLD[2]);
       if (distExpGate < 8.5 || distProjGate < 8.5) continue;
@@ -145,6 +279,8 @@ interface ArchipelagoRoadAndRiderProps {
   scrollStateRef: React.MutableRefObject<ScrollStateRef>;
   bikeTagRef: React.RefObject<HTMLDivElement | null>;
   bikeMetricsRef?: React.MutableRefObject<{ heightPct: number; rect: ScreenRect | null }>;
+  bikeColorHex?: string;
+  helmetColorHex?: string;
   isMobile: boolean;
   isModalOpen: boolean;
 }
@@ -153,14 +289,14 @@ export const ArchipelagoRoadAndRider = memo(function ArchipelagoRoadAndRider({
   scrollStateRef,
   bikeTagRef,
   bikeMetricsRef,
+  bikeColorHex = '#2EB838',
+  helmetColorHex = '#EFE6D2',
   isMobile,
   isModalOpen,
 }: ArchipelagoRoadAndRiderProps) {
   const { camera, size } = useThree();
   const bikeGroupRef = useRef<THREE.Group>(null);
   const bikeTiltRef = useRef<THREE.Group>(null);
-  const frontWheelRef = useRef<THREE.Mesh>(null);
-  const rearWheelRef = useRef<THREE.Mesh>(null);
   const dashInstRef = useRef<THREE.InstancedMesh>(null);
   const postInstRef = useRef<THREE.InstancedMesh>(null);
   const deckInstRef = useRef<THREE.InstancedMesh>(null);
@@ -183,18 +319,52 @@ export const ArchipelagoRoadAndRider = memo(function ArchipelagoRoadAndRider({
     })),
   );
 
+  // Reuse the EXACT SAME cached bike.glb promise (zero double download!)
+  const [bikeRig, setBikeRig] = useState<LoadedBikeRig | null>(() => {
+    const cached = getCachedBikeGltf();
+    if (!cached) return null;
+    const rig = instantiateCompactIslandBike(cached, bikeColorHex, {
+      separateWheels: true,
+      hideSideStand: true,
+    });
+    const box = new THREE.Box3().setFromObject(rig.root);
+    rig.root.position.y = -box.min.y;
+    return rig;
+  });
+
+  useEffect(() => {
+    if (bikeRig) return;
+    let alive = true;
+    loadBikeGltf()
+      .then((gltf) => {
+        if (!alive) return;
+        const rig = instantiateCompactIslandBike(gltf, bikeColorHex, {
+          separateWheels: true,
+          hideSideStand: true,
+        });
+        const box = new THREE.Box3().setFromObject(rig.root);
+        rig.root.position.y = -box.min.y;
+        setBikeRig(rig);
+      })
+      .catch(() => {
+        // leave empty on offline error
+      });
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Same glossy procedural full-face helmet + curved glass visor!
+  const helmetRig = useMemo(() => buildProceduralHelmet(helmetColorHex), []);
+  const riderGeo = useMemo(() => buildSeatedRiderGeo(), []);
+
   const ramp = useMemo(() => getToonRamp(), []);
   const glowTex = useMemo(() => getSoftGlowTexture(), []);
-  const inkMat = useMemo(() => getInkOutlineMaterial(), []);
-  const edgeMat = useMemo(() => getInkEdgeMaterial(), []);
-
   const roadData = useMemo(() => buildRoadVisuals(), []);
   const boxGeo = useMemo(() => new THREE.BoxGeometry(1, 1, 1), []);
-  const boxEdges = useMemo(() => new THREE.EdgesGeometry(boxGeo), [boxGeo]);
-  const cylGeo = useMemo(() => new THREE.CylinderGeometry(0.5, 0.5, 1, 10), []);
-  const wheelGeo = useMemo(() => new THREE.TorusGeometry(0.24, 0.075, 6, 16), []);
   const sphereGeo = useMemo(() => new THREE.IcosahedronGeometry(0.5, 1), []);
-  const coneGeo = useMemo(() => new THREE.ConeGeometry(0.45, 1.8, 12, 1, true), []);
+  const coneGeo = useMemo(() => new THREE.ConeGeometry(0.52, 2.2, 12, 1, true), []);
   const planeGeo = useMemo(() => new THREE.PlaneGeometry(1, 1), []);
 
   const mats = useMemo(() => ({
@@ -202,34 +372,34 @@ export const ArchipelagoRoadAndRider = memo(function ArchipelagoRoadAndRider({
     dash: new THREE.MeshBasicMaterial({ color: PALETTE.cream, transparent: true, opacity: 0.65 }),
     bridgeDeck: new THREE.MeshToonMaterial({ color: '#6E4C34', gradientMap: ramp }),
     bridgePost: new THREE.MeshToonMaterial({ color: PALETTE.cream, gradientMap: ramp }),
-    // Original bright lime-emerald sports bike palette (zero logos or brand text!)
-    bikeGreen: new THREE.MeshToonMaterial({ color: '#46C93A', gradientMap: ramp }),
-    bikeDarkGreen: new THREE.MeshToonMaterial({ color: '#247B24', gradientMap: ramp }),
-    bikeBlack: new THREE.MeshToonMaterial({ color: '#1B1817', gradientMap: ramp }),
-    bikeSilver: new THREE.MeshToonMaterial({ color: '#BDB7AA', gradientMap: ramp }),
-    windscreen: new THREE.MeshBasicMaterial({ color: '#8AE0D8', transparent: true, opacity: 0.6 }),
-    headlight: new THREE.MeshBasicMaterial({ color: '#FFF6C8' }),
-    tailLight: new THREE.MeshBasicMaterial({ color: PALETTE.red }),
+    rider: new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp }),
+    tailLight: new THREE.MeshBasicMaterial({ color: '#ff2f2f', transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }),
     beam: new THREE.MeshBasicMaterial({
       color: '#FFE691',
       transparent: true,
-      opacity: 0.28,
+      opacity: 0.24,
       depthWrite: false,
       side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
     }),
     glow: new THREE.MeshBasicMaterial({
       map: glowTex,
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.5,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     }),
-    jacket: new THREE.MeshToonMaterial({ color: '#262220', gradientMap: ramp }),
-    jacketStripe: new THREE.MeshToonMaterial({ color: PALETTE.teal, gradientMap: ramp }),
-    helmet: new THREE.MeshToonMaterial({ color: PALETTE.cream, gradientMap: ramp }),
-    visor: new THREE.MeshBasicMaterial({ color: '#15110F' }),
     dust: new THREE.MeshBasicMaterial({ color: '#CFC2AB', transparent: true, opacity: 0.45, depthWrite: false }),
   }), [glowTex, ramp]);
+
+  // Live saved colour sync (paint only — never touches tyres, chrome or glass!)
+  useEffect(() => {
+    bikeRig?.paintMaterials.forEach((m) => m.color.set(bikeColorHex));
+  }, [bikeColorHex, bikeRig]);
+
+  useEffect(() => {
+    helmetRig.setColor(helmetColorHex);
+  }, [helmetColorHex, helmetRig]);
 
   useEffect(() => {
     if (dashInstRef.current) {
@@ -248,17 +418,22 @@ export const ArchipelagoRoadAndRider = memo(function ArchipelagoRoadAndRider({
 
   useEffect(() => {
     return () => {
+      bikeRig?.dispose();
+    };
+  }, [bikeRig]);
+
+  useEffect(() => {
+    return () => {
       roadData.roadGeo.dispose();
+      riderGeo.dispose();
+      helmetRig.dispose();
       boxGeo.dispose();
-      boxEdges.dispose();
-      cylGeo.dispose();
-      wheelGeo.dispose();
       sphereGeo.dispose();
       coneGeo.dispose();
       planeGeo.dispose();
       Object.values(mats).forEach((m) => m.dispose());
     };
-  }, [boxEdges, boxGeo, coneGeo, cylGeo, mats, planeGeo, roadData, sphereGeo, wheelGeo]);
+  }, [boxGeo, coneGeo, helmetRig, mats, planeGeo, riderGeo, roadData, sphereGeo]);
 
   const tmpPos = useMemo(() => new THREE.Vector3(), []);
   const tmpTan = useMemo(() => new THREE.Vector3(), []);
@@ -271,7 +446,6 @@ export const ArchipelagoRoadAndRider = memo(function ArchipelagoRoadAndRider({
     const g = bikeGroupRef.current;
     if (!g) return;
 
-    // Reads the EXACT SAME single-damped smoothedRoadU as the camera — ZERO separate damp/lerp!
     const u = Math.max(0.0001, Math.min(0.9999, scrollStateRef.current.smoothedRoadU));
     const du = u - prevURef.current;
     const deltaDist = du * ROAD_TOTAL_LENGTH;
@@ -285,8 +459,7 @@ export const ArchipelagoRoadAndRider = memo(function ArchipelagoRoadAndRider({
 
     g.position.set(tmpPos.x, tmpPos.y + 0.04, tmpPos.z);
 
-    // Camera-distance-adaptive bike scale so the bike reads clearly at 13-18% screen height
-    // at EVERY single stop (desktop & mobile), never disappearing tiny or bloating oversized!
+    // Same camera-distance-adaptive height (13-18% screen height desktop, crisp compact phone)
     const distToCam = camera.position.distanceTo(tmpPos);
     const fovRad =
       camera instanceof THREE.PerspectiveCamera
@@ -297,7 +470,7 @@ export const ArchipelagoRoadAndRider = memo(function ArchipelagoRoadAndRider({
     const currentBikeScale = THREE.MathUtils.clamp((targetFrac * visH) / 1.65, 0.35, isMobile ? 1.55 : 2.2);
     g.scale.setScalar(currentBikeScale);
 
-    // Track driving direction & smoothly turn around over 0.3s when reversing on scroll up
+    // Smooth 0.3s turnaround along road tangent when scrolling up
     if (Math.abs(deltaDist) > 0.0025) {
       targetTurnRef.current = deltaDist >= 0 ? 0 : 1;
     }
@@ -309,17 +482,16 @@ export const ArchipelagoRoadAndRider = memo(function ArchipelagoRoadAndRider({
         turnProgressRef.current = Math.max(targetTurnRef.current, turnProgressRef.current - step);
       }
     }
-    // Smooth cosine-eased 0 -> π turnaround along the road tangent (never flips!)
     const easedTurn = 0.5 - 0.5 * Math.cos(Math.PI * turnProgressRef.current);
     const tangentYaw = Math.atan2(tmpTan.x, tmpTan.z);
     g.rotation.y = tangentYaw + Math.PI * easedTurn;
 
-    // Wheels rotate strictly by REAL distance travelled (angle = s / r)
+    // Spin real bike.glb front & rear wheels strictly by distance travelled!
     wheelAngleRef.current += deltaDist / WHEEL_RADIUS;
-    if (frontWheelRef.current) frontWheelRef.current.rotation.z = -wheelAngleRef.current;
-    if (rearWheelRef.current) rearWheelRef.current.rotation.z = -wheelAngleRef.current;
+    if (bikeRig?.frontWheel) bikeRig.frontWheel.rotation.x = wheelAngleRef.current;
+    if (bikeRig?.rearWheel) bikeRig.rearWheel.rotation.x = wheelAngleRef.current;
 
-    // Lean strictly from signed horizontal road curvature, clamped to max 15°, ZERO shake when stopped
+    // Lean strictly from horizontal road curvature, clamped to max 15°, zero shake when stopped
     const ds = Math.max(0.01, (uAhead - u) * ROAD_TOTAL_LENGTH);
     const crossY = tmpTan.x * tmpTanAhead.z - tmpTan.z * tmpTanAhead.x;
     const curvature = crossY / ds;
@@ -328,14 +500,13 @@ export const ArchipelagoRoadAndRider = memo(function ArchipelagoRoadAndRider({
       linearSpeed > 0.25
         ? THREE.MathUtils.clamp(curvature * 1.45 * Math.min(1, linearSpeed / 12) * dirSign, -MAX_LEAN_RAD, MAX_LEAN_RAD)
         : 0;
-    // Direct curvature response (no lagging extra spring when stopped)
     leanRef.current = linearSpeed > 0.25 ? targetLean : 0;
     if (bikeTiltRef.current) {
       bikeTiltRef.current.rotation.z = leanRef.current;
-      bikeTiltRef.current.position.y = 0; // Zero shaking when stopped!
+      bikeTiltRef.current.position.y = 0;
     }
 
-    // Small dust trail behind rear wheel when fast (DESKTOP ONLY — disabled on phones!)
+    // Small dust trail behind rear wheel when fast (desktop only)
     if (!isMobile && dustInstRef.current) {
       dustSpawnTimerRef.current += dt;
       if (linearSpeed > 5.0 && dustSpawnTimerRef.current >= 0.055 && !isModalOpen) {
@@ -346,9 +517,9 @@ export const ArchipelagoRoadAndRider = memo(function ArchipelagoRoadAndRider({
         puff.age = 0;
         puff.life = 0.5;
         puff.pos.set(
-          tmpPos.x - tmpTan.x * dirSign * 0.72,
+          tmpPos.x - tmpTan.x * dirSign * 0.9,
           tmpPos.y + 0.14,
-          tmpPos.z - tmpTan.z * dirSign * 0.72,
+          tmpPos.z - tmpTan.z * dirSign * 0.9,
         );
         puff.scale = 0.14;
       }
@@ -377,7 +548,7 @@ export const ArchipelagoRoadAndRider = memo(function ArchipelagoRoadAndRider({
       dustInstRef.current.instanceMatrix.needsUpdate = true;
     }
 
-    // Measure projected screen rect & height % of the bike + rider for verification (< 20%)
+    // Measure projected screen rect & height % of bike + rider
     if (bikeMetricsRef) {
       const halfW = 0.85 * currentBikeScale;
       const topY = 1.65 * currentBikeScale;
@@ -401,7 +572,7 @@ export const ArchipelagoRoadAndRider = memo(function ArchipelagoRoadAndRider({
       };
     }
 
-    // Project small "Silpika" real-HTML name tag position cleanly onto DOM ref (zero React re-renders!)
+    // Project "Silpika" real-HTML name tag above rider helmet
     const tagEl = bikeTagRef.current;
     if (tagEl) {
       const atGate =
@@ -450,64 +621,27 @@ export const ArchipelagoRoadAndRider = memo(function ArchipelagoRoadAndRider({
         <instancedMesh ref={dustInstRef} args={[sphereGeo, mats.dust, DUST_COUNT]} frustumCulled={false} />
       )}
 
-      {/* Green sports bike rider (original low-poly model, zero logos/brand text!) */}
+      {/* REAL bike.glb + properly seated rider + glossy procedural full-face helmet */}
       <group ref={bikeGroupRef} scale={bikeScale} name="silpika-sports-bike">
         <group ref={bikeTiltRef}>
-          {/* Twin black sports wheels */}
-          <mesh
-            ref={frontWheelRef}
-            position={[0, 0.28, 0.56]}
-            rotation={[0, Math.PI / 2, 0]}
-            geometry={wheelGeo}
-            material={mats.bikeBlack}
+          {bikeRig && <primitive object={bikeRig.root} />}
+
+          {/* Rider seated cleanly: hands on exact handlebar grips, feet on exact pegs */}
+          <mesh geometry={riderGeo} material={mats.rider} />
+
+          {/* Glossy procedural full-face helmet + curved glass visor facing +Z forward */}
+          <primitive
+            object={helmetRig.group}
+            position={[0, 1.24, 0.14]}
+            rotation={[0.16, 0, 0]}
+            scale={0.96}
           />
-          <mesh
-            ref={rearWheelRef}
-            position={[0, 0.28, -0.54]}
-            rotation={[0, Math.PI / 2, 0]}
-            geometry={wheelGeo}
-            material={mats.bikeBlack}
-          />
-          {/* Hub accents */}
-          <mesh position={[0, 0.28, 0.56]} rotation={[0, 0, Math.PI / 2]} scale={[0.16, 0.14, 0.16]} geometry={cylGeo} material={mats.bikeGreen} />
-          <mesh position={[0, 0.28, -0.54]} rotation={[0, 0, Math.PI / 2]} scale={[0.16, 0.14, 0.16]} geometry={cylGeo} material={mats.bikeGreen} />
 
-          {/* Lower black engine frame & exhaust */}
-          <mesh position={[0, 0.36, 0]} scale={[0.26, 0.28, 0.88]} geometry={boxGeo} material={mats.bikeBlack} />
-          <mesh position={[0.18, 0.32, -0.45]} rotation={[0.25, 0, 0]} scale={[0.08, 0.08, 0.52]} geometry={cylGeo} material={mats.bikeSilver} />
-
-          {/* Sculpted lime-green sport fairing & fuel tank */}
-          <mesh position={[0, 0.56, 0.18]} scale={[0.32, 0.26, 0.62]} geometry={boxGeo} material={mats.bikeGreen} />
-          <lineSegments position={[0, 0.56, 0.18]} scale={[0.32, 0.26, 0.62]} geometry={boxEdges} material={edgeMat} />
-          {/* Sharp angled nose cowl */}
-          <mesh position={[0, 0.59, 0.56]} rotation={[0.45, 0, 0]} scale={[0.28, 0.24, 0.42]} geometry={boxGeo} material={mats.bikeGreen} />
-          <mesh position={[0, 0.59, 0.56]} rotation={[0.45, 0, 0]} scale={[0.3, 0.26, 0.44]} geometry={boxGeo} material={inkMat} />
-          {/* Windscreen */}
-          <mesh position={[0, 0.78, 0.48]} rotation={[-0.68, 0, 0]} scale={[0.24, 0.22, 0.04]} geometry={boxGeo} material={mats.windscreen} />
-          {/* Sleek raised green tail */}
-          <mesh position={[0, 0.62, -0.44]} rotation={[-0.22, 0, 0]} scale={[0.22, 0.14, 0.48]} geometry={boxGeo} material={mats.bikeDarkGreen} />
-
-          {/* Headlight & ground light cone */}
-          <mesh position={[0, 0.56, 0.78]} scale={[0.18, 0.08, 0.06]} geometry={boxGeo} material={mats.headlight} />
-          <mesh position={[0, 0.24, 1.55]} rotation={[-Math.PI / 2 - 0.14, 0, 0]} scale={[0.68, 1.15, 0.35]} geometry={coneGeo} material={mats.beam} />
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.04, 1.35]} scale={[1.2, 1.6, 1]} geometry={planeGeo} material={mats.glow} />
-          {/* Tail brake light */}
-          <mesh position={[0, 0.66, -0.68]} scale={[0.14, 0.05, 0.04]} geometry={boxGeo} material={mats.tailLight} />
-
-          {/* Rider in dark riding jacket + teal stripe + full-face helmet */}
-          <group position={[0, 0.7, -0.1]}>
-            {/* Torso leaning forward in sport crouch */}
-            <mesh position={[0, 0.22, 0.08]} rotation={[0.42, 0, 0]} scale={[0.32, 0.46, 0.24]} geometry={boxGeo} material={mats.jacket} />
-            <mesh position={[0, 0.24, 0.04]} rotation={[0.42, 0, 0]} scale={[0.33, 0.1, 0.25]} geometry={boxGeo} material={mats.jacketStripe} />
-            {/* Helmet */}
-            <mesh position={[0, 0.54, 0.22]} scale={[0.28, 0.26, 0.32]} geometry={sphereGeo} material={mats.helmet} />
-            <mesh position={[0, 0.54, 0.22]} scale={[0.3, 0.28, 0.34]} geometry={sphereGeo} material={inkMat} />
-            {/* Glossy visor */}
-            <mesh position={[0, 0.55, 0.36]} scale={[0.21, 0.1, 0.08]} geometry={boxGeo} material={mats.visor} />
-            {/* Arms gripping handlebars */}
-            <mesh position={[-0.17, 0.26, 0.28]} rotation={[1.05, 0, 0.16]} scale={[0.09, 0.38, 0.09]} geometry={cylGeo} material={mats.jacket} />
-            <mesh position={[0.17, 0.26, 0.28]} rotation={[1.05, 0, -0.16]} scale={[0.09, 0.38, 0.09]} geometry={cylGeo} material={mats.jacket} />
-          </group>
+          {/* Subtle headlight light cone & ground glow pointing forward (+Z) */}
+          <mesh position={[0, 0.42, 1.9]} rotation={[-Math.PI / 2 - 0.14, 0, 0]} scale={[0.72, 1.15, 0.35]} geometry={coneGeo} material={mats.beam} />
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.04, 1.5]} scale={[1.25, 1.65, 1]} geometry={planeGeo} material={mats.glow} />
+          {/* Compact tail brake glow */}
+          <mesh position={[0, 0.88, -0.92]} scale={0.14} geometry={sphereGeo} material={mats.tailLight} />
         </group>
       </group>
     </group>

@@ -254,28 +254,98 @@ function toVertexColorNonIndexed(
 }
 
 /**
- * Instantiates a compact 5-draw-call clone of the exact bike.glb (ALL 85,525 triangles!)
- * for use directly inside the diorama island without exceeding the 150 draw-call budget.
+ * Instantiates a compact clone of the exact bike.glb (ALL 85,525 triangles!)
+ * into 5 draw calls (or 7 when `separateWheels: true` so front/rear wheels spin around real axles!).
  * Only `paintMaterials` (Paint_White fairing) changes colour — tyres, chrome, and glass stay untouched!
  */
-export function instantiateCompactIslandBike(gltf: GLTF, paintHex: string): LoadedBikeRig {
+export function instantiateCompactIslandBike(
+  gltf: GLTF,
+  paintHex: string,
+  options?: { separateWheels?: boolean; hideSideStand?: boolean },
+): LoadedBikeRig {
   const srcRoot = gltf.scene;
   srcRoot.updateMatrixWorld(true);
   const rootInv = new THREE.Matrix4().copy(srcRoot.matrixWorld).invert();
+
+  const separateWheels = Boolean(options?.separateWheels);
+  const hideSideStand = Boolean(options?.hideSideStand);
 
   const paintGeos: THREE.BufferGeometry[] = [];
   const chromeGeos: THREE.BufferGeometry[] = [];
   const matteGeos: THREE.BufferGeometry[] = [];
   const glassGeos: THREE.BufferGeometry[] = [];
   const lightGeos: THREE.BufferGeometry[] = [];
+  const frontWheelGeos: THREE.BufferGeometry[] = [];
+  const rearWheelGeos: THREE.BufferGeometry[] = [];
+
+  const isDescendantOf = (obj: THREE.Object3D, ancestorName: string): boolean => {
+    let cur: THREE.Object3D | null = obj;
+    while (cur) {
+      if (cur.name === ancestorName) return true;
+      cur = cur.parent;
+    }
+    return false;
+  };
+
+  let frontAxleWorld = new THREE.Vector3(0, 0.3, 0.7);
+  let rearAxleWorld = new THREE.Vector3(0, 0.32, -0.7);
+  const fwNode = srcRoot.getObjectByName('Wheel_Front');
+  const rwNode = srcRoot.getObjectByName('Wheel_Rear');
+  if (fwNode) {
+    fwNode.getWorldPosition(frontAxleWorld);
+    frontAxleWorld.applyMatrix4(rootInv);
+  }
+  if (rwNode) {
+    rwNode.getWorldPosition(rearAxleWorld);
+    rearAxleWorld.applyMatrix4(rootInv);
+  }
+
+  const getMatteColor = (nm: string, baseCol: THREE.Color): THREE.Color => {
+    if (nm.includes('tread') || nm.includes('tyre') || nm.includes('tire') || nm.includes('rubber') || nm.includes('sidewall')) {
+      return new THREE.Color('#191a1c');
+    }
+    if (nm === 'seat_black' || nm === 'cast_black' || nm === 'engine_black' || nm === 'carbon' || nm === 'plastic') {
+      return new THREE.Color('#202226');
+    }
+    if (nm === 'radiator') return new THREE.Color('#3b4046');
+    if (nm === 'plate') return new THREE.Color('#dcdcdc');
+    if (nm === 'dials') return new THREE.Color('#1f2429');
+    return baseCol;
+  };
 
   srcRoot.traverse((obj) => {
     if (!(obj instanceof THREE.Mesh) || Array.isArray(obj.material)) return;
+    if (hideSideStand && isDescendantOf(obj, 'Side_Stand')) return;
+
     const mat = obj.material as THREE.MeshStandardMaterial;
     const nm = (mat.name || '').toLowerCase();
     const baseCol = mat.color?.clone() ?? new THREE.Color('#808080');
 
-    // Keep Paint_Crimson as crisp dark/gold accent inside matte/chrome bucket; ONLY Paint_White is recolourable paint!
+    // Separate spinning wheel meshes when requested (centered at exact wheel axle pivot!)
+    if (separateWheels && isDescendantOf(obj, 'Wheel_Front')) {
+      const col = nm.includes('disc') || nm.includes('steel') || nm.includes('alu') || nm.includes('gold')
+        ? baseCol
+        : getMatteColor(nm, baseCol);
+      const g = toVertexColorNonIndexed(obj, rootInv, col);
+      if (g) {
+        g.translate(-frontAxleWorld.x, -frontAxleWorld.y, -frontAxleWorld.z);
+        frontWheelGeos.push(g);
+      }
+      return;
+    }
+    if (separateWheels && isDescendantOf(obj, 'Wheel_Rear')) {
+      const col = nm.includes('disc') || nm.includes('steel') || nm.includes('alu') || nm.includes('gold') || nm.includes('chain')
+        ? baseCol
+        : getMatteColor(nm, baseCol);
+      const g = toVertexColorNonIndexed(obj, rootInv, col);
+      if (g) {
+        g.translate(-rearAxleWorld.x, -rearAxleWorld.y, -rearAxleWorld.z);
+        rearWheelGeos.push(g);
+      }
+      return;
+    }
+
+    // Keep Paint_Crimson as crisp gold accent inside chrome bucket; ONLY Paint_White is recolourable paint!
     if (nm === 'paint_white' || nm.includes('paint_primary')) {
       const g = toVertexColorNonIndexed(obj, rootInv, new THREE.Color('#ffffff'));
       if (g) paintGeos.push(g);
@@ -309,28 +379,13 @@ export function instantiateCompactIslandBike(gltf: GLTF, paintHex: string): Load
       const g = toVertexColorNonIndexed(obj, rootInv, new THREE.Color('#F7C843'));
       if (g) chromeGeos.push(g);
     } else {
-      // Matte tyres, rubber, seat, frame, alloy, plastic, calipers, engine, radiator, plate
-      // Textured materials (Tread, Side, Rubber, Seat_Black, Cast_Black, etc.) have white baseColorFactor
-      // because their real dark colour lives in the JPEG map, so supply accurate dark vertex colours!
-      let matteCol = baseCol;
-      if (nm.includes('tread') || nm.includes('tyre') || nm.includes('tire') || nm.includes('rubber') || nm.includes('sidewall')) {
-        matteCol = new THREE.Color('#191a1c');
-      } else if (nm === 'seat_black' || nm === 'cast_black' || nm === 'engine_black' || nm === 'carbon' || nm === 'plastic') {
-        matteCol = new THREE.Color('#202226');
-      } else if (nm === 'radiator') {
-        matteCol = new THREE.Color('#3b4046');
-      } else if (nm === 'plate') {
-        matteCol = new THREE.Color('#dcdcdc');
-      } else if (nm === 'dials') {
-        matteCol = new THREE.Color('#1f2429');
-      }
-      const g = toVertexColorNonIndexed(obj, rootInv, matteCol);
+      const g = toVertexColorNonIndexed(obj, rootInv, getMatteColor(nm, baseCol));
       if (g) matteGeos.push(g);
     }
   });
 
   const root = new THREE.Group();
-  root.name = 'compact-island-bike-glb';
+  root.name = separateWheels ? 'compact-rider-bike-glb' : 'compact-island-bike-glb';
   const createdGeos: THREE.BufferGeometry[] = [];
   const createdMats: THREE.Material[] = [];
   const paintMaterials: THREE.MeshPhysicalMaterial[] = [];
@@ -406,11 +461,42 @@ export function instantiateCompactIslandBike(gltf: GLTF, paintHex: string): Load
     root.add(mesh);
   }
 
+  let frontWheel: THREE.Object3D | null = null;
+  let rearWheel: THREE.Object3D | null = null;
+  if (separateWheels && (frontWheelGeos.length || rearWheelGeos.length)) {
+    const wheelMat = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      metalness: 0.25,
+      roughness: 0.78,
+    });
+    createdMats.push(wheelMat);
+    if (frontWheelGeos.length) {
+      const m = mergeGeometries(frontWheelGeos, false)!;
+      frontWheelGeos.forEach((g) => g.dispose());
+      createdGeos.push(m);
+      const fw = new THREE.Mesh(m, wheelMat);
+      fw.name = 'Rider_Wheel_Front';
+      fw.position.copy(frontAxleWorld);
+      root.add(fw);
+      frontWheel = fw;
+    }
+    if (rearWheelGeos.length) {
+      const m = mergeGeometries(rearWheelGeos, false)!;
+      rearWheelGeos.forEach((g) => g.dispose());
+      createdGeos.push(m);
+      const rw = new THREE.Mesh(m, wheelMat);
+      rw.name = 'Rider_Wheel_Rear';
+      rw.position.copy(rearAxleWorld);
+      root.add(rw);
+      rearWheel = rw;
+    }
+  }
+
   return {
     root,
     paintMaterials,
-    frontWheel: null,
-    rearWheel: null,
+    frontWheel,
+    rearWheel,
     fork: null,
     sideStand: null,
     headlightMeshes,

@@ -575,6 +575,8 @@ function SceneRig({
         scrollStateRef={scrollStateRef}
         bikeTagRef={bikeTagRef}
         bikeMetricsRef={bikeMetricsRef}
+        bikeColorHex={offDutyBikeColorHex}
+        helmetColorHex={offDutyHelmetColorHex}
         isMobile={isMobile}
         isModalOpen={isModalOpen}
       />
