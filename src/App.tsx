@@ -17,7 +17,6 @@ import {
 import { AboutLaptopModal } from './diorama/AboutLaptopModal';
 import { BaDataCleanModal } from './diorama/BaDataCleanModal';
 import { ChapterHud, ReadMoreDrawer } from './diorama/ChapterOverlay';
-import { ContactGroundStationModal } from './diorama/ContactGroundStationModal';
 import { EducationSupportCaseStudyModal } from './diorama/EducationSupportCaseStudyModal';
 import { EducationSupportGameModal } from './diorama/EducationSupportGameModal';
 import {
@@ -151,6 +150,7 @@ export function App() {
   const offDutyAudioRef = useRef<OffDutyAudio | null>(null);
   const [contactOpen, setContactOpen] = useState(false);
   const [postcardLaunched, setPostcardLaunched] = useState(false);
+  const [signalBurstCount, setSignalBurstCount] = useState(0);
   const [inOrbitEnding, setInOrbitEnding] = useState(false);
   const [cityScore, setCityScore] = useState<CityScoreState>(() => loadCityScore());
   const lastFocusedElRef = useRef<HTMLElement | null>(null);
@@ -974,7 +974,9 @@ export function App() {
               offDutyHelmetColorHex={getHelmetHex(offDutyStyle.helmetColorId)}
               offDutyEngineOn={offDutyEngineOn}
               onOffDutyTapBike={handleOffDutyToggleEngine}
-              canvasInteractive={!inIntro && !anyModalOpen && (activeId === 'home' || activeId === 'narl' || activeId === 'ba' || activeId === 'about' || activeId === 'journey' || activeId === 'off-duty')}
+              signalBurstCount={signalBurstCount}
+              onContactTapMailbox={() => setContactOpen(true)}
+              canvasInteractive={!inIntro && !anyModalOpen && (activeId === 'home' || activeId === 'narl' || activeId === 'ba' || activeId === 'about' || activeId === 'journey' || activeId === 'off-duty' || activeId === 'contact')}
               postcardLaunched={postcardLaunched}
               inOrbitEnding={inOrbitEnding}
               onActiveChapterChange={handleActiveChapterChange}
@@ -1170,7 +1172,15 @@ export function App() {
             onOpenOffDutyGarage={() => {
               setOffDutyGarageOpen(true);
             }}
-            onOpenContactModal={() => setContactOpen(true)}
+            soundEnabled={soundChoice === 'sound'}
+            onSignalDelivered={() => {
+              setSignalBurstCount((c) => c + 1);
+              setPostcardLaunched(true);
+            }}
+            onOpenContactModal={() => {
+              const el = document.querySelector<HTMLElement>('[data-chat-input], [data-mobile-open-chat]');
+              el?.focus();
+            }}
             inOrbitEnding={inOrbitEnding}
             onToggleOrbitEnding={() => setInOrbitEnding((p) => !p)}
           />
@@ -1370,13 +1380,6 @@ export function App() {
             </Suspense>
           )}
 
-          {/* Contact "Ground station" Netlify Forms postcard modal */}
-          <ContactGroundStationModal
-            open={contactOpen}
-            onClose={() => setContactOpen(false)}
-            onPostcardSent={() => setPostcardLaunched(true)}
-            onRiseToOrbit={() => setInOrbitEnding(true)}
-          />
         </>
       )}
     </MotionConfig>

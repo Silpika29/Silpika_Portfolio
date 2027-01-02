@@ -8,6 +8,7 @@ import {
 } from './cityScore';
 import { SkillReactorOverlay } from './SkillReactorOverlay';
 import { OffDutyOverlay } from './OffDutyOverlay';
+import { ContactOverlay } from './ContactOverlay';
 import type { NarlInteractTarget } from './islands/NarlCc0Pad';
 import type { BaInteractTarget } from './islands/BaCc0Pad';
 import type { HomeInteractTarget } from './islands/HomeIsland';
@@ -86,6 +87,8 @@ interface ChapterHudProps {
   offDutyReducedMotion: boolean;
   onOpenOffDutyRide: () => void;
   onOpenOffDutyGarage: () => void;
+  soundEnabled: boolean;
+  onSignalDelivered: () => void;
   onOpenContactModal: () => void;
   inOrbitEnding: boolean;
   onToggleOrbitEnding: () => void;
@@ -170,6 +173,8 @@ export function ChapterHud({
   offDutyReducedMotion,
   onOpenOffDutyRide,
   onOpenOffDutyGarage,
+  soundEnabled,
+  onSignalDelivered,
   onOpenContactModal,
   inOrbitEnding,
   onToggleOrbitEnding,
@@ -231,15 +236,22 @@ export function ChapterHud({
         className={`relative z-10 flex flex-col gap-2.5 sm:gap-3.5 [&[data-clickable=false]_button]:pointer-events-none [&[data-clickable=false]_a]:pointer-events-none ${
           isGateStop
             ? 'items-center'
-            : isSkills
-              ? 'w-full h-full'
+            : isSkills || isContact
+              ? 'w-full h-full justify-center'
               : isAbout
                 ? 'w-full md:max-w-[29%] lg:max-w-[345px]'
                 : 'w-full md:max-w-[35%] lg:max-w-[440px]'
         }`}
       >
+        {/* Slight full-screen dimmer on Contact so the Ground Station island recedes calmly behind text + phone frame */}
+        {isContact && (
+          <div
+            aria-hidden="true"
+            className="fixed inset-0 -z-10 pointer-events-none bg-[#15110F]/62"
+          />
+        )}
         {/* Calm protective backdrop fades WITH the panel (only active while PARKED — bright clear travel!) */}
-        {!isSkills && !isGateStop && (
+        {!isSkills && !isGateStop && !isContact && (
           <>
             <div
               aria-hidden="true"
@@ -273,6 +285,16 @@ export function ChapterHud({
             reducedMotion={offDutyReducedMotion}
             onStartRide={onOpenOffDutyRide}
             onOpenGarage={onOpenOffDutyGarage}
+          />
+        ) : isContact ? (
+          <ContactOverlay
+            visible={visible}
+            soundEnabled={soundEnabled}
+            reducedMotion={offDutyReducedMotion}
+            inOrbitEnding={inOrbitEnding}
+            onToggleOrbitEnding={onToggleOrbitEnding}
+            onJumpToChapter={onJumpToChapter}
+            onSignalDelivered={onSignalDelivered}
           />
         ) : isExperienceArea ? (
           <>

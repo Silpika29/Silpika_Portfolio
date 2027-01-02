@@ -178,6 +178,8 @@ interface SceneRigProps {
   offDutyHelmetColorHex?: string;
   offDutyEngineOn?: boolean;
   onOffDutyTapBike?: () => void;
+  signalBurstCount?: number;
+  onContactTapMailbox?: () => void;
   postcardLaunched: boolean;
   inOrbitEnding: boolean;
   onActiveChapterChange: (index: number, id: DioramaChapterId) => void;
@@ -260,6 +262,8 @@ function SceneRig({
   offDutyHelmetColorHex = '#EFE6D2',
   offDutyEngineOn = false,
   onOffDutyTapBike,
+  signalBurstCount = 0,
+  onContactTapMailbox,
   postcardLaunched,
   inOrbitEnding,
   onActiveChapterChange,
@@ -696,8 +700,12 @@ function SceneRig({
               key={st.id}
               position={st.center}
               isMobile={isMobile}
+              isActive={st.index === activeIndex}
+              bikeColorHex={offDutyBikeColorHex}
               postcardLaunched={postcardLaunched}
+              signalBurstCount={signalBurstCount}
               inOrbitEnding={inOrbitEnding}
+              onTapMailbox={onContactTapMailbox ?? (() => {})}
             />
           );
         }
@@ -759,6 +767,8 @@ interface DioramaCanvasProps {
   offDutyHelmetColorHex?: string;
   offDutyEngineOn?: boolean;
   onOffDutyTapBike?: () => void;
+  signalBurstCount?: number;
+  onContactTapMailbox?: () => void;
   canvasInteractive?: boolean;
   postcardLaunched: boolean;
   inOrbitEnding: boolean;
@@ -815,6 +825,8 @@ export function DioramaCanvas({
   offDutyHelmetColorHex,
   offDutyEngineOn,
   onOffDutyTapBike,
+  signalBurstCount,
+  onContactTapMailbox,
   canvasInteractive = false,
   postcardLaunched,
   inOrbitEnding,
@@ -906,6 +918,8 @@ export function DioramaCanvas({
           offDutyHelmetColorHex={offDutyHelmetColorHex}
           offDutyEngineOn={offDutyEngineOn}
           onOffDutyTapBike={onOffDutyTapBike}
+          signalBurstCount={signalBurstCount}
+          onContactTapMailbox={onContactTapMailbox}
           postcardLaunched={postcardLaunched}
           inOrbitEnding={inOrbitEnding}
           onActiveChapterChange={onActiveChapterChange}
