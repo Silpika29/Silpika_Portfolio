@@ -1,9 +1,10 @@
-import { memo, Suspense, useEffect, useMemo, useRef } from 'react';
+import { memo, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { AboutCardId } from '../aboutTrainData';
+import { SilpikaCharacter } from '../SilpikaCharacter';
 import {
   PALETTE,
   getSoftGlowTexture,
@@ -20,9 +21,11 @@ export interface AboutLabProps {
 
 const ABOUT_ROOM_WORLD: [number, number, number] = [152, 2.68, -12.15];
 
-// Reuse ONLY our two compact CC0 Kenney Furniture GLBs for the cosy lab (22.6 KB total!)
+// Reuse compact CC0 Kenney Furniture GLBs for the cosy lab (desk, chair, laptop, plant)
 const LAB_MODELS = [
   '/models/about/desk.glb',
+  '/models/about/chairDesk.glb',
+  '/models/about/laptop.glb',
   '/models/about/pottedPlant.glb',
 ] as const;
 
@@ -101,10 +104,15 @@ function AboutLabInner({
   const glowTex = useMemo(() => getSoftGlowTexture(), []);
 
   const deskAsset = useCenteredModel('/models/about/desk.glb', ramp);
+  const chairAsset = useCenteredModel('/models/about/chairDesk.glb', ramp);
+  const laptopAsset = useCenteredModel('/models/about/laptop.glb', ramp);
   const plantAsset = useCenteredModel('/models/about/pottedPlant.glb', ramp);
 
   const deskScale: [number, number, number] = [3.4, 2.55, 2.0];
   const deskTopY = deskAsset.size.y * deskScale[1];
+  const [tapWaving, setTapWaving] = useState(false);
+  const tapWaveTimerRef = useRef<number | null>(null);
+  const avatarHoveredRef = useRef(false);
 
   const hasRoots = fedCards.includes('roots');
   const hasStudy = fedCards.includes('study');
@@ -119,8 +127,6 @@ function AboutLabInner({
   const frameInstRef = useRef<THREE.InstancedMesh>(null);
   const steamInstRef = useRef<THREE.InstancedMesh>(null);
   const nnGlowRef = useRef<THREE.Mesh>(null);
-  const avatarGroupRef = useRef<THREE.Group>(null);
-  const waveArmRef = useRef<THREE.Group>(null);
   const badgeRef = useRef<THREE.Group>(null);
   const roverRef = useRef<THREE.Group>(null);
   const hillsRef = useRef<THREE.Group>(null);
@@ -194,43 +200,6 @@ function AboutLabInner({
     const b = new THREE.BoxGeometry(0.24, 0.2, 0.18);
     b.rotateZ(-0.4);
     b.translate(0.24, 0.34, 0);
-    const m = mergeGeometries([a, b], false)!;
-    a.dispose();
-    b.dispose();
-    return m;
-  }, []);
-
-  const avatarLegsGeo = useMemo(() => {
-    const a = new THREE.BoxGeometry(0.16, 0.84, 0.18);
-    a.translate(-0.12, 0.42, 0);
-    const b = new THREE.BoxGeometry(0.16, 0.84, 0.18);
-    b.translate(0.12, 0.42, 0);
-    const m = mergeGeometries([a, b], false)!;
-    a.dispose();
-    b.dispose();
-    return m;
-  }, []);
-
-  const avatarTorsoAndArmGeo = useMemo(() => {
-    const t = new THREE.BoxGeometry(0.5, 0.68, 0.3).toNonIndexed();
-    t.translate(0, 1.15, 0);
-    const a = new THREE.CylinderGeometry(0.5, 0.5, 1, 10).toNonIndexed();
-    a.scale(0.13, 0.56, 0.13);
-    a.rotateZ(-0.18);
-    a.translate(0.34, 1.1, 0);
-    const m = mergeGeometries([t, a], false)!;
-    t.dispose();
-    a.dispose();
-    return m;
-  }, []);
-
-  const avatarHairGeo = useMemo(() => {
-    const a = new THREE.IcosahedronGeometry(0.5, 1);
-    a.scale(0.46, 0.34, 0.42);
-    a.translate(0, 1.82, -0.04);
-    const b = new THREE.IcosahedronGeometry(0.5, 1);
-    b.scale(0.21, 0.21, 0.21);
-    b.translate(0, 1.66, -0.26);
     const m = mergeGeometries([a, b], false)!;
     a.dispose();
     b.dispose();
@@ -345,12 +314,9 @@ function AboutLabInner({
       roverWheelsGeo.dispose();
       bikeWheelsGeo.dispose();
       bikeBodyGeo.dispose();
-      avatarLegsGeo.dispose();
-      avatarTorsoAndArmGeo.dispose();
-      avatarHairGeo.dispose();
       Object.values(mats).forEach((m) => m.dispose());
     };
-  }, [avatarHairGeo, avatarLegsGeo, avatarTorsoAndArmGeo, bikeBodyGeo, bikeWheelsGeo, boxGeo, cylGeo, hillsMergedGeo, mats, planeGeo, roverWheelsGeo, sphereGeo, torusGeo, wiresGeo]);
+  }, [bikeBodyGeo, bikeWheelsGeo, boxGeo, cylGeo, hillsMergedGeo, mats, planeGeo, roverWheelsGeo, sphereGeo, torusGeo, wiresGeo]);
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
@@ -434,17 +400,7 @@ function AboutLabInner({
       steamInstRef.current.instanceMatrix.needsUpdate = true;
     }
 
-    // 5. Avatar beside the machine — stands & waves excitedly at 5/5!
-    if (avatarGroupRef.current) {
-      avatarGroupRef.current.position.y = complete ? Math.abs(Math.sin(t * 5.2)) * 0.1 : Math.sin(t * 1.8) * 0.015;
-    }
-    if (waveArmRef.current) {
-      waveArmRef.current.rotation.z = complete
-        ? 2.25 + Math.sin(t * 10.5) * 0.38
-        : 0.2 + (boost > 0 ? Math.sin(t * 8) * 0.3 + 0.85 : 0);
-    }
-
-    // 6. Gentle pop-in scale for the 5 newly trained room objects
+    // 5. Gentle pop-in scale for the 5 newly trained room objects
     const pop = (ref: React.RefObject<THREE.Group | null>, show: boolean) => {
       if (!ref.current) return;
       const target = show ? 1 : 0.0001;
@@ -459,16 +415,25 @@ function AboutLabInner({
     pop(bikeRef, hasOffDuty);
     if (badgeRef.current && hasTeamwork) badgeRef.current.rotation.z = Math.sin(t * 1.8) * 0.06;
 
-    // 7. Floating hover label when pointing at the neural machine
+    // 7. Floating hover label when pointing at the neural machine or Silpika
     const lblEl = hoverLabelRef?.current;
     if (lblEl) {
-      if (hoveredRef.current && isActive) {
+      if (avatarHoveredRef.current && isActive) {
+        projTmp.set(ABOUT_ROOM_WORLD[0] + 1.38, ABOUT_ROOM_WORLD[1] + 2.0, ABOUT_ROOM_WORLD[2] - 0.12).project(camera);
+        const sx = (projTmp.x * 0.5 + 0.5) * size.width;
+        const sy = (-projTmp.y * 0.5 + 0.5) * size.height;
+        lblEl.textContent = complete ? 'Silpika · 5/5 trained!' : 'Silpika · Tap to wave';
+        lblEl.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%)`;
+        lblEl.style.opacity = '1';
+      } else if (hoveredRef.current && isActive) {
         projTmp.set(ABOUT_ROOM_WORLD[0] - 1.25, ABOUT_ROOM_WORLD[1] + 2.45, ABOUT_ROOM_WORLD[2] + 0.1).project(camera);
         const sx = (projTmp.x * 0.5 + 0.5) * size.width;
         const sy = (-projTmp.y * 0.5 + 0.5) * size.height;
         lblEl.textContent = complete ? 'Model trained · 5/5' : 'Neural machine · Feed next card';
         lblEl.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%)`;
         lblEl.style.opacity = '1';
+      } else {
+        lblEl.style.opacity = '0';
       }
     }
   });
@@ -501,23 +466,56 @@ function AboutLabInner({
         <instancedMesh ref={pulsesInstRef} args={[sphereGeo, mats.pulse, 12]} />
       </group>
 
-      {/* ============ 2. AVATAR BESIDE MACHINE (STANDS & WAVES AT 5/5!) ============ */}
-      <group position={[-3.15, 0, 0.45]} rotation={[0, 0.42, 0]} scale={0.95} name="lab-avatar">
-        <group ref={avatarGroupRef}>
-          <mesh geometry={avatarLegsGeo} material={mats.pants} />
-          <mesh geometry={avatarTorsoAndArmGeo} material={mats.hoodie} />
-          <group ref={waveArmRef} position={[-0.32, 1.38, 0]}>
-            <mesh position={[0, -0.28, 0]} scale={[0.13, 0.58, 0.13]} geometry={cylGeo} material={mats.hoodie} />
-            <mesh position={[0, -0.58, 0]} scale={[0.13, 0.13, 0.13]} geometry={sphereGeo} material={mats.skin} />
-          </group>
-          <mesh position={[0, 1.72, 0]} scale={[0.42, 0.42, 0.42]} geometry={sphereGeo} material={mats.skin} />
-          <mesh geometry={avatarHairGeo} material={mats.hair} />
-        </group>
+      {/* ============ 2. REUSABLE SILPIKA CHARACTER (SEATED AT DESK CHAIR; STANDS & WAVES AT 5/5!) ============ */}
+      <group
+        position={complete ? [-2.75, 0.96, 0.48] : [1.38, 0.54, -0.26]}
+        rotation={[0, complete ? 0.34 : -0.24, 0]}
+        name="lab-avatar"
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          avatarHoveredRef.current = true;
+          document.body.style.cursor = 'pointer';
+        }}
+        onPointerOut={() => {
+          avatarHoveredRef.current = false;
+          document.body.style.cursor = '';
+        }}
+        onClick={(e) => {
+          e.stopPropagation();
+          setTapWaving(true);
+          if (tapWaveTimerRef.current !== null) window.clearTimeout(tapWaveTimerRef.current);
+          tapWaveTimerRef.current = window.setTimeout(() => setTapWaving(false), 2600);
+        }}
+      >
+        <SilpikaCharacter
+          pose={complete ? 'standing' : 'seated'}
+          scale={1.06}
+          waving={tapWaving || complete}
+          celebrating={complete}
+          holdingChai={false}
+          showOutline={false}
+        />
       </group>
 
-      {/* ============ 3. CC0 KENNEY DESK, PLANT & STEAMING TUMBLER ============ */}
+      {/* CC0 Desk Chair positioned cleanly beneath Silpika at the desk */}
+      <primitive
+        object={chairAsset.wrapper}
+        position={[1.38, 0, -0.34]}
+        scale={2.02}
+        rotation={[0, -0.24, 0]}
+      />
+
+      {/* ============ 3. CC0 KENNEY DESK, LAPTOP, PLANT & STEAMING TUMBLER ============ */}
       <group position={[1.4, 0, 0.55]} scale={0.86} name="lab-desk">
         <primitive object={deskAsset.wrapper} scale={deskScale} rotation={[0, Math.PI, 0]} />
+
+        {/* CC0 Laptop right in front of Silpika */}
+        <primitive
+          object={laptopAsset.wrapper}
+          position={[-0.08, deskTopY, -0.04]}
+          scale={1.55}
+          rotation={[0, 0.14, 0]}
+        />
 
         {/* Always-present steel tumbler with rising steam */}
         <group position={[0.92, deskTopY, 0.24]} name="lab-tumbler">

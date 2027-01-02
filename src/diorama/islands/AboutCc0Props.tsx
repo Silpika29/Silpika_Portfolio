@@ -127,9 +127,6 @@ function AboutCc0Inner({
   const steamInstRef = useRef<THREE.InstancedMesh>(null);
   const lampGlowRef = useRef<THREE.Mesh>(null);
   const deskPoolRef = useRef<THREE.Mesh>(null);
-  const torsoRef = useRef<THREE.Mesh>(null);
-  const armLRef = useRef<THREE.Mesh>(null);
-  const armRRef = useRef<THREE.Mesh>(null);
   const steamBoostTimerRef = useRef(0);
   const lastSteamBoostRef = useRef(steamBoostCount);
   const projTmp = useMemo(() => new THREE.Vector3(), []);
@@ -240,11 +237,6 @@ function AboutCc0Inner({
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
     const t = state.clock.elapsedTime;
-
-    // Seated avatar breathing + subtle alternating typing hands
-    if (torsoRef.current) torsoRef.current.scale.y = 0.68 + Math.sin(t * 1.9) * 0.025;
-    if (armLRef.current) armLRef.current.position.y = 0.94 + Math.sin(t * 9.5) * 0.022;
-    if (armRRef.current) armRRef.current.position.y = 0.94 + Math.cos(t * 9.5) * 0.022;
 
     // Lamp glow breathing / smooth OFF fade
     const targetLamp = lampOn ? 1 : 0;
@@ -376,21 +368,9 @@ function AboutCc0Inner({
         </group>
       </group>
 
-      {/* CC0 Desk Chair (chairDesk.glb, CC0) + upright cozy seated typing avatar */}
-      <group position={[0.18, 0, 0.28]} rotation={[0, -0.34, 0]} name="about-chair-and-avatar">
+      {/* CC0 Desk Chair (chairDesk.glb, CC0) — old block figure removed so only SilpikaCharacter remains */}
+      <group position={[0.18, 0, 0.28]} rotation={[0, -0.34, 0]} name="about-desk-chair">
         <primitive object={chairAsset.wrapper} position={[0, 0, 0.08]} scale={2.25} rotation={[0, Math.PI, 0]} />
-        {/* Seated legs */}
-        <mesh position={[-0.13, 0.58, -0.14]} scale={[0.18, 0.18, 0.5]} geometry={boxGeo} material={mats.pants} />
-        <mesh position={[0.13, 0.58, -0.14]} scale={[0.18, 0.18, 0.5]} geometry={boxGeo} material={mats.pants} />
-        {/* Breathing torso */}
-        <mesh ref={torsoRef} position={[0, 0.94, 0.05]} scale={[0.52, 0.68, 0.32]} geometry={boxGeo} material={mats.hoodie} />
-        {/* Typing arms reaching toward laptop */}
-        <mesh ref={armLRef} position={[-0.26, 0.94, -0.3]} rotation={[1.25, 0, -0.18]} scale={[0.11, 0.48, 0.11]} geometry={cylGeo} material={mats.hoodie} />
-        <mesh ref={armRRef} position={[0.26, 0.94, -0.3]} rotation={[1.25, 0, 0.18]} scale={[0.11, 0.48, 0.11]} geometry={cylGeo} material={mats.hoodie} />
-        {/* Head & hair bun clearly visible above chair backrest */}
-        <mesh position={[0, 1.5, 0.04]} scale={[0.42, 0.42, 0.42]} geometry={sphereGeo} material={mats.skin} />
-        <mesh position={[0, 1.58, 0.08]} scale={[0.46, 0.36, 0.42]} geometry={sphereGeo} material={mats.hair} />
-        <mesh position={[0, 1.44, 0.3]} scale={[0.22, 0.22, 0.22]} geometry={sphereGeo} material={mats.hair} />
       </group>
 
       {/* CC0 Potted Corner Plant (pottedPlant.glb, CC0) */}
