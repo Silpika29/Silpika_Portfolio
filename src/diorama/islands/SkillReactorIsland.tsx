@@ -1,7 +1,8 @@
-import { memo, useEffect, useMemo, useRef } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { SilpikaCharacter } from '../SilpikaCharacter';
 import { REACTOR_ELEMENTS, computeReaction } from '../skillReactorData';
 import {
   buildRoundIslandGeometry,
@@ -178,26 +179,9 @@ function buildStaticLabGeo(topGeo: THREE.BufferGeometry): THREE.BufferGeometry {
   addCyl(1.95, 1.45, -0.25, 0.15, 0.15, 1.7, '#B87236', 0, 0, Math.PI / 2, 10);
   addCyl(2.75, 0.95, -0.25, 0.14, 0.14, 1.2, '#B87236', 0, 0, 0, 10);
 
-  // Control lever console (right-front)
+  // Control lever console (right-front) — old merged block figure removed completely!
   addBox(2.95, 0.58, 0.45, 1.35, 1.16, 0.85, '#354046');
   addBox(2.95, 1.2, 0.45, 1.42, 0.12, 0.9, '#C89232');
-
-  // My avatar in white lab coat & safety goggles!
-  const ax = -2.95;
-  const az = 0.85;
-  addBox(ax, 0.46, az, 0.36, 0.92, 0.24, '#1F2428'); // legs
-  addBox(ax, 1.28, az, 0.62, 0.88, 0.36, '#EFE6D2'); // lab coat
-  addBox(ax - 0.38, 1.32, az, 0.18, 0.62, 0.2, '#EFE6D2', 0, 0, 0.25); // left arm
-  addBox(ax + 0.38, 1.38, az + 0.12, 0.18, 0.58, 0.2, '#EFE6D2', -0.45, 0, -0.35); // right arm reaching to reactor
-  const head = new THREE.IcosahedronGeometry(0.28, 1);
-  head.translate(ax, 1.98, az);
-  parts.push(colorize(head, '#C98E64'));
-  const hair = new THREE.IcosahedronGeometry(0.3, 1);
-  hair.scale(1.02, 0.72, 1.02);
-  hair.translate(ax, 2.1, az - 0.08);
-  parts.push(colorize(hair, '#1F1816'));
-  addBox(ax, 1.98, az + 0.24, 0.42, 0.16, 0.14, '#3E8C84'); // safety goggles!
-  addBox(ax, 1.98, az + 0.28, 0.36, 0.1, 0.08, '#90F2E8'); // goggle lens
 
   const merged = mergeGeometries(parts, false)!;
   parts.forEach((p) => p.dispose());
@@ -286,11 +270,17 @@ export const SkillReactorIsland = memo(function SkillReactorIsland({
   const steamInstRef = useRef<THREE.InstancedMesh>(null);
   const crystalInstRef = useRef<THREE.InstancedMesh>(null);
   const needleRefs = useRef<Array<THREE.Mesh | null>>([null, null, null]);
+  const [avatarWaving, setAvatarWaving] = useState(false);
+  const waveTimerRef = useRef<number | null>(null);
   const reactEnergyRef = useRef(0);
   const lastPulseRef = useRef(reactionPulse);
   const dummy = useMemo(() => new THREE.Object3D(), []);
   const mixCol = useMemo(() => new THREE.Color('#3E8C84'), []);
   const tmpCol = useMemo(() => new THREE.Color(), []);
+
+  useEffect(() => () => {
+    if (waveTimerRef.current !== null) window.clearTimeout(waveTimerRef.current);
+  }, []);
 
   // Compute exact matching project crystals
   const reaction = useMemo(() => computeReaction(selectedSkills), [selectedSkills]);
@@ -438,8 +428,38 @@ export const SkillReactorIsland = memo(function SkillReactorIsland({
         <meshBasicMaterial map={shadowTex} transparent opacity={0.58} depthWrite={false} />
       </mesh>
       <mesh geometry={baseGeo.sideGeo} material={mats.side} />
-      {/* Single merged draw call: walls, shelves, flasks, reactor pedestal/cap/pipes, lever base & goggled avatar! */}
+      {/* Single merged draw call: walls, shelves, flasks, reactor pedestal/cap/pipes & lever base */}
       <mesh geometry={staticLabGeo} material={mats.staticLab} />
+
+      {/* Reusable SilpikaCharacter in white lab coat & clear safety goggles (feet flush on floor y=0.02!) */}
+      <group
+        position={[-2.95, 1.13, 0.85]}
+        rotation={[0, 0.34, 0]}
+        name="skills-lab-avatar"
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          document.body.style.cursor = 'pointer';
+        }}
+        onPointerOut={() => {
+          document.body.style.cursor = '';
+        }}
+        onClick={(e) => {
+          e.stopPropagation();
+          setAvatarWaving(true);
+          if (waveTimerRef.current !== null) window.clearTimeout(waveTimerRef.current);
+          waveTimerRef.current = window.setTimeout(() => setAvatarWaving(false), 2600);
+        }}
+      >
+        <SilpikaCharacter
+          pose="standing"
+          outfit="lab"
+          scale={1.26}
+          waving={avatarWaving}
+          holdingChai={false}
+          reducedMotion={reducedMotion}
+          showOutline={false}
+        />
+      </group>
 
       {/* Tiled lab floor & chalkboard */}
       <mesh position={[0, 0.02, -0.55]} rotation={[-Math.PI / 2, 0, 0]} scale={[9.8, 5.2, 1]} geometry={planeGeo} material={mats.tile} />

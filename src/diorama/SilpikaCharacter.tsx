@@ -4,8 +4,10 @@ import { useFrame } from '@react-three/fiber';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export interface SilpikaCharacterProps {
-  /** Reuse across Chai stall ('seated'), About ('standing' | 'seated'), and Bike rider ('riding') */
+  /** Reuse across Chai stall ('seated'), About ('standing' | 'seated'), Skills ('lab'), and Bike rider ('riding') */
   pose?: 'seated' | 'standing' | 'riding';
+  /** Default 'blazer' leaves Chai stall & About identical; 'lab' wears white lab coat + clear safety goggles */
+  outfit?: 'blazer' | 'lab';
   position?: [number, number, number];
   rotation?: [number, number, number];
   scale?: number;
@@ -343,8 +345,15 @@ function buildSculptedHeadGeo(): THREE.BufferGeometry {
   return geo;
 }
 
-function buildCharacterMeshes(pose: 'seated' | 'standing' | 'riding') {
-  /* ---- 1. Refined 3D nose, soft ears & small gold earrings ---- */
+function buildCharacterMeshes(pose: 'seated' | 'standing' | 'riding', outfit: 'blazer' | 'lab') {
+  const isLab = outfit === 'lab';
+  const coatHex = isLab ? '#EFE6D2' : BLAZER_HEX;
+  const lapelHex = isLab ? '#DDD2BC' : BLAZER_LAPEL_HEX;
+  const innerHex = isLab ? '#3E8C84' : SHIRT_HEX;
+  const cuffHex = isLab ? '#DDD2BC' : SHIRT_HEX;
+  const pantsHex = isLab ? '#1F2428' : TROUSER_HEX;
+
+  /* ---- 1. Refined 3D nose, soft ears, small gold earrings (+ optional open-rim safety goggles!) ---- */
   const faceExtras: THREE.BufferGeometry[] = [];
   const nose = new THREE.SphereGeometry(0.011, 10, 8);
   nose.scale(0.9, 1.55, 1.05);
@@ -358,6 +367,17 @@ function buildCharacterMeshes(pose: 'seated' | 'standing' | 'riding') {
     push(faceExtras, new THREE.SphereGeometry(0.009, 8, 8), GOLD_HEX, s * 0.141, -0.04, -0.002);
     push(faceExtras, new THREE.TorusGeometry(0.009, 0.0026, 5, 10), GOLD_HEX, s * 0.141, -0.05, -0.002, 0, Math.PI / 2, 0);
   });
+
+  // Safety goggles frame for Skills lab outfit (open rims so eyes stay 100% visible!)
+  if (isLab) {
+    [-1, 1].forEach((s) => {
+      push(faceExtras, new THREE.TorusGeometry(0.032, 0.0055, 7, 18), '#3E8C84', s * 0.044, 0.004, 0.138, 0, s * 0.24, 0);
+      // Slim temple strap wrapping cleanly to the side
+      push(faceExtras, new THREE.BoxGeometry(0.008, 0.013, 0.13), '#3E8C84', s * 0.118, 0.004, 0.072, 0, s * 0.42, 0);
+    });
+    // Centre nose bridge bar
+    push(faceExtras, new THREE.BoxGeometry(0.024, 0.009, 0.01), '#3E8C84', 0, 0.005, 0.146);
+  }
 
   /* ---- 2. Pulled-back black hair (OPEN forehead!) + soft waves + curved cheek strands ---- */
   const hairParts: THREE.BufferGeometry[] = [];
@@ -420,16 +440,23 @@ function buildCharacterMeshes(pose: 'seated' | 'standing' | 'riding') {
   ];
   const blazerCore = new THREE.LatheGeometry(torsoPts, 18);
   blazerCore.scale(1.08, 1.0, 0.62);
-  push(torsoParts, blazerCore, BLAZER_HEX, 0, 0.02, -0.012);
+  push(torsoParts, blazerCore, coatHex, 0, 0.02, -0.012);
+
+  // Longer lab coat skirt tail below waist when wearing 'lab' outfit
+  if (isLab) {
+    const skirt = new THREE.CylinderGeometry(0.155, 0.182, 0.28, 16);
+    skirt.scale(1.06, 1, 0.72);
+    push(torsoParts, skirt, coatHex, 0, -0.1, -0.01);
+  }
 
   // Sleek tailored shoulder caps (flush with torso, zero balloon look!)
   [-1, 1].forEach((s) => {
     const sh = new THREE.SphereGeometry(0.068, 12, 10);
     sh.scale(1.0, 0.88, 0.9);
-    push(torsoParts, sh, BLAZER_HEX, s * 0.166, 0.422, -0.006);
+    push(torsoParts, sh, coatHex, s * 0.166, 0.422, -0.006);
   });
 
-  // Crisp OPEN white button-up shirt front visible cleanly all the way up to collarbone!
+  // Crisp OPEN white button-up shirt front (or teal lab undershirt!)
   const shirtPanelPts = [
     new THREE.Vector2(0.0, 0.06),
     new THREE.Vector2(0.042, 0.08),
@@ -440,30 +467,32 @@ function buildCharacterMeshes(pose: 'seated' | 'standing' | 'riding') {
   ];
   const shirtPanel = new THREE.LatheGeometry(shirtPanelPts, 14);
   shirtPanel.scale(1.05, 1.0, 0.55);
-  push(torsoParts, shirtPanel, SHIRT_HEX, 0, 0.01, 0.064);
+  push(torsoParts, shirtPanel, innerHex, 0, 0.01, 0.064);
 
-  // Crisp white collar flaps flanking the neck
+  // Crisp folded collar flaps flanking the neck
   [-1, 1].forEach((s) => {
     const flap = new THREE.BoxGeometry(0.066, 0.082, 0.022);
-    push(torsoParts, flap, SHIRT_HEX, s * 0.054, 0.48, 0.062, 0.22, s * 0.56, s * 0.42);
+    push(torsoParts, flap, coatHex === BLAZER_HEX ? SHIRT_HEX : coatHex, s * 0.054, 0.48, 0.062, 0.22, s * 0.56, s * 0.42);
   });
-  // Tiny shirt placket buttons cleanly visible on white front
+  // Tiny shirt placket buttons cleanly visible on front
   [0.37, 0.28, 0.19].forEach((by) => {
-    push(torsoParts, new THREE.SphereGeometry(0.008, 6, 6), '#DCD7CC', 0, by, 0.116);
+    push(torsoParts, new THREE.SphereGeometry(0.008, 6, 6), isLab ? '#EFE6D2' : '#DCD7CC', 0, by, 0.116);
   });
 
-  // Thin delicate gold chain + tiny droplet pendant resting right on collarbone skin!
-  const chainCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-0.044, 0.506, 0.052),
-    new THREE.Vector3(-0.034, 0.472, 0.094),
-    new THREE.Vector3(0, 0.445, 0.106),
-    new THREE.Vector3(0.034, 0.472, 0.094),
-    new THREE.Vector3(0.044, 0.506, 0.052),
-  ]);
-  push(torsoParts, new THREE.TubeGeometry(chainCurve, 14, 0.0032, 6, false), GOLD_HEX);
-  push(torsoParts, new THREE.SphereGeometry(0.0078, 8, 8), GOLD_HEX, 0, 0.436, 0.11);
+  // Thin delicate gold chain + tiny droplet pendant resting right on collarbone skin (blazer only!)
+  if (!isLab) {
+    const chainCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.044, 0.506, 0.052),
+      new THREE.Vector3(-0.034, 0.472, 0.094),
+      new THREE.Vector3(0, 0.445, 0.106),
+      new THREE.Vector3(0.034, 0.472, 0.094),
+      new THREE.Vector3(0.044, 0.506, 0.052),
+    ]);
+    push(torsoParts, new THREE.TubeGeometry(chainCurve, 14, 0.0032, 6, false), GOLD_HEX);
+    push(torsoParts, new THREE.SphereGeometry(0.0078, 8, 8), GOLD_HEX, 0, 0.436, 0.11);
+  }
 
-  // Sleek notched black blazer lapels cleanly framing white shirt V-opening!
+  // Sleek notched lapels framing V-opening!
   [-1, 1].forEach((s) => {
     const lapelCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(s * 0.086, 0.482, 0.05),
@@ -471,44 +500,44 @@ function buildCharacterMeshes(pose: 'seated' | 'standing' | 'riding') {
       new THREE.Vector3(s * 0.072, 0.19, 0.105),
       new THREE.Vector3(s * 0.022, 0.08, 0.102),
     ]);
-    push(torsoParts, new THREE.TubeGeometry(lapelCurve, 12, 0.026, 7, false), BLAZER_LAPEL_HEX);
+    push(torsoParts, new THREE.TubeGeometry(lapelCurve, 12, 0.026, 7, false), lapelHex);
     const pocket = new THREE.BoxGeometry(0.078, 0.02, 0.02);
-    push(torsoParts, pocket, BLAZER_LAPEL_HEX, s * 0.106, 0.095, 0.096, 0, s * 0.25, 0);
+    push(torsoParts, pocket, lapelHex, s * 0.106, 0.095, 0.096, 0, s * 0.25, 0);
   });
-  push(torsoParts, new THREE.CylinderGeometry(0.016, 0.016, 0.014, 10), '#0E0F12', 0.014, 0.092, 0.108, Math.PI / 2, 0, 0);
+  push(torsoParts, new THREE.CylinderGeometry(0.016, 0.016, 0.014, 10), isLab ? '#8B8376' : '#0E0F12', 0.014, 0.092, 0.108, Math.PI / 2, 0, 0);
 
-  // Tailored black hips
+  // Tailored hips (inside lab coat when wearing 'lab', so coat flows cleanly with zero dark poke-through!)
   const hips = new THREE.SphereGeometry(0.155, 16, 12);
   hips.scale(1.08, 0.6, 0.78);
-  push(torsoParts, hips, TROUSER_HEX, 0, 0.01, -0.008);
+  push(torsoParts, hips, isLab ? coatHex : pantsHex, 0, 0.01, -0.008);
 
-  /* ---- 4. Black tailored trousers & shoes ---- */
+  /* ---- 4. Tailored trousers & shoes ---- */
   const legParts: THREE.BufferGeometry[] = [];
   [-1, 1].forEach((s) => {
     const lx = s * 0.088;
     if (pose === 'seated') {
       const thigh = new THREE.CapsuleGeometry(0.064, 0.28, 6, 10);
-      push(legParts, thigh, TROUSER_HEX, lx, -0.025, 0.185, Math.PI / 2 - 0.05, 0, 0);
+      push(legParts, thigh, pantsHex, lx, -0.025, 0.185, Math.PI / 2 - 0.05, 0, 0);
       const knee = new THREE.SphereGeometry(0.062, 10, 8);
-      push(legParts, knee, TROUSER_HEX, lx, -0.038, 0.345);
+      push(legParts, knee, pantsHex, lx, -0.038, 0.345);
       const calf = new THREE.CapsuleGeometry(0.049, 0.38, 6, 10);
-      push(legParts, calf, TROUSER_HEX, lx, -0.28, 0.355, -0.04, 0, 0);
+      push(legParts, calf, pantsHex, lx, -0.28, 0.355, -0.04, 0, 0);
       const shoe = new THREE.SphereGeometry(0.058, 10, 8);
       shoe.scale(0.84, 0.6, 1.5);
       push(legParts, shoe, SHOE_HEX, lx, -0.54, 0.405);
     } else if (pose === 'riding') {
       const thigh = new THREE.CapsuleGeometry(0.062, 0.28, 6, 10);
-      push(legParts, thigh, TROUSER_HEX, lx * 1.15, -0.08, 0.15, 1.15, 0, s * -0.18);
+      push(legParts, thigh, pantsHex, lx * 1.15, -0.08, 0.15, 1.15, 0, s * -0.18);
       const calf = new THREE.CapsuleGeometry(0.049, 0.32, 6, 10);
-      push(legParts, calf, TROUSER_HEX, lx * 1.25, -0.32, 0.08, -0.35, 0, 0);
+      push(legParts, calf, pantsHex, lx * 1.25, -0.32, 0.08, -0.35, 0, 0);
       const shoe = new THREE.SphereGeometry(0.056, 10, 8);
       shoe.scale(0.84, 0.6, 1.45);
       push(legParts, shoe, SHOE_HEX, lx * 1.25, -0.49, 0.04);
     } else {
       const thigh = new THREE.CapsuleGeometry(0.064, 0.32, 6, 10);
-      push(legParts, thigh, TROUSER_HEX, lx, -0.22, 0);
+      push(legParts, thigh, pantsHex, lx, -0.22, 0);
       const calf = new THREE.CapsuleGeometry(0.05, 0.36, 6, 10);
-      push(legParts, calf, TROUSER_HEX, lx, -0.62, 0);
+      push(legParts, calf, pantsHex, lx, -0.62, 0);
       const shoe = new THREE.SphereGeometry(0.058, 10, 8);
       shoe.scale(0.84, 0.6, 1.5);
       push(legParts, shoe, SHOE_HEX, lx, -0.84, 0.045);
@@ -518,9 +547,9 @@ function buildCharacterMeshes(pose: 'seated' | 'standing' | 'riding') {
   /* ---- 5. Smooth rounded arms + real hands with fingers ---- */
   const buildArmGeo = (side: 1 | -1, curled: boolean) => {
     const aParts: THREE.BufferGeometry[] = [];
-    push(aParts, new THREE.CapsuleGeometry(0.045, 0.21, 6, 10), BLAZER_HEX, 0, -0.125, 0);
-    push(aParts, new THREE.CapsuleGeometry(0.039, 0.19, 6, 10), BLAZER_HEX, 0, -0.33, 0.048, -0.58, 0, 0);
-    push(aParts, new THREE.CylinderGeometry(0.034, 0.036, 0.026, 10), SHIRT_HEX, 0, -0.408, 0.098, -0.58, 0, 0);
+    push(aParts, new THREE.CapsuleGeometry(0.045, 0.21, 6, 10), coatHex, 0, -0.125, 0);
+    push(aParts, new THREE.CapsuleGeometry(0.039, 0.19, 6, 10), coatHex, 0, -0.33, 0.048, -0.58, 0, 0);
+    push(aParts, new THREE.CylinderGeometry(0.034, 0.036, 0.026, 10), cuffHex, 0, -0.408, 0.098, -0.58, 0, 0);
     const hand = buildHandWithFingers(side, curled);
     hand.forEach((hg) => {
       hg.translate(0, -0.432, 0.12);
@@ -538,14 +567,26 @@ function buildCharacterMeshes(pose: 'seated' | 'standing' | 'riding') {
   const legsGeo = mergeGeometries(legParts, false)!;
   const chaiGlassGeo = new THREE.CylinderGeometry(0.044, 0.036, 0.125, 12);
   const chaiLiquidGeo = new THREE.CylinderGeometry(0.038, 0.032, 0.088, 12);
+  const goggleLensGeo = isLab
+    ? mergeGeometries(
+        [-1, 1].map((s) => {
+          const d = new THREE.CircleGeometry(0.028, 16);
+          d.rotateY(s * 0.24);
+          d.translate(s * 0.044, 0.004, 0.139);
+          return d.toNonIndexed();
+        }),
+        false,
+      )!
+    : null;
 
   [...faceExtras, ...hairParts, ...torsoParts, ...legParts].forEach((g) => g.dispose());
 
-  return { faceExtrasGeo, hairGeo, torsoGeo, legsGeo, rightArmGeo, leftArmGeo, chaiGlassGeo, chaiLiquidGeo };
+  return { faceExtrasGeo, hairGeo, torsoGeo, legsGeo, rightArmGeo, leftArmGeo, chaiGlassGeo, chaiLiquidGeo, goggleLensGeo };
 }
 
 export const SilpikaCharacter = memo(function SilpikaCharacter({
   pose = 'seated',
+  outfit = 'blazer',
   position = [0, 0, 0],
   rotation = [0, 0, 0],
   scale = 1,
@@ -571,7 +612,7 @@ export const SilpikaCharacter = memo(function SilpikaCharacter({
     g.rotateY(-Math.PI / 2);
     return g;
   }, []);
-  const geos = useMemo(() => buildCharacterMeshes(pose), [pose]);
+  const geos = useMemo(() => buildCharacterMeshes(pose, outfit), [pose, outfit]);
 
   const mats = useMemo(
     () => ({
@@ -579,6 +620,7 @@ export const SilpikaCharacter = memo(function SilpikaCharacter({
       head: new THREE.MeshToonMaterial({ map: faceTex, gradientMap: ramp }),
       eyelid: new THREE.MeshToonMaterial({ color: SKIN_HEX, gradientMap: ramp }),
       glass: new THREE.MeshToonMaterial({ color: '#DDEEE8', transparent: true, opacity: 0.45, gradientMap: ramp }),
+      goggleLens: new THREE.MeshBasicMaterial({ color: '#90F2E8', transparent: true, opacity: 0.24, depthWrite: false }),
       chai: new THREE.MeshToonMaterial({ color: '#D07D38', gradientMap: ramp }),
       outline: new THREE.MeshBasicMaterial({ color: OUTLINE_HEX, side: THREE.BackSide }),
     }),
@@ -590,7 +632,7 @@ export const SilpikaCharacter = memo(function SilpikaCharacter({
       faceTex.dispose();
       headGeo.dispose();
       lidGeo.dispose();
-      Object.values(geos).forEach((g) => g.dispose());
+      Object.values(geos).forEach((g) => g?.dispose());
       Object.values(mats).forEach((m) => m.dispose());
     };
   }, [faceTex, geos, headGeo, lidGeo, mats]);
@@ -674,6 +716,7 @@ export const SilpikaCharacter = memo(function SilpikaCharacter({
           {showOutline && <mesh geometry={headGeo} material={mats.outline} scale={1.028} />}
           <mesh ref={eyelidRef} visible={false} geometry={lidGeo} material={mats.eyelid} />
           <mesh geometry={geos.faceExtrasGeo} material={mats.vCol} />
+          {geos.goggleLensGeo && <mesh geometry={geos.goggleLensGeo} material={mats.goggleLens} />}
           <mesh geometry={geos.hairGeo} material={mats.vCol} />
           {showOutline && <mesh geometry={geos.hairGeo} material={mats.outline} scale={1.02} />}
         </group>
