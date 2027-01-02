@@ -8,6 +8,7 @@ import {
   loadBikeGltf,
   type LoadedBikeRig,
 } from '../bikeModelLoader';
+import { SilpikaCharacter } from '../SilpikaCharacter';
 import {
   buildRoundIslandGeometry,
   getContactShadowTexture,
@@ -571,25 +572,6 @@ function buildStaticChaiGeo() {
   earR.scale(0.12, 0.18, 0.08);
   addPart(dogParts, earR, '#24201E', 0.34, 0.2, -0.06);
 
-  // Merged avatar torso/legs & head/hair/eyes (2 draw calls total for torso + animated head!)
-  const avTorsoParts: THREE.BufferGeometry[] = [];
-  addPart(avTorsoParts, new THREE.BoxGeometry(0.38, 0.16, 0.46), '#24201E', 0, 0.08, 0.24);
-  addPart(avTorsoParts, new THREE.BoxGeometry(0.42, 0.56, 0.28), '#3E8C84', 0, 0.42, 0);
-  addPart(avTorsoParts, new THREE.CylinderGeometry(0.1, 0.12, 0.08, 8), '#EFE6D2', 0, 0.72, 0);
-
-  const avHeadParts: THREE.BufferGeometry[] = [];
-  const headSp = new THREE.SphereGeometry(0.2, 12, 10);
-  headSp.scale(0.95, 0.96, 0.92);
-  addPart(avHeadParts, headSp, '#E6B995');
-  const hairCap = new THREE.SphereGeometry(0.215, 12, 10);
-  hairCap.scale(1.0, 0.74, 0.98);
-  addPart(avHeadParts, hairCap, '#1F1714', 0, 0.07, -0.03);
-  const ponytail = new THREE.SphereGeometry(0.11, 10, 8);
-  ponytail.scale(0.85, 1.35, 0.85);
-  addPart(avHeadParts, ponytail, '#1F1714', 0, -0.06, -0.2);
-  addPart(avHeadParts, new THREE.SphereGeometry(0.025, 6, 6), '#1F1714', -0.065, -0.01, 0.17);
-  addPart(avHeadParts, new THREE.SphereGeometry(0.025, 6, 6), '#1F1714', 0.065, -0.01, 0.17);
-
   // Merged second tumbler (glass + chai fill = 1 draw call!)
   const tum2Parts: THREE.BufferGeometry[] = [];
   addPart(tum2Parts, new THREE.CylinderGeometry(0.075, 0.06, 0.2, 10), '#DDE8E4', 0, 0.1, 0);
@@ -618,15 +600,13 @@ function buildStaticChaiGeo() {
   const kettleGeo = mergeGeometries(kettleParts, false)!;
   const postboxGeo = mergeGeometries(pbParts, false)!;
   const dogGeo = mergeGeometries(dogParts, false)!;
-  const avTorsoGeo = mergeGeometries(avTorsoParts, false)!;
-  const avHeadGeo = mergeGeometries(avHeadParts, false)!;
   const tum2Geo = mergeGeometries(tum2Parts, false)!;
   const leafClusterGeo = mergeGeometries(leafParts, false)!;
 
   [
     ...parts, ...thatchParts, ...woodParts, jarGlass1, jarGlass2,
     ...shadowGeos, ...kettleParts, ...pbParts, ...dogParts,
-    ...avTorsoParts, ...avHeadParts, ...tum2Parts, ...leafParts,
+    ...tum2Parts, ...leafParts,
   ].forEach((g) => g.dispose());
 
   return {
@@ -638,8 +618,6 @@ function buildStaticChaiGeo() {
     kettleGeo,
     postboxGeo,
     dogGeo,
-    avTorsoGeo,
-    avHeadGeo,
     tum2Geo,
     leafClusterGeo,
   };
@@ -671,11 +649,10 @@ export const ChaiStallIsland = memo(function ChaiStallIsland({
   const bulbGlowsInstRef = useRef<THREE.InstancedMesh>(null);
   const steamInstRef = useRef<THREE.InstancedMesh>(null);
   const arrivalStartRef = useRef<number | null>(null);
-  const avatarGroupRef = useRef<THREE.Group>(null);
-  const avatarHeadRef = useRef<THREE.Mesh>(null);
-  const avatarArmRef = useRef<THREE.Group>(null);
-  const waveUntilRef = useRef(0);
-  const thumbsUntilRef = useRef(0);
+  const [avatarWaving, setAvatarWaving] = useState(false);
+  const [avatarCelebrating, setAvatarCelebrating] = useState(false);
+  const waveTimerRef = useRef<number | null>(null);
+  const celebTimerRef = useRef<number | null>(null);
   const kettleGroupRef = useRef<THREE.Group>(null);
   const kettleWhistleRef = useRef(0);
   const pourStreamRef = useRef<THREE.Mesh>(null);
@@ -740,16 +717,25 @@ export const ChaiStallIsland = memo(function ChaiStallIsland({
   useEffect(() => {
     if (isActive) {
       arrivalStartRef.current = performance.now();
-      waveUntilRef.current = performance.now() + 2600;
+      setAvatarWaving(true);
+      if (waveTimerRef.current !== null) window.clearTimeout(waveTimerRef.current);
+      waveTimerRef.current = window.setTimeout(() => setAvatarWaving(false), 2600);
     } else {
       arrivalStartRef.current = null;
     }
+    return () => {
+      if (waveTimerRef.current !== null) window.clearTimeout(waveTimerRef.current);
+    };
   }, [isActive]);
 
   useEffect(() => {
     if (pourTriggerCount !== prevPourRef.current) {
       prevPourRef.current = pourTriggerCount;
       pourTimerRef.current = reducedMotion ? 0.01 : 1.35;
+      // Wave warmly whenever the visitor sits down!
+      setAvatarWaving(true);
+      if (waveTimerRef.current !== null) window.clearTimeout(waveTimerRef.current);
+      waveTimerRef.current = window.setTimeout(() => setAvatarWaving(false), 2600);
     }
   }, [pourTriggerCount, reducedMotion]);
 
@@ -784,8 +770,13 @@ export const ChaiStallIsland = memo(function ChaiStallIsland({
   useEffect(() => {
     if (deliveredPulseCount !== prevDeliveredRef.current) {
       prevDeliveredRef.current = deliveredPulseCount;
-      thumbsUntilRef.current = performance.now() + 3400;
+      setAvatarCelebrating(true);
+      if (celebTimerRef.current !== null) window.clearTimeout(celebTimerRef.current);
+      celebTimerRef.current = window.setTimeout(() => setAvatarCelebrating(false), 3400);
     }
+    return () => {
+      if (celebTimerRef.current !== null) window.clearTimeout(celebTimerRef.current);
+    };
   }, [deliveredPulseCount]);
 
   useEffect(() => {
@@ -1043,23 +1034,6 @@ export const ChaiStallIsland = memo(function ChaiStallIsland({
         0.08 + (bikeHornTimerRef.current > 0 ? Math.sin(bikeHornTimerRef.current * 24) * 0.055 : 0);
     }
 
-    if (avatarHeadRef.current && avatarArmRef.current && avatarGroupRef.current) {
-      const waving = now < waveUntilRef.current;
-      const thumbs = now < thumbsUntilRef.current;
-      if (thumbs) {
-        avatarHeadRef.current.rotation.x = -0.06;
-        avatarArmRef.current.rotation.set(0.35, 0, -2.15);
-      } else if (waving && !reducedMotion) {
-        avatarHeadRef.current.rotation.x = -0.14;
-        avatarArmRef.current.rotation.set(0, 0, -2.25 + Math.sin(t * 14) * 0.35);
-      } else {
-        const sip = reducedMotion ? 0 : Math.max(0, Math.sin(t * 0.85) - 0.55) * 1.8;
-        avatarHeadRef.current.rotation.x = 0.04 + sip * 0.18;
-        avatarArmRef.current.rotation.set(-0.35 - sip * 0.55, 0, -0.32);
-      }
-      avatarGroupRef.current.position.y = reducedMotion ? 0.62 : 0.62 + Math.sin(t * 2.0) * 0.015;
-    }
-
     if (orbitGroupRef.current) {
       const targetS = inOrbitEnding ? 1.12 : 0.7;
       orbitGroupRef.current.scale.setScalar(
@@ -1124,15 +1098,17 @@ export const ChaiStallIsland = memo(function ChaiStallIsland({
       <mesh geometry={g.jarGlassGeo} material={mats.glass} {...makeHandlers('jar')} />
       <mesh ref={biscuitRef} visible={false} position={[-0.48, 1.65, 0.12]} scale={[0.22, 0.06, 0.18]} geometry={cylGeo} material={mats.biscuit} />
 
-      {/* Seated Avatar (looks up & waves on arrival, sips, thumbs up on Delivered!) */}
-      <group ref={avatarGroupRef} position={[-0.98, 0.62, 2.34]} rotation={[0, 0.42, 0]} name="chai-avatar">
-        <mesh geometry={g.avTorsoGeo} material={mats.staticCol} />
-        <mesh ref={avatarHeadRef} position={[0, 0.9, 0]} geometry={g.avHeadGeo} material={mats.staticCol} />
-        <group ref={avatarArmRef} position={[0.26, 0.56, 0.06]}>
-          <mesh position={[0, -0.18, 0]} scale={[0.12, 0.42, 0.12]} geometry={cylGeo} material={mats.kurta} />
-          <mesh position={[0, -0.38, 0.04]} scale={[0.12, 0.12, 0.12]} geometry={sphereGeo} material={mats.skin} />
-        </group>
-      </group>
+      {/* Reusable sculpted Silpika character (from photo1.jpg) seated naturally on stool */}
+      <SilpikaCharacter
+        pose="seated"
+        position={[-0.98, 0.64, 2.34]}
+        rotation={[0, 0.42, 0]}
+        scale={1.06}
+        waving={avatarWaving}
+        celebrating={avatarCelebrating}
+        holdingChai
+        reducedMotion={reducedMotion}
+      />
 
       {/* INTERACTIVE 4: "Your seat" stool glow + floating label */}
       <group position={[1.18, 0.62, 2.34]} name="chai-your-seat" {...makeHandlers('seat')}>
